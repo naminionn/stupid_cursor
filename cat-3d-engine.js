@@ -198,6 +198,18 @@ export const PET_PRESETS = {
     eyeRing: '#38bdf8',
     nose: '#f2c94c',
   },
+  thor: {
+    id: 'thor',
+    name: 'Thor',
+    species: 'thor',
+    variant: 'thor',
+    coat: '#b82020',
+    accent: '#b4bcc6',
+    belly: '#4a3d35',
+    earInner: '#f5ccb4',
+    eyeRing: '#38bdf8',
+    nose: '#e4b396',
+  },
 };
 
 export class CatSound {
@@ -4387,6 +4399,589 @@ function createIronManChibiRig(palette, chubbiness = 1.25) {
 }
 
 // =========================================================================
+// Chibi Thor Textures & 3D Rig
+// (Left-Click: Mjolnir Throw, Right-Click: Stormbreaker Throw, Fast Move: Mjolnir Flight + Non-Clipping Cape!)
+// =========================================================================
+function createThorFaceTexture(expr = 'normal') {
+  const w = 1024;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Metallic silver Asgardian helmet dome base
+  ctx.fillStyle = '#aeb6c0';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle metallic shading band on helmet
+  ctx.fillStyle = '#9aa3ae';
+  ctx.fillRect(0, h * 0.34, w, h * 0.08);
+  ctx.strokeStyle = '#6c7582';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.42);
+  ctx.lineTo(w, h * 0.42);
+  ctx.stroke();
+
+  const cx = w * 0.5;
+  const eyeY = h * 0.53;
+  const eyeSpread = 68;
+
+  // Blonde Asgardian hair visible at back/nape beneath helmet
+  ctx.fillStyle = '#d4aa57';
+  ctx.fillRect(0, h * 0.62, w, h * 0.38);
+
+  // Warm chibi face skin opening under the winged helmet
+  ctx.fillStyle = '#f5ccb4';
+  ctx.beginPath();
+  ctx.moveTo(cx - 148, eyeY - 46);
+  ctx.lineTo(cx + 148, eyeY - 46);
+  ctx.lineTo(cx + 144, eyeY + 132);
+  ctx.quadraticCurveTo(cx, eyeY + 168, cx - 144, eyeY + 132);
+  ctx.closePath();
+  ctx.fill();
+
+  // Golden-blonde sideburns & neat Viking beard + mustache (matching reference photo!)
+  ctx.fillStyle = '#c99c4c';
+  // Sideburns
+  ctx.fillRect(cx - 148, eyeY - 38, 28, 128);
+  ctx.fillRect(cx + 120, eyeY - 38, 28, 128);
+  // Full rounded Viking beard around lower jaw
+  ctx.beginPath();
+  ctx.moveTo(cx - 138, eyeY + 62);
+  ctx.quadraticCurveTo(cx - 134, eyeY + 152, cx, eyeY + 164);
+  ctx.quadraticCurveTo(cx + 134, eyeY + 152, cx + 138, eyeY + 62);
+  ctx.lineTo(cx + 106, eyeY + 72);
+  ctx.quadraticCurveTo(cx, eyeY + 114, cx - 106, eyeY + 72);
+  ctx.closePath();
+  ctx.fill();
+
+  // Mustache arch above mouth
+  ctx.fillStyle = '#cfa352';
+  ctx.beginPath();
+  ctx.moveTo(cx - 72, eyeY + 96);
+  ctx.quadraticCurveTo(cx, eyeY + 54, cx + 72, eyeY + 96);
+  ctx.quadraticCurveTo(cx, eyeY + 76, cx - 72, eyeY + 96);
+  ctx.closePath();
+  ctx.fill();
+
+  // Silver helmet V-brow + sculpted side cheek-guards!
+  ctx.fillStyle = '#b4bcc6';
+  ctx.strokeStyle = '#6d7785';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(cx - 164, eyeY - 96);
+  ctx.lineTo(cx + 164, eyeY - 96);
+  ctx.lineTo(cx + 164, eyeY + 112);
+  ctx.lineTo(cx + 124, eyeY + 126);
+  ctx.lineTo(cx + 130, eyeY - 22);
+  ctx.lineTo(cx + 42, eyeY - 28);
+  ctx.lineTo(cx, eyeY - 6);
+  ctx.lineTo(cx - 42, eyeY - 28);
+  ctx.lineTo(cx - 130, eyeY - 22);
+  ctx.lineTo(cx - 124, eyeY + 126);
+  ctx.lineTo(cx - 164, eyeY + 112);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Determined golden-blonde eyebrows
+  ctx.strokeStyle = '#b88635';
+  ctx.lineWidth = 11;
+  ctx.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + side * 26, eyeY - 12);
+    ctx.lineTo(cx + side * 98, eyeY - 28);
+    ctx.stroke();
+  }
+
+  // Expressive chibi eyes (glowing electric blue lightning eyes on click/run!)
+  for (const side of [-1, 1]) {
+    const ex = cx + side * eyeSpread;
+    ctx.save();
+    ctx.translate(ex, eyeY + 16);
+    if (expr === 'sleep') {
+      ctx.strokeStyle = '#251e1a';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(0, 4, 18, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'dizzy') {
+      ctx.strokeStyle = '#251e1a';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 3.8; a += 0.2) {
+        const rr = a * 2.0;
+        const px = Math.cos(a) * rr;
+        const py = Math.sin(a) * rr;
+        if (a === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    } else if (expr === 'purr') {
+      ctx.strokeStyle = '#251e1a';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(0, 10, 18, 1.15 * Math.PI, 1.85 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'click' || expr === 'run' || expr === 'meow') {
+      // GOD OF THUNDER glowing electric cyan-white eyes!
+      const eg = ctx.createRadialGradient(0, 0, 3, 0, 0, 26);
+      eg.addColorStop(0, '#ffffff');
+      eg.addColorStop(0.6, '#7dd3fc');
+      eg.addColorStop(1, '#0284c7');
+      ctx.fillStyle = eg;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 20, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Classic cute glossy dark chibi oval eyes matching reference photo!
+      ctx.fillStyle = '#221d1a';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 17, 23, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-5, -8, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Subtle chibi nose
+  ctx.fillStyle = '#dfae92';
+  ctx.beginPath();
+  ctx.ellipse(cx, eyeY + 46, 9, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mouth inside beard
+  ctx.strokeStyle = '#6b4728';
+  ctx.lineWidth = 6.5;
+  ctx.lineCap = 'round';
+  if (expr === 'purr') {
+    ctx.beginPath();
+    ctx.arc(cx, eyeY + 80, 18, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  } else if (expr === 'click' || expr === 'meow') {
+    ctx.fillStyle = '#7f2424';
+    ctx.beginPath();
+    ctx.roundRect(cx - 22, eyeY + 78, 44, 18, 8);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(cx - 20, eyeY + 88);
+    ctx.quadraticCurveTo(cx, eyeY + 82, cx + 20, eyeY + 88);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createThorArmorTexture() {
+  const w = 512;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Dark Asgardian charcoal-brown armored leather base
+  ctx.fillStyle = '#3d332c';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle leather armor panel seams
+  ctx.strokeStyle = '#241d18';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.72);
+  ctx.lineTo(w, h * 0.72);
+  ctx.stroke();
+
+  const fx = w * 0.25;
+
+  // Iconic silver geometric Asgardian V-chest crest!
+  ctx.fillStyle = '#aeb7c2';
+  ctx.strokeStyle = '#525a65';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(fx - 54, h * 0.14);
+  ctx.lineTo(fx - 12, h * 0.30);
+  ctx.lineTo(fx + 12, h * 0.30);
+  ctx.lineTo(fx + 54, h * 0.14);
+  ctx.lineTo(fx + 44, h * 0.44);
+  ctx.lineTo(fx + 18, h * 0.68);
+  ctx.lineTo(fx - 18, h * 0.68);
+  ctx.lineTo(fx - 44, h * 0.44);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Dark center cutout inside silver chest crest
+  ctx.fillStyle = '#3d332c';
+  ctx.fillRect(fx - 12, h * 0.34, 24, h * 0.24);
+
+  // 6 Iconic metallic silver Asgardian chest discs!
+  const discs = [
+    { x: fx - 54, y: h * 0.16, r: 22 },
+    { x: fx + 54, y: h * 0.16, r: 22 },
+    { x: fx - 44, y: h * 0.42, r: 20 },
+    { x: fx + 44, y: h * 0.42, r: 20 },
+    { x: fx - 38, y: h * 0.66, r: 17 },
+    { x: fx + 38, y: h * 0.66, r: 17 },
+  ];
+  for (const d of discs) {
+    const dg = ctx.createRadialGradient(d.x - 5, d.y - 5, 2, d.x, d.y, d.r);
+    dg.addColorStop(0, '#eef2f6');
+    dg.addColorStop(0.65, '#aeb7c2');
+    dg.addColorStop(1, '#646e7a');
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#3e4650';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createThorChibiRig(palette, chubbiness = 1.25) {
+  const root = new THREE.Group();
+  const bones = {};
+  const boneVisuals = [];
+
+  const capeHex = palette.coat || '#b82020';
+  const silverHex = palette.accent || '#b4bcc6';
+  const capeM = new THREE.MeshStandardMaterial({ color: capeHex, roughness: 0.68, metalness: 0.04, side: THREE.DoubleSide });
+  const silverM = new THREE.MeshStandardMaterial({ color: silverHex, roughness: 0.28, metalness: 0.68 });
+  const chainM = new THREE.MeshStandardMaterial({ color: '#8f98a3', roughness: 0.42, metalness: 0.55 });
+  const leatherM = new THREE.MeshStandardMaterial({ color: '#453830', roughness: 0.68, metalness: 0.08 });
+  const navyM = new THREE.MeshStandardMaterial({ color: '#26344a', roughness: 0.65, metalness: 0.05 });
+  const skinM = new THREE.MeshStandardMaterial({ color: '#f5ccb4', roughness: 0.64, metalness: 0.0 });
+  const redAccentM = new THREE.MeshStandardMaterial({ color: '#b52828', roughness: 0.52, metalness: 0.06 });
+  const uruM = new THREE.MeshStandardMaterial({ color: '#a8b1bc', roughness: 0.25, metalness: 0.72 });
+  const handleM = new THREE.MeshStandardMaterial({ color: '#6b4528', roughness: 0.72, metalness: 0.05 });
+
+  const pelvisY = 0.50;
+  const pelvis = new THREE.Bone();
+  pelvis.position.set(0, pelvisY, 0);
+  root.add(pelvis);
+  bones.pelvis = pelvis;
+
+  const spine1 = new THREE.Bone();
+  spine1.position.set(0, 0.20, 0);
+  pelvis.add(spine1);
+  bones.spine1 = spine1;
+
+  const chest = new THREE.Bone();
+  chest.position.set(0, 0.20, 0);
+  spine1.add(chest);
+  bones.chest = chest;
+
+  const neck = new THREE.Bone();
+  neck.position.set(0, 0.15, 0);
+  chest.add(neck);
+  bones.neck = neck;
+
+  const head = new THREE.Bone();
+  head.position.set(0.01, 0.30, 0);
+  neck.add(head);
+  bones.head = head;
+
+  addBoneVisual(pelvis, spine1.position.clone(), '#38bdf8', boneVisuals);
+  addBoneVisual(spine1, chest.position.clone(), '#38bdf8', boneVisuals);
+  addBoneVisual(chest, neck.position.clone(), '#38bdf8', boneVisuals);
+  addBoneVisual(neck, head.position.clone(), '#38bdf8', boneVisuals);
+
+  const torsoScale = 0.96 + (chubbiness - 1.0) * 0.24;
+  const armorTex = createThorArmorTexture();
+  const armorMat = new THREE.MeshStandardMaterial({ map: armorTex, roughness: 0.48, metalness: 0.22 });
+
+  const torsoMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.245 * torsoScale, 0.265 * torsoScale, 0.44, 24),
+    armorMat
+  );
+  torsoMesh.position.set(0, 0.18, 0);
+  pelvis.add(torsoMesh);
+
+  // Armored leather tasset skirt flap at hips
+  const tasset = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.26 * torsoScale, 0.30 * torsoScale, 0.16, 20),
+    leatherM
+  );
+  tasset.position.set(0, -0.05, 0);
+  pelvis.add(tasset);
+
+  // Red cape shoulder collar mantle + 2 gleaming 3D silver shoulder clasps!
+  const capeCollar = new THREE.Mesh(new THREE.TorusGeometry(0.235 * torsoScale, 0.058, 10, 22), capeM);
+  capeCollar.rotation.x = Math.PI / 2;
+  capeCollar.position.set(-0.04, 0.06, 0);
+  chest.add(capeCollar);
+  for (const side of [-1, 1]) {
+    const clasp = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.028, 14), silverM);
+    clasp.rotation.z = Math.PI / 2;
+    clasp.position.set(0.18 * torsoScale, 0.04, side * 0.15 * torsoScale);
+    chest.add(clasp);
+  }
+
+  // ---- FLOWING 3D CRIMSON CAPE (Centered strictly BEHIND back — ZERO body clipping!) ----
+  const capeRoot = new THREE.Group();
+  capeRoot.position.set(-0.265 * torsoScale, 0.06, 0);
+  chest.add(capeRoot);
+
+  const capeBones = [];
+  let cParent = capeRoot;
+  const cSegDrop = 0.28;
+  for (let i = 0; i < 3; i++) {
+    const cb = new THREE.Bone();
+    cb.position.set(0, i === 0 ? 0 : -cSegDrop, 0);
+    cParent.add(cb);
+    addBoneVisual(cb, new THREE.Vector3(-0.08, -cSegDrop, 0), '#f87171', boneVisuals);
+    capeBones.push(cb);
+    cParent = cb;
+  }
+
+  const cRows = 16;
+  const cCols = 14;
+  const cPos = [];
+  const cUvs = [];
+  const cSkinI = [];
+  const cSkinW = [];
+  const cIdx = [];
+  const totalDrop = cSegDrop * 3.05;
+
+  for (let r = 0; r <= cRows; r++) {
+    const v = r / cRows;
+    const y = -v * totalDrop;
+    // Strictly negative X (swept cleanly AWAY from his back & boots so it NEVER clips!)
+    const backX = -0.05 - v * 0.24;
+    const halfW = (0.28 + v * 0.24) * torsoScale;
+    const posF = v * 2;
+    const b0 = Math.min(2, Math.floor(posF));
+    const b1 = Math.min(2, b0 + 1);
+    const w1 = posF - b0;
+    const w0 = 1 - w1;
+
+    for (let s = 0; s <= cCols; s++) {
+      const u = s / cCols;
+      const frac = u * 2 - 1; // -1 .. +1
+      const pleat = Math.cos(frac * Math.PI * 2.5) * 0.030 * (0.25 + v * 0.75);
+      // Gentle backward-curving arch (edges stay behind torso, never wrapping forward!)
+      const edgeSweep = -(frac * frac) * 0.04;
+      const x = backX + pleat + edgeSweep;
+      const z = frac * halfW;
+
+      cPos.push(x, y, z);
+      cUvs.push(u, 1 - v);
+      cSkinI.push(b0, b1, 0, 0);
+      cSkinW.push(w0, w1, 0, 0);
+    }
+  }
+
+  const cStride = cCols + 1;
+  for (let r = 0; r < cRows; r++) {
+    for (let s = 0; s < cCols; s++) {
+      const a = r * cStride + s;
+      const b = a + cStride;
+      const c = b + 1;
+      const d = a + 1;
+      cIdx.push(a, b, d);
+      cIdx.push(b, c, d);
+    }
+  }
+
+  const capeGeom = new THREE.BufferGeometry();
+  capeGeom.setAttribute('position', new THREE.Float32BufferAttribute(cPos, 3));
+  capeGeom.setAttribute('uv', new THREE.Float32BufferAttribute(cUvs, 2));
+  capeGeom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(cSkinI, 4));
+  capeGeom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(cSkinW, 4));
+  capeGeom.setIndex(cIdx);
+  capeGeom.computeVertexNormals();
+  const capeMesh = new THREE.SkinnedMesh(capeGeom, capeM);
+  capeRoot.add(capeMesh);
+  capeRoot.updateMatrixWorld(true);
+  capeMesh.bind(new THREE.Skeleton(capeBones));
+  bones.tail = capeBones;
+
+  // Chibi Thor Head + Tall Sweeping 3D Silver Winged Helmet!
+  const faceTextures = {
+    normal: createThorFaceTexture('normal'),
+    sleep: createThorFaceTexture('sleep'),
+    purr: createThorFaceTexture('purr'),
+    dizzy: createThorFaceTexture('dizzy'),
+    meow: createThorFaceTexture('click'),
+    click: createThorFaceTexture('click'),
+    run: createThorFaceTexture('run'),
+  };
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: faceTextures.normal,
+    roughness: 0.46,
+    metalness: 0.16,
+  });
+
+  const headGeo = new THREE.SphereGeometry(0.45, 36, 28);
+  const hp = headGeo.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+    hp.setXYZ(i, x * 0.96, y * 1.0, z * 1.02);
+  }
+  headGeo.computeVertexNormals();
+  head.add(new THREE.Mesh(headGeo, faceMat));
+
+  // Tall iconic sweeping 3D silver helmet wings on left & right sides (matching reference photo!)
+  for (const side of [-1, 1]) {
+    const wingGrp = new THREE.Group();
+    wingGrp.position.set(-0.02, 0.18, side * 0.44);
+    wingGrp.rotation.x = side * 0.14;
+    wingGrp.rotation.y = -side * 0.12;
+    wingGrp.rotation.z = -0.14;
+    head.add(wingGrp);
+
+    const feathers = [
+      { y: 0.16, x: -0.02, sx: 0.16, sy: 0.34, sz: 0.055, rx: side * 0.24 },
+      { y: 0.05, x: -0.05, sx: 0.15, sy: 0.26, sz: 0.052, rx: side * 0.18 },
+      { y: -0.05, x: -0.07, sx: 0.13, sy: 0.18, sz: 0.048, rx: side * 0.12 },
+    ];
+    for (const f of feathers) {
+      const fm = new THREE.Mesh(new THREE.BoxGeometry(f.sx, f.sy, f.sz), silverM);
+      fm.position.set(f.x, f.y, side * 0.03);
+      fm.rotation.x = f.rx;
+      wingGrp.add(fm);
+    }
+  }
+
+  // Arms: silver chainmail sleeves + crimson/leather bracers + MJOLNIR in right hand!
+  function makeThorArm(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.02, 0.02, side * 0.28 * torsoScale);
+    chest.add(upper);
+
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), chainM);
+    upper.add(shoulder);
+
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.076, 0.15, 14), chainM);
+    sleeve.position.set(0, -0.09, 0);
+    upper.add(sleeve);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.15, 0);
+    upper.add(lower);
+
+    const bracerTop = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.080, 0.08, 14), redAccentM);
+    bracerTop.position.set(0, -0.04, 0);
+    lower.add(bracerTop);
+    const bracerBot = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.074, 0.08, 14), leatherM);
+    bracerBot.position.set(0, -0.11, 0);
+    lower.add(bracerBot);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.02, -0.16, 0);
+    lower.add(paw);
+
+    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.080, 14, 12), skinM);
+    paw.add(fist);
+
+    // Mount iconic 3D MJOLNIR HAMMER in RIGHT hand (side === 1, matching reference photo!)
+    if (side === 1) {
+      const mjolnir = new THREE.Group();
+      mjolnir.position.set(0.05, -0.02, 0.02);
+      mjolnir.rotation.z = -Math.PI * 0.45;
+      paw.add(mjolnir);
+
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.30, 10), handleM);
+      handle.position.set(0, 0.08, 0);
+      mjolnir.add(handle);
+
+      const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), silverM);
+      pommel.position.set(0, -0.08, 0);
+      mjolnir.add(pommel);
+
+      const hammerHead = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.24, 0.32), uruM);
+      hammerHead.position.set(0, 0.26, 0);
+      mjolnir.add(hammerHead);
+
+      // Raised silver cap emblems on hammer faces
+      for (const s of [-1, 1]) {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 12), silverM);
+        cap.rotation.x = Math.PI / 2;
+        cap.position.set(0, 0.26, s * 0.162);
+        mjolnir.add(cap);
+      }
+
+      const mjTip = new THREE.Bone();
+      mjTip.position.set(0, 0.38, 0);
+      mjolnir.add(mjTip);
+      bones.mjolnir = mjolnir;
+      bones.mjolnirTip = mjTip;
+    }
+
+    addBoneVisual(upper, lower.position.clone(), '#38bdf8', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#f87171', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.fl = makeThorArm(-1);
+  bones.fr = makeThorArm(1);
+
+  // Legs: dark navy pants + armored dark-brown boots with silver star trim!
+  function makeThorLeg(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.0, -0.07, side * 0.14 * torsoScale);
+    pelvis.add(upper);
+
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.088, 0.17, 14), navyM);
+    thigh.position.set(0, -0.09, 0);
+    upper.add(thigh);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.16, 0);
+    upper.add(lower);
+
+    const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.092, 0.06, 14), silverM);
+    bootCuff.position.set(0, -0.03, 0);
+    lower.add(bootCuff);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.088, 0.14, 14), leatherM);
+    shin.position.set(0, -0.10, 0);
+    lower.add(shin);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.04, -0.17, 0);
+    lower.add(paw);
+
+    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.094, 14, 12), leatherM);
+    boot.scale.set(1.34, 0.68, 0.96);
+    paw.add(boot);
+
+    addBoneVisual(upper, lower.position.clone(), '#38bdf8', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#f87171', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.bl = makeThorLeg(-1);
+  bones.br = makeThorLeg(1);
+
+  bones.leftEar = new THREE.Bone();
+  bones.rightEar = new THREE.Bone();
+  bones.eyesOpenGroup = new THREE.Group();
+  bones.eyesClosedGroup = new THREE.Group();
+  bones.blushGroup = new THREE.Group();
+  bones.jaw = new THREE.Group();
+  bones.beanMat = faceMat;
+  bones.textures = faceTextures;
+  bones.currentExpr = 'normal';
+
+  return { root, bones, boneVisuals, species: 'thor', variant: 'thor', pelvisY };
+}
+
+// =========================================================================
 // Build Complete Plush Seamless 3D Rig
 // =========================================================================
 function createRiggedPet3D(palette, chubbiness = 1.25) {
@@ -4407,6 +5002,9 @@ function createRiggedPet3D(palette, chubbiness = 1.25) {
   }
   if (palette.species === 'iron-man') {
     return createIronManChibiRig(palette, chubbiness);
+  }
+  if (palette.species === 'thor') {
+    return createThorChibiRig(palette, chubbiness);
   }
   const root = new THREE.Group();
   const bones = {};
@@ -4651,7 +5249,122 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     br: { u: [0, 0, 0], l: [0, 0, 0] },
   };
 
-  if (species === 'iron-man') {
+  if (species === 'thor') {
+    // ---- CHIBI THOR ANIMATIONS (Slow Walk, Fast Mjolnir Flight, Left-Click: Mjolnir Throw, Right-Click: Stormbreaker Throw!) ----
+    legT.fl.u[0] = -0.34;
+    legT.fr.u[0] = 0.34;
+    legT.fl.l[2] = 0.20;
+    legT.fr.l[2] = 0.20;
+
+    // Hide handheld Mjolnir only while throwing Mjolnir (left-click)
+    if (bones.mjolnir) bones.mjolnir.visible = !isLeftClick;
+
+    if (isMoving) {
+      if (isRun) {
+        // ICONIC THOR MJOLNIR FLIGHT! Right fist + Mjolnir punched forward, body soaring, red cape billowing cleanly back!
+        const hover = Math.sin(t * 8.5);
+        rootY = 0.54 + hover * 0.08;
+        pelRz = -0.78 + hover * 0.04;
+        hdRz = 0.64;
+        // Right arm punched straight ahead holding Mjolnir!
+        legT.fr.u[2] = 2.25;
+        legT.fr.u[0] = 0.16;
+        legT.fr.l[2] = 0.08;
+        // Left arm swept heroically back for balance
+        legT.fl.u[2] = -0.45;
+        legT.fl.u[0] = -0.45;
+        // Streamlined flying legs
+        legT.bl.u[2] = -0.18;
+        legT.bl.l[2] = -0.12;
+        legT.br.u[2] = -0.05;
+        legT.br.l[2] = -0.10;
+      } else {
+        // Confident Asgardian walk holding Mjolnir
+        const step = Math.sin(phase);
+        rootY = Math.abs(step) * 0.065;
+        pelRx = step * 0.045;
+        legT.bl.u[2] = step * 0.50;
+        legT.br.u[2] = -step * 0.50;
+        legT.fl.u[2] = -step * 0.40;
+        legT.fr.u[2] = 0.18 + step * 0.32;
+      }
+    } else if (isSit) {
+      pelY = pelvisY - 0.16;
+      legT.bl.u[2] = 1.15;
+      legT.br.u[2] = 1.15;
+      legT.fl.u[2] = 0.25;
+      legT.fr.u[2] = 0.32;
+    } else if (isLieDown) {
+      pelY = 0.38;
+      pelRz = 0.95;
+      hdRz = -0.22;
+      legT.fl.u[0] = -0.55;
+      legT.fr.u[0] = 0.55;
+    } else if (isSleep) {
+      pelY = 0.42 + breathe * 0.012;
+      pelRz = 1.38;
+      hdRz = -0.18;
+      legT.fl.u[0] = -0.45;
+      legT.fr.u[0] = 0.45;
+    } else if (isWakeUp) {
+      pelY = THREE.MathUtils.lerp(0.42, pelvisY, animProgress);
+      pelRz = (1 - animProgress) * 1.15;
+    } else if (isDizzy) {
+      if (animProgress < 0.35) {
+        const p = animProgress / 0.35;
+        rootY = Math.sin(p * Math.PI) * 0.46;
+        rootRy = yaw + p * Math.PI * 2;
+        pelY = THREE.MathUtils.lerp(pelvisY, 0.44, p);
+        pelRz = p * 1.44;
+      } else {
+        rootY = 0;
+        pelY = 0.44;
+        pelRz = 1.46;
+        hdRz = -0.12;
+        const kick = Math.sin(t * 20) * 0.48;
+        legT.bl.u[2] = 0.40 + kick;
+        legT.br.u[2] = 0.40 - kick;
+        legT.fl.u[0] = -1.05;
+        legT.fr.u[0] = 1.05;
+      }
+    } else if (isPurr) {
+      pelRx = Math.sin(t * 14) * 0.12;
+      legT.fr.u[2] = 1.05;
+    } else if (isLeftClick || isRightClick || isMiddleClick || isMeow) {
+      // LEFT-CLICK: Hurls Mjolnir! RIGHT-CLICK: Hurls Stormbreaker!
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      const power = Math.max(0.68, p);
+      if (isMiddleClick) rootY = p * 0.28;
+      if (isLeftClick) {
+        // Powerful Mjolnir throw with right arm!
+        chRy = 0.34 * power;
+        pelRz = -0.08 * power;
+        legT.fr.u[2] = 1.55 * power;
+        legT.fr.u[0] = 0.45;
+        legT.fr.l[2] = 0.10;
+        legT.fl.u[2] = -0.45 * power;
+        legT.fl.u[0] = -0.52;
+      } else {
+        // Powerful Stormbreaker throw with left arm (right-click / middle-click)!
+        chRy = -0.34 * power;
+        pelRz = -0.08 * power;
+        legT.fl.u[2] = 1.55 * power;
+        legT.fl.u[0] = -0.45;
+        legT.fl.l[2] = 0.10;
+        legT.fr.u[2] = -0.35 * power;
+        legT.fr.u[0] = 0.52;
+      }
+    } else if (isScroll) {
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI * 2);
+      rootY = Math.abs(p) * 0.28;
+      pelRx = p * 0.16;
+    } else {
+      pelY = pelvisY + breathe * 0.012;
+      hdRy = Math.sin(t * 1.1) * 0.12;
+      legT.fr.u[2] = 0.20 + breathe * 0.03;
+      legT.fl.u[2] = 0.08 - breathe * 0.03;
+    }
+  } else if (species === 'iron-man') {
     // ---- CHIBI IRON MAN ANIMATIONS (Walk slow, Supersonic Boot-Jet Flight fast, Left/Right-Hand Repulsor Blast on Click!) ----
     legT.fl.u[0] = -0.34;
     legT.fr.u[0] = 0.34;
@@ -5551,14 +6264,14 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
       const tz = isSleep || isDizzy ? -0.05 : -(wind + wave);
       dampRot(seg, 0, wave * 0.45, tz, blend, dt);
     }
-  } else if (species === 'dr-doom') {
-    // Flowing green cape billowing behind Dr. Doom!
+  } else if (species === 'dr-doom' || species === 'thor') {
+    // Flowing cape billowing cleanly BEHIND back (strictly negative tz so it NEVER clips into torso or legs!)
     for (let i = 0; i < bones.tail.length; i++) {
       const seg = bones.tail[i];
-      const billow = isRun ? 0.42 : isMoving ? 0.24 : 0.08;
-      const wave = Math.sin(t * (isMoving ? 9 : 2.6) - i * 0.7) * (isMoving ? 0.14 : 0.05);
-      const tz = isSleep || isDizzy ? -0.05 : -(billow + wave);
-      dampRot(seg, 0, wave * 0.5, tz, blend, dt);
+      const billow = isRun ? (species === 'thor' ? 0.28 : 0.42) : isMoving ? 0.24 : 0.10;
+      const wave = Math.sin(t * (isRun ? 14 : isMoving ? 9 : 2.8) - i * 0.75) * (isRun ? 0.12 : isMoving ? 0.10 : 0.04);
+      const tz = isSleep || isDizzy ? -0.08 : -Math.max(0.06, billow + wave);
+      dampRot(seg, 0, wave * 0.45, tz, blend, dt);
     }
   } else if (species !== 'rabbit' && !(species === 'chiikawa-biped' && rig.variant !== 'hachiware')) {
     for (let i = 0; i < bones.tail.length; i++) {
@@ -5667,7 +6380,8 @@ export class StickerPet3DRenderer {
       this.rig.species === 'spider-man' ||
       this.rig.species === 'draconia' ||
       this.rig.species === 'captain-america' ||
-      this.rig.species === 'iron-man';
+      this.rig.species === 'iron-man' ||
+      this.rig.species === 'thor';
     const bodySamples = isBiped
       ? [
           { b: bones.pelvis, r: 0.34 },
@@ -5906,10 +6620,38 @@ export class StickerPet3DRenderer {
       }
     }
 
+    // 3.9 Thor LIVE MJOLNIR (Left-Click), STORMBREAKER (Right-Click) & ASGARDIAN LIGHTNING FLIGHT TRAIL (Run!)
+    if (this.rig.species === 'thor') {
+      const aimX = Math.cos(yaw);
+      const aimY = -Math.sin(yaw);
+      const dirLen = Math.hypot(aimX, aimY) || 1;
+
+      if (state === 'run' && bones.mjolnirTip) {
+        const mt = new THREE.Vector3();
+        bones.mjolnirTip.getWorldPosition(mt);
+        const mp = projectLocal(mt.x, mt.y, mt.z);
+        drawThorFlightLightning(targetCtx, mp.x, mp.y, -aimX / dirLen, -aimY / dirLen, t, size);
+      } else if (state === 'left-click' || state === 'right-click' || state === 'middle-click' || state === 'volume') {
+        const isStormbreaker = state === 'right-click' || state === 'middle-click';
+        const throwBone = isStormbreaker ? bones.fl.paw : bones.fr.paw;
+        const hw = new THREE.Vector3();
+        throwBone.getWorldPosition(hw);
+        const hp = projectLocal(hw.x, hw.y, hw.z);
+        const p = Math.min(1, animProgress);
+        const boomerang = Math.sin(p * Math.PI);
+        const dist = (16 + boomerang * 62) * size;
+        const tx = hp.x + (aimX / dirLen) * dist;
+        const ty = hp.y + (aimY / dirLen) * dist - 6 * size;
+        drawThorWeaponThrow(targetCtx, hp.x, hp.y, tx, ty, isStormbreaker, p, t, size);
+      }
+    }
+
     // 4. FX overlays anchored to the live projected 3D head position!
     const facing = Math.cos(yaw) >= 0 ? 1 : -1;
     const shoutText =
-      this.rig.variant === 'iron-man'
+      this.rig.variant === 'thor'
+        ? 'FOR ASGARD!'
+        : this.rig.variant === 'iron-man'
         ? 'REPULSOR!'
         : this.rig.variant === 'captain-america'
         ? 'AVENGERS!'
@@ -5940,12 +6682,187 @@ export class StickerPet3DRenderer {
       this.rig.variant === 'spider-man' ||
         this.rig.variant === 'draconia' ||
         this.rig.variant === 'captain-america' ||
-        this.rig.variant === 'iron-man'
+        this.rig.variant === 'iron-man' ||
+        this.rig.variant === 'thor'
     );
     targetCtx.restore();
 
     targetCtx.restore();
   }
+}
+
+function drawThorWeaponThrow(ctx, x0, y0, x1, y1, isStormbreaker, p, t, size) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Crackling electric Asgardian lightning arc from hand to flying weapon!
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const pts = [];
+  for (let i = 0; i <= 6; i++) {
+    const f = i / 6;
+    const jit = i === 0 || i === 6 ? 0 : Math.sin(t * 48 + i * 2.7) * 6.5 * size;
+    pts.push({ x: x0 + dx * f + nx * jit, y: y0 + dy * f + ny * jit });
+  }
+
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+  ctx.lineWidth = 10 * size;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#e0f2fe';
+  ctx.lineWidth = 3.2 * size;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+
+  // Electric impact burst around spinning weapon
+  drawStar(ctx, x1, y1, 4, 18 * size, 6 * size, '#e0f2fe', '#0284c7');
+
+  // Draw spinning MJOLNIR (left-click) or STORMBREAKER (right-click)!
+  ctx.save();
+  ctx.translate(x1, y1);
+  ctx.rotate(t * 24 + p * 14);
+  ctx.scale(size, size);
+
+  if (isStormbreaker) {
+    // ---- STORMBREAKER (Twisted Groot wood handle + curved Uru battle-axe blade + hammer back!) ----
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(0, -18);
+    ctx.lineTo(0, 18);
+    ctx.stroke();
+
+    // Groot wood handle
+    ctx.strokeStyle = '#6b4423';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.quadraticCurveTo(3, 0, -1, 18);
+    ctx.stroke();
+
+    // Forged Uru curved axe blade on right side
+    ctx.fillStyle = '#cbd5e1';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(2, -14);
+    ctx.quadraticCurveTo(22, -20, 24, -4);
+    ctx.quadraticCurveTo(22, 10, 2, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing cyan energy edge along axe blade
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(19, -14);
+    ctx.quadraticCurveTo(24, -4, 19, 6);
+    ctx.stroke();
+
+    // Heavy flat Uru hammer poll on left side
+    ctx.fillStyle = '#94a3b8';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-15, -13, 15, 16, 3);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // ---- MJOLNIR (Chunky beveled Uru hammer head + brown leather handle + strap!) ----
+    // Handle
+    ctx.strokeStyle = '#6b4528';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 2);
+    ctx.lineTo(0, 19);
+    ctx.stroke();
+
+    // Leather wrist loop
+    ctx.strokeStyle = '#855835';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 22, 3.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // White sticker outline + beveled Uru silver hammer block
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(-17, -15, 34, 21, 5);
+    ctx.fill();
+
+    const mg = ctx.createLinearGradient(-14, -12, 14, 4);
+    mg.addColorStop(0, '#e2e8f0');
+    mg.addColorStop(0.5, '#94a3b8');
+    mg.addColorStop(1, '#64748b');
+    ctx.fillStyle = mg;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-14, -12, 28, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle lightning rune glint on Mjolnir
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-6, -7);
+    ctx.lineTo(0, -4);
+    ctx.lineTo(-2, -1);
+    ctx.lineTo(6, -5);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawThorFlightLightning(ctx, x0, y0, backDx, backDy, t, size) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // Glowing cyan aura around Mjolnir tip while flying
+  ctx.fillStyle = 'rgba(125, 211, 252, 0.55)';
+  ctx.beginPath();
+  ctx.arc(x0, y0, 10 * size, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Crackling electric lightning bolts trailing behind flying Thor!
+  for (let b = 0; b < 2; b++) {
+    const spreadSign = b === 0 ? -1 : 1;
+    const pts = [];
+    for (let i = 0; i <= 4; i++) {
+      const dist = (8 + i * 14) * size;
+      const side = (spreadSign * (6 + i * 2) + Math.sin(t * 36 + i * 3 + b * 2) * 5) * size;
+      pts.push({
+        x: x0 + backDx * dist - backDy * side,
+        y: y0 + backDy * dist + backDx * side,
+      });
+    }
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+    ctx.lineWidth = 5 * size;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2 * size;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawRepulsorBlast(ctx, x0, y0, x1, y1, alpha, t, size) {
