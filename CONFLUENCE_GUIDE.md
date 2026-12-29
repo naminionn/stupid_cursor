@@ -10,7 +10,8 @@
   - Toàn bộ thân, 4 chân và đuôi 4 đốt được gắn xương phân cấp (`pelvis → spine → chest → neck → head`, 4 chân, đuôi) và biến dạng liền mạch 1 khối.
   - Tự động xoay **360°** theo hướng di chuyển của chuột ở góc nhìn 3/4 isometric.
   - Có chế độ **Hiện khung xương 3D (Show Bones)** để xem trực tiếp bộ xương màu hoạt động theo thời gian thực.
-- **15 nhân vật & thú cưng với tạo hình 3D riêng biệt:**
+- **16 nhân vật & thú cưng với tạo hình 3D riêng biệt:**
+  - **Chibi Iron Man:** Giáp đỏ-vàng ánh kim, mắt LED xanh & lò phản ứng Arc Reactor phát sáng trước ngực. **Đi bộ** khi di chuột chậm, **bay ngang siêu thanh với 2 ống phản lực plasma dưới chân** khi di chuột nhanh, và **click chuột bên nào thì giơ tay bên đó bắn chưởng Repulsor xanh-trắng (`REPULSOR!`)**!
   - **Chibi Captain America:** Mũ xanh chữ **A** trắng & đôi cánh 3D, giáp xanh ngôi sao trắng + sọc đỏ trắng, găng & ủng đỏ, khiên Vibranium đỏ-trắng-xanh trên tay trái. **Đi bộ** khi di chuột chậm, **lái xe mô tô phân khối lớn 3D** (lốp béo, ống xả crôm phun lửa & khói, khiên đeo sau lưng) khi di chuột nhanh, và **click chuột bên nào thì vung tay bên đó ném khiên xoay boomerang (`AVENGERS!`)**!
   - **Chibi Draconia Malfoy:** Tóc vàng dài rẽ ngôi mái bay, khuyên tai vòng đen, mắt xanh lục bảo, đồng phục Slytherin (áo choàng đen lót xanh, áo len xám, cà vạt sọc xanh-bạc, váy xếp ly) và đũa thần trên tay. **Đi bộ** khi di chuột chậm, **cưỡi chổi Nimbus bay trên không kèm bụi sao** khi di chuột nhanh, và **mặt nghiêm nghị vung đũa bắn chưởng phép xanh (`STUPEFY!`)** mỗi khi click chuột!
   - **Chibi Spider-Man:** Mặt nạ đỏ có lưới mạng nhện & cặp mắt trắng viền đen, đồ đỏ-xanh biểu tượng nhện đen. **Đi bộ** khi di chuột chậm, **đu tơ bay trên không (`Web-Swing`)** khi di chuột nhanh, và **giơ tay bắn tơ + mạng nhện (`THWIP!`)** mỗi khi click chuột!
@@ -27,8 +28,8 @@
 
 | Thao tác trên máy tính | Phản ứng của thú cưng |
 | --- | --- |
-| Di chuyển chuột chậm / nhanh | Đi bộ (`walk`) / Chạy (`run`) và xoay 3D theo hướng chuột *(riêng **Captain America** sẽ **lái xe mô tô phân khối lớn**, **Spider-Man** sẽ **đu tơ bay trên không**, **Draconia Malfoy** sẽ **cưỡi chổi bay kèm bụi sao** khi di chuột nhanh!)* |
-| Click chuột trái / phải | Vồ chân trái / phải kèm hiệu ứng *(**Captain America** dùng tay cùng bên ném khiên Vibranium boomerang, **Spider-Man** giơ tay bắn tơ, **Draconia Malfoy** mặt nghiêm nghị vung đũa bắn chưởng phép xanh, **Dr. Doom** bắn tia năng lượng xanh!)* |
+| Di chuyển chuột chậm / nhanh | Đi bộ (`walk`) / Chạy (`run`) và xoay 3D theo hướng chuột *(riêng **Iron Man** sẽ **bay ngang gắn phản lực ở chân**, **Captain America** sẽ **lái xe mô tô phân khối lớn**, **Spider-Man** sẽ **đu tơ bay trên không**, **Draconia Malfoy** sẽ **cưỡi chổi bay kèm bụi sao** khi di chuột nhanh!)* |
+| Click chuột trái / phải | Vồ chân trái / phải kèm hiệu ứng *(**Iron Man** dùng tay cùng bên bắn chưởng Repulsor xanh-trắng, **Captain America** dùng tay cùng bên ném khiên Vibranium boomerang, **Spider-Man** giơ tay bắn tơ, **Draconia Malfoy** mặt nghiêm nghị vung đũa bắn chưởng phép xanh, **Dr. Doom** bắn tia năng lượng xanh!)* |
 | Click chuột giữa | Nhảy vồ bằng cả 2 chân trước |
 | Cuộn con lăn chuột (Scroll) | Nhún nhảy phản ứng theo nhịp cuộn |
 | Lắc chuột nhẹ | Gừ gừ (`purr`), mắt cười `^ ^` + má hồng |

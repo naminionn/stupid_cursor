@@ -186,6 +186,18 @@ export const PET_PRESETS = {
     eyeRing: '#18181b',
     nose: '#e6b196',
   },
+  'iron-man': {
+    id: 'iron-man',
+    name: 'Iron Man',
+    species: 'iron-man',
+    variant: 'iron-man',
+    coat: '#c91c1c',
+    accent: '#f2c94c',
+    belly: '#7dd3fc',
+    earInner: '#a81414',
+    eyeRing: '#38bdf8',
+    nose: '#f2c94c',
+  },
 };
 
 export class CatSound {
@@ -3957,6 +3969,424 @@ function createCapChibiRig(palette, chubbiness = 1.25) {
 }
 
 // =========================================================================
+// Chibi Iron Man Textures & 3D Rig
+// (Left/Right Click Repulsor Beam, Slow Walk, Fast Supersonic Boot-Jet Flight!)
+// =========================================================================
+function createIronManFaceTexture(redHex = '#c91c1c', goldHex = '#f2c94c', expr = 'normal') {
+  const w = 1024;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Hot-rod glossy crimson armor helmet base
+  ctx.fillStyle = redHex;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle dark metallic panel seams on back/sides of helmet
+  ctx.strokeStyle = 'rgba(75, 8, 8, 0.45)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.62);
+  ctx.lineTo(w, h * 0.62);
+  ctx.stroke();
+
+  const cx = w * 0.5;
+  const eyeY = h * 0.51;
+  const eyeSpread = 74;
+
+  // Iconic sculpted metallic GOLD Iron Man faceplate with red forehead trapezoid notch!
+  const goldGrad = ctx.createLinearGradient(cx, eyeY - 140, cx, eyeY + 145);
+  goldGrad.addColorStop(0, '#fae078');
+  goldGrad.addColorStop(0.5, goldHex);
+  goldGrad.addColorStop(1, '#c99320');
+  ctx.fillStyle = goldGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx - 56, eyeY - 135);
+  ctx.lineTo(cx - 40, eyeY - 82);
+  ctx.lineTo(cx + 40, eyeY - 82);
+  ctx.lineTo(cx + 56, eyeY - 135);
+  ctx.quadraticCurveTo(cx + 142, eyeY - 122, cx + 152, eyeY - 38);
+  ctx.lineTo(cx + 150, eyeY + 34);
+  ctx.quadraticCurveTo(cx + 124, eyeY + 86, cx + 96, eyeY + 122);
+  ctx.lineTo(cx + 58, eyeY + 132);
+  ctx.lineTo(cx + 44, eyeY + 104);
+  ctx.lineTo(cx - 44, eyeY + 104);
+  ctx.lineTo(cx - 58, eyeY + 132);
+  ctx.lineTo(cx - 96, eyeY + 122);
+  ctx.quadraticCurveTo(cx - 124, eyeY + 86, cx - 150, eyeY + 34);
+  ctx.lineTo(cx - 152, eyeY - 38);
+  ctx.quadraticCurveTo(cx - 142, eyeY - 122, cx - 56, eyeY - 135);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp dark red-gold panel outline around faceplate
+  ctx.strokeStyle = '#6b1111';
+  ctx.lineWidth = 6;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // Iconic sculpted Iron Man brow ridge & cheek contour lines
+  ctx.strokeStyle = 'rgba(130, 78, 12, 0.55)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 140, eyeY - 26);
+  ctx.lineTo(cx - 42, eyeY - 6);
+  ctx.lineTo(cx, eyeY - 14);
+  ctx.lineTo(cx + 42, eyeY - 6);
+  ctx.lineTo(cx + 140, eyeY - 26);
+  ctx.stroke();
+
+  // Signature metallic mouth slit on lower gold jaw
+  ctx.strokeStyle = '#6e430b';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 56, eyeY + 90);
+  ctx.lineTo(cx - 42, eyeY + 78);
+  ctx.lineTo(cx + 42, eyeY + 78);
+  ctx.lineTo(cx + 56, eyeY + 90);
+  ctx.stroke();
+
+  // Glowing cyan-white LED eyes!
+  for (const side of [-1, 1]) {
+    const ex = cx + side * eyeSpread;
+    ctx.save();
+    ctx.translate(ex, eyeY + 4);
+
+    if (expr === 'sleep') {
+      // Dimmed horizontal standby slits when asleep
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.roundRect(-42, -5, 84, 10, 5);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.roundRect(-32, -2, 64, 4, 2);
+      ctx.fill();
+    } else if (expr === 'dizzy') {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 3.5; a += 0.22) {
+        const rr = a * 2.1;
+        const px = Math.cos(a) * rr;
+        const py = Math.sin(a) * rr;
+        if (a === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    } else if (expr === 'purr') {
+      // Happy glowing cyan ^ ^ eyes!
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(0, 12, 24, 1.15 * Math.PI, 1.85 * Math.PI);
+      ctx.stroke();
+    } else {
+      // Dark recessed eye socket
+      ctx.fillStyle = '#17202e';
+      ctx.beginPath();
+      ctx.moveTo(-side * 48, -10);
+      ctx.lineTo(side * 48, -22);
+      ctx.lineTo(side * 46, 12);
+      ctx.lineTo(-side * 42, 16);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bright glowing cyan-white LED eye core (extra intense on click/run!)
+      const isBoost = expr === 'click' || expr === 'run' || expr === 'meow';
+      const eg = ctx.createRadialGradient(0, 0, 4, 0, 0, 46);
+      eg.addColorStop(0, '#ffffff');
+      eg.addColorStop(0.55, isBoost ? '#bae6fd' : '#7dd3fc');
+      eg.addColorStop(1, isBoost ? '#38bdf8' : '#0284c7');
+      ctx.fillStyle = eg;
+      ctx.beginPath();
+      ctx.moveTo(-side * 42, -5);
+      ctx.lineTo(side * 42, -16);
+      ctx.lineTo(side * 40, 8);
+      ctx.lineTo(-side * 36, 11);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createIronManArmorTexture(redHex = '#c91c1c', goldHex = '#f2c94c') {
+  const w = 512;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Glossy crimson chest armor base
+  ctx.fillStyle = redHex;
+  ctx.fillRect(0, 0, w, h);
+
+  // Gold side rib armor plates
+  ctx.fillStyle = goldHex;
+  ctx.fillRect(0, h * 0.42, w * 0.10, h * 0.34);
+  ctx.fillRect(w * 0.40, h * 0.42, w * 0.18, h * 0.34);
+  ctx.fillRect(w * 0.90, h * 0.42, w * 0.10, h * 0.34);
+
+  // Sleek mechanical armor panel lines
+  ctx.strokeStyle = 'rgba(72, 8, 8, 0.55)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.56);
+  ctx.lineTo(w, h * 0.56);
+  ctx.moveTo(0, h * 0.72);
+  ctx.lineTo(w, h * 0.72);
+  ctx.stroke();
+
+  // Back flight stabilizer flaps (at u = 0.75)
+  const bx = w * 0.75;
+  ctx.fillStyle = '#991b1b';
+  ctx.strokeStyle = '#5c0c0c';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(bx - 56, h * 0.16, 46, 120, 8);
+  ctx.roundRect(bx + 10, h * 0.16, 46, 120, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createIronManChibiRig(palette, chubbiness = 1.25) {
+  const root = new THREE.Group();
+  const bones = {};
+  const boneVisuals = [];
+
+  const redHex = palette.coat || '#c91c1c';
+  const goldHex = palette.accent || '#f2c94c';
+  const redM = new THREE.MeshStandardMaterial({ color: redHex, roughness: 0.24, metalness: 0.58 });
+  const darkRedM = new THREE.MeshStandardMaterial({ color: '#8f1111', roughness: 0.30, metalness: 0.52 });
+  const goldM = new THREE.MeshStandardMaterial({ color: goldHex, roughness: 0.22, metalness: 0.68 });
+  const reactorRingM = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.25, metalness: 0.75 });
+  const cyanGlowM = new THREE.MeshStandardMaterial({
+    color: '#e0f2fe',
+    emissive: '#38bdf8',
+    emissiveIntensity: 1.35,
+    roughness: 0.1,
+    metalness: 0.1,
+  });
+  const flameOuterM = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.85 });
+  const flameInnerM = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+
+  const pelvisY = 0.50;
+  const pelvis = new THREE.Bone();
+  pelvis.position.set(0, pelvisY, 0);
+  root.add(pelvis);
+  bones.pelvis = pelvis;
+
+  const spine1 = new THREE.Bone();
+  spine1.position.set(0, 0.20, 0);
+  pelvis.add(spine1);
+  bones.spine1 = spine1;
+
+  const chest = new THREE.Bone();
+  chest.position.set(0, 0.20, 0);
+  spine1.add(chest);
+  bones.chest = chest;
+
+  const neck = new THREE.Bone();
+  neck.position.set(0, 0.15, 0);
+  chest.add(neck);
+  bones.neck = neck;
+
+  const head = new THREE.Bone();
+  head.position.set(0.01, 0.30, 0);
+  neck.add(head);
+  bones.head = head;
+
+  addBoneVisual(pelvis, spine1.position.clone(), '#facc15', boneVisuals);
+  addBoneVisual(spine1, chest.position.clone(), '#facc15', boneVisuals);
+  addBoneVisual(chest, neck.position.clone(), '#facc15', boneVisuals);
+  addBoneVisual(neck, head.position.clone(), '#facc15', boneVisuals);
+
+  const torsoScale = 0.94 + (chubbiness - 1.0) * 0.24;
+  const armorTex = createIronManArmorTexture(redHex, goldHex);
+  const armorMat = new THREE.MeshStandardMaterial({ map: armorTex, roughness: 0.26, metalness: 0.55 });
+
+  const torsoMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.25 * torsoScale, 0.23 * torsoScale, 0.44, 24),
+    armorMat
+  );
+  torsoMesh.position.set(0, 0.18, 0);
+  pelvis.add(torsoMesh);
+
+  // Sculpted armored pelvic brief
+  const hipArmor = new THREE.Mesh(new THREE.SphereGeometry(0.235 * torsoScale, 18, 14), redM);
+  hipArmor.scale.set(1.0, 0.72, 1.04);
+  hipArmor.position.set(0, -0.02, 0);
+  pelvis.add(hipArmor);
+
+  // Iconic GLOWING 3D ARC REACTOR dead-center on chest!
+  const reactorRing = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.018, 10, 20), reactorRingM);
+  reactorRing.rotation.y = Math.PI / 2;
+  reactorRing.position.set(0.24 * torsoScale, 0.26, 0);
+  pelvis.add(reactorRing);
+
+  const reactorCore = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.032, 20), cyanGlowM);
+  reactorCore.rotation.z = Math.PI / 2;
+  reactorCore.position.set(0.236 * torsoScale, 0.26, 0);
+  pelvis.add(reactorCore);
+
+  // Chibi Iron Man Helmet Head
+  const faceTextures = {
+    normal: createIronManFaceTexture(redHex, goldHex, 'normal'),
+    sleep: createIronManFaceTexture(redHex, goldHex, 'sleep'),
+    purr: createIronManFaceTexture(redHex, goldHex, 'purr'),
+    dizzy: createIronManFaceTexture(redHex, goldHex, 'dizzy'),
+    meow: createIronManFaceTexture(redHex, goldHex, 'click'),
+    click: createIronManFaceTexture(redHex, goldHex, 'click'),
+    run: createIronManFaceTexture(redHex, goldHex, 'run'),
+  };
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: faceTextures.normal,
+    roughness: 0.22,
+    metalness: 0.52,
+  });
+
+  const headGeo = new THREE.SphereGeometry(0.45, 36, 28);
+  const hp = headGeo.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+    const jawTaper = y < -0.05 ? 1 - ((-y - 0.05) / 0.45) * 0.14 : 1;
+    hp.setXYZ(i, x * 0.96, y * 1.02, z * 1.02 * jawTaper);
+  }
+  headGeo.computeVertexNormals();
+  head.add(new THREE.Mesh(headGeo, faceMat));
+
+  // Sculpted metallic red side ear-pods on helmet
+  for (const side of [-1, 1]) {
+    const earPod = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.06, 16), darkRedM);
+    earPod.rotation.x = Math.PI / 2;
+    earPod.position.set(-0.02, -0.04, side * 0.44);
+    head.add(earPod);
+  }
+
+  // Arms: red shoulder pauldrons + gold biceps + red gauntlets + GLOWING CYAN PALM REPULSORS!
+  function makeIronArm(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.02, 0.02, side * 0.28 * torsoScale);
+    chest.add(upper);
+
+    const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 12), redM);
+    upper.add(pauldron);
+
+    const bicep = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.076, 0.15, 14), goldM);
+    bicep.position.set(0, -0.09, 0);
+    upper.add(bicep);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.15, 0);
+    upper.add(lower);
+
+    const gauntlet = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.078, 0.16, 14), redM);
+    gauntlet.position.set(0, -0.07, 0);
+    lower.add(gauntlet);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.02, -0.16, 0);
+    lower.add(paw);
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.084, 14, 12), redM);
+    paw.add(hand);
+
+    // Glowing cyan palm repulsor emitter on BOTH hands!
+    const palmOrb = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 10), cyanGlowM);
+    palmOrb.position.set(0.055, -0.01, 0);
+    paw.add(palmOrb);
+
+    addBoneVisual(upper, lower.position.clone(), '#facc15', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#38bdf8', boneVisuals);
+    return { upper, lower, paw, palmOrb };
+  }
+  bones.fl = makeIronArm(-1);
+  bones.fr = makeIronArm(1);
+
+  // Legs: gold armored thighs + red knee pads + red thruster boots with 3D JET THRUSTER CONES!
+  bones.jetFlames = [];
+  function makeIronLeg(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.0, -0.07, side * 0.14 * torsoScale);
+    pelvis.add(upper);
+
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.088, 0.17, 14), goldM);
+    thigh.position.set(0, -0.09, 0);
+    upper.add(thigh);
+
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 10), redM);
+    knee.position.set(0.05, -0.14, 0);
+    upper.add(knee);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.16, 0);
+    upper.add(lower);
+
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.086, 0.16, 14), redM);
+    shin.position.set(0, -0.08, 0);
+    lower.add(shin);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.04, -0.17, 0);
+    lower.add(paw);
+
+    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.094, 14, 12), redM);
+    boot.scale.set(1.34, 0.68, 0.96);
+    paw.add(boot);
+
+    // 3D Glowing Boot Jet Thruster Cone (visible when flying fast!)
+    const jetGrp = new THREE.Group();
+    jetGrp.position.set(-0.02, -0.07, 0);
+    const outerCone = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.44, 14), flameOuterM);
+    outerCone.rotation.x = Math.PI;
+    outerCone.position.set(0, -0.22, 0);
+    jetGrp.add(outerCone);
+    const innerCone = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.30, 12), flameInnerM);
+    innerCone.rotation.x = Math.PI;
+    innerCone.position.set(0, -0.15, 0);
+    jetGrp.add(innerCone);
+    jetGrp.visible = false;
+    paw.add(jetGrp);
+    bones.jetFlames.push(jetGrp);
+
+    addBoneVisual(upper, lower.position.clone(), '#facc15', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#38bdf8', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.bl = makeIronLeg(-1);
+  bones.br = makeIronLeg(1);
+
+  bones.leftEar = new THREE.Bone();
+  bones.rightEar = new THREE.Bone();
+  bones.eyesOpenGroup = new THREE.Group();
+  bones.eyesClosedGroup = new THREE.Group();
+  bones.blushGroup = new THREE.Group();
+  bones.jaw = new THREE.Group();
+  bones.tail = [];
+  bones.beanMat = faceMat;
+  bones.textures = faceTextures;
+  bones.currentExpr = 'normal';
+
+  return { root, bones, boneVisuals, species: 'iron-man', variant: 'iron-man', pelvisY };
+}
+
+// =========================================================================
 // Build Complete Plush Seamless 3D Rig
 // =========================================================================
 function createRiggedPet3D(palette, chubbiness = 1.25) {
@@ -3974,6 +4404,9 @@ function createRiggedPet3D(palette, chubbiness = 1.25) {
   }
   if (palette.species === 'captain-america') {
     return createCapChibiRig(palette, chubbiness);
+  }
+  if (palette.species === 'iron-man') {
+    return createIronManChibiRig(palette, chubbiness);
   }
   const root = new THREE.Group();
   const bones = {};
@@ -4218,7 +4651,136 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     br: { u: [0, 0, 0], l: [0, 0, 0] },
   };
 
-  if (species === 'captain-america') {
+  if (species === 'iron-man') {
+    // ---- CHIBI IRON MAN ANIMATIONS (Walk slow, Supersonic Boot-Jet Flight fast, Left/Right-Hand Repulsor Blast on Click!) ----
+    legT.fl.u[0] = -0.34;
+    legT.fr.u[0] = 0.34;
+    legT.fl.l[2] = 0.20;
+    legT.fr.l[2] = 0.20;
+
+    if (bones.jetFlames) {
+      const flick = 0.85 + Math.sin(t * 42) * 0.22;
+      for (const jf of bones.jetFlames) {
+        jf.visible = isRun;
+        if (isRun) jf.scale.set(1, flick, 1);
+      }
+    }
+
+    if (isMoving) {
+      if (isRun) {
+        // SUPERSONIC JET FLIGHT WITH BOOT THRUSTERS!
+        const hover = Math.sin(t * 9.5);
+        rootY = 0.56 + hover * 0.08;
+        pelRz = -0.86 + hover * 0.04;
+        hdRz = 0.72;
+        // Classic Iron Man swept-back stabilizer arms!
+        legT.fl.u[2] = -0.58;
+        legT.fl.u[0] = -0.42;
+        legT.fl.l[2] = 0.10;
+        legT.fr.u[2] = -0.58;
+        legT.fr.u[0] = 0.42;
+        legT.fr.l[2] = 0.10;
+        // Straight streamlined legs with glowing jet boots firing backward!
+        legT.bl.u[2] = -0.14;
+        legT.bl.l[2] = -0.06;
+        legT.br.u[2] = -0.08;
+        legT.br.l[2] = -0.06;
+      } else {
+        // Confident armored walk when moving slow
+        const step = Math.sin(phase);
+        rootY = Math.abs(step) * 0.065;
+        pelRx = step * 0.045;
+        legT.bl.u[2] = step * 0.50;
+        legT.br.u[2] = -step * 0.50;
+        legT.fl.u[2] = -step * 0.40;
+        legT.fr.u[2] = step * 0.40;
+      }
+    } else if (isSit) {
+      pelY = pelvisY - 0.16;
+      legT.bl.u[2] = 1.15;
+      legT.br.u[2] = 1.15;
+      legT.fl.u[2] = 0.25;
+      legT.fr.u[2] = 0.25;
+    } else if (isLieDown) {
+      pelY = 0.38;
+      pelRz = 0.95;
+      hdRz = -0.22;
+      legT.fl.u[0] = -0.55;
+      legT.fr.u[0] = 0.55;
+    } else if (isSleep) {
+      pelY = 0.42 + breathe * 0.012;
+      pelRz = 1.38;
+      hdRz = -0.18;
+      legT.fl.u[0] = -0.45;
+      legT.fr.u[0] = 0.45;
+    } else if (isWakeUp) {
+      pelY = THREE.MathUtils.lerp(0.42, pelvisY, animProgress);
+      pelRz = (1 - animProgress) * 1.15;
+    } else if (isDizzy) {
+      if (animProgress < 0.35) {
+        const p = animProgress / 0.35;
+        rootY = Math.sin(p * Math.PI) * 0.46;
+        rootRy = yaw + p * Math.PI * 2;
+        pelY = THREE.MathUtils.lerp(pelvisY, 0.44, p);
+        pelRz = p * 1.44;
+      } else {
+        rootY = 0;
+        pelY = 0.44;
+        pelRz = 1.46;
+        hdRz = -0.12;
+        const kick = Math.sin(t * 20) * 0.48;
+        legT.bl.u[2] = 0.40 + kick;
+        legT.br.u[2] = 0.40 - kick;
+        legT.fl.u[0] = -1.05;
+        legT.fr.u[0] = 1.05;
+      }
+    } else if (isPurr) {
+      pelRx = Math.sin(t * 14) * 0.12;
+      legT.fr.u[2] = 1.0;
+    } else if (isLeftClick || isRightClick || isMiddleClick || isMeow) {
+      // CLICK LEFT -> LEFT HAND REPULSOR BLAST! CLICK RIGHT -> RIGHT HAND REPULSOR BLAST!
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      const blast = Math.max(0.68, p);
+      if (isMiddleClick) {
+        // Dual-hand hover repulsor blast!
+        rootY = p * 0.30;
+        pelRz = 0.10 * blast;
+        legT.fl.u[2] = 1.48 * blast;
+        legT.fl.u[0] = -0.28;
+        legT.fl.l[2] = 0.08;
+        legT.fr.u[2] = 1.48 * blast;
+        legT.fr.u[0] = 0.28;
+        legT.fr.l[2] = 0.08;
+      } else if (isLeftClick) {
+        // Left-hand repulsor blast!
+        chRy = -0.26 * blast;
+        pelRz = 0.08 * blast;
+        legT.fl.u[2] = 1.52 * blast;
+        legT.fl.u[0] = -0.26;
+        legT.fl.l[2] = 0.06;
+        legT.fr.u[2] = -0.35 * blast;
+        legT.fr.u[0] = 0.52;
+      } else {
+        // Right-hand repulsor blast!
+        chRy = 0.26 * blast;
+        pelRz = 0.08 * blast;
+        legT.fr.u[2] = 1.52 * blast;
+        legT.fr.u[0] = 0.26;
+        legT.fr.l[2] = 0.06;
+        legT.fl.u[2] = -0.35 * blast;
+        legT.fl.u[0] = -0.52;
+      }
+    } else if (isScroll) {
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI * 2);
+      rootY = Math.abs(p) * 0.28;
+      pelRx = p * 0.16;
+    } else {
+      pelY = pelvisY + breathe * 0.012;
+      hdRy = Math.sin(t * 1.1) * 0.12;
+      legT.fl.u[2] = 0.18 + breathe * 0.03;
+      legT.fr.u[2] = 0.18 - breathe * 0.03;
+    }
+  } else if (species === 'captain-america') {
     // ---- CHIBI CAPTAIN AMERICA ANIMATIONS (Walk slow, Heavy Motorcycle fast, Left/Right-Hand Shield Throw on Click!) ----
     legT.fl.u[0] = -0.36;
     legT.fr.u[0] = 0.36;
@@ -5104,7 +5666,8 @@ export class StickerPet3DRenderer {
       this.rig.species === 'dr-doom' ||
       this.rig.species === 'spider-man' ||
       this.rig.species === 'draconia' ||
-      this.rig.species === 'captain-america';
+      this.rig.species === 'captain-america' ||
+      this.rig.species === 'iron-man';
     const bodySamples = isBiped
       ? [
           { b: bones.pelvis, r: 0.34 },
@@ -5312,10 +5875,43 @@ export class StickerPet3DRenderer {
       }
     }
 
+    // 3.8 Iron Man LIVE REPULSOR PLASMA BLAST (Left-Click = Left Hand, Right-Click = Right Hand) & SUPERSONIC BOOT JET TRAIL (Run!)
+    if (this.rig.species === 'iron-man') {
+      const aimX = Math.cos(yaw);
+      const aimY = -Math.sin(yaw);
+      const dirLen = Math.hypot(aimX, aimY) || 1;
+
+      if (state === 'run') {
+        for (const legBone of [bones.bl.paw, bones.br.paw]) {
+          const bw = new THREE.Vector3();
+          legBone.getWorldPosition(bw);
+          const bp = projectLocal(bw.x, bw.y, bw.z);
+          drawIronManJetTrail(targetCtx, bp.x, bp.y, -aimX / dirLen, -aimY / dirLen, t, size);
+        }
+      } else if (state === 'left-click' || state === 'right-click' || state === 'middle-click' || state === 'volume') {
+        const hands = [];
+        if (state === 'left-click' || state === 'middle-click') hands.push(bones.fl.paw);
+        if (state === 'right-click' || state === 'middle-click' || state === 'volume') hands.push(bones.fr.paw);
+        const p = Math.min(1, animProgress);
+        const alpha = p > 0.78 ? (1 - p) / 0.22 : 1.0;
+        const beamLen = (26 + Math.sin(Math.min(1, p * 1.35) * Math.PI * 0.5) * 86) * size;
+        for (const hBone of hands) {
+          const hw = new THREE.Vector3();
+          hBone.getWorldPosition(hw);
+          const hp = projectLocal(hw.x, hw.y, hw.z);
+          const tx = hp.x + (aimX / dirLen) * beamLen;
+          const ty = hp.y + (aimY / dirLen) * beamLen - 6 * size;
+          drawRepulsorBlast(targetCtx, hp.x, hp.y, tx, ty, alpha, t, size);
+        }
+      }
+    }
+
     // 4. FX overlays anchored to the live projected 3D head position!
     const facing = Math.cos(yaw) >= 0 ? 1 : -1;
     const shoutText =
-      this.rig.variant === 'captain-america'
+      this.rig.variant === 'iron-man'
+        ? 'REPULSOR!'
+        : this.rig.variant === 'captain-america'
         ? 'AVENGERS!'
         : this.rig.variant === 'draconia'
         ? 'STUPEFY!'
@@ -5341,12 +5937,93 @@ export class StickerPet3DRenderer {
       facing,
       shoutText,
       this.rig.variant === 'dr-doom',
-      this.rig.variant === 'spider-man' || this.rig.variant === 'draconia' || this.rig.variant === 'captain-america'
+      this.rig.variant === 'spider-man' ||
+        this.rig.variant === 'draconia' ||
+        this.rig.variant === 'captain-america' ||
+        this.rig.variant === 'iron-man'
     );
     targetCtx.restore();
 
     targetCtx.restore();
   }
+}
+
+function drawRepulsorBlast(ctx, x0, y0, x1, y1, alpha, t, size) {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.lineCap = 'round';
+
+  // Outer electric cyan plasma halo
+  ctx.strokeStyle = 'rgba(14, 165, 233, 0.45)';
+  ctx.lineWidth = 14 * size;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+
+  // Mid bright sky-blue repulsor beam
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 7.5 * size;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+
+  // Blazing pure white plasma core
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3.2 * size;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+
+  // Glowing palm charge flare
+  ctx.fillStyle = '#e0f2fe';
+  ctx.beginPath();
+  ctx.arc(x0, y0, 8.5 * size, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Expanding shockwave ring + energy burst at impact point!
+  ctx.strokeStyle = '#7dd3fc';
+  ctx.lineWidth = 2.6 * size;
+  ctx.beginPath();
+  ctx.arc(x1, y1, (11 + Math.sin(t * 25) * 2) * size, 0, Math.PI * 2);
+  ctx.stroke();
+  drawStar(ctx, x1, y1, 4, 15 * size, 5.5 * size, '#ffffff', '#0284c7');
+  ctx.restore();
+}
+
+function drawIronManJetTrail(ctx, x0, y0, backDx, backDy, t, size) {
+  ctx.save();
+  const ang = Math.atan2(backDy, backDx);
+  const flick = 0.8 + Math.sin(t * 48) * 0.25;
+
+  // Cyan-blue plasma boot-thruster jet stream + white hot core
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
+  ctx.beginPath();
+  ctx.ellipse(x0 + backDx * 14 * size, y0 + backDy * 14 * size, 16 * size * flick, 5.5 * size, ang, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(x0 + backDx * 8 * size, y0 + backDy * 8 * size, 9 * size * flick, 2.8 * size, ang, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Supersonic plasma sparks trailing behind boots
+  for (let i = 0; i < 3; i++) {
+    const phase = (t * 3.8 + i * 0.33) % 1;
+    const dist = (16 + phase * 38) * size;
+    const spread = Math.sin(t * 12 + i * 2.4) * 4 * size;
+    const sx = x0 + backDx * dist - backDy * spread;
+    const sy = y0 + backDy * dist + backDx * spread;
+    ctx.globalAlpha = (1 - phase) * 0.8;
+    ctx.fillStyle = i % 2 === 0 ? '#bae6fd' : '#fde047';
+    ctx.beginPath();
+    ctx.arc(sx, sy, (3.2 - phase * 1.8) * size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawCapFlyingShield(ctx, x0, y0, x1, y1, p, t, size) {
