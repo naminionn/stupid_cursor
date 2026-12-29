@@ -6492,13 +6492,33 @@ export class StickerPet3DRenderer {
       targetCtx.fill();
     }
 
-    // 1.5 Dr. Doom MISTY TRANSLUCENT GREEN FLIGHT TRAIL (drawn BEHIND flying Dr. Doom for ghostly afterimage blur!)
-    if (this.rig.species === 'dr-doom' && state === 'run') {
+    // 1.5 BEHIND-CHARACTER FLIGHT / EXHAUST TRAILS (Drawn BEFORE 3D sprite when moving South/East/West so trails NEVER cover the face!)
+    const runBackBehind = Math.sin(yaw) <= 0.15;
+    if (state === 'run') {
       const aimX = Math.cos(yaw);
       const aimY = -Math.sin(yaw);
       const dirLen = Math.hypot(aimX, aimY) || 1;
-      const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.15, pelvisWorld.z);
-      drawDoomFlightMist(targetCtx, bodyPt.x, bodyPt.y, -aimX / dirLen, -aimY / dirLen, t, size);
+      if (this.rig.species === 'dr-doom') {
+        const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.15, pelvisWorld.z);
+        drawDoomFlightMist(targetCtx, bodyPt.x, bodyPt.y, -aimX / dirLen, -aimY / dirLen, t, size);
+      } else if (runBackBehind && this.rig.species === 'iron-man') {
+        for (const legBone of [bones.bl.paw, bones.br.paw]) {
+          const bw = new THREE.Vector3();
+          legBone.getWorldPosition(bw);
+          const bp = projectLocal(bw.x, bw.y, bw.z);
+          drawIronManJetTrail(targetCtx, bp.x, bp.y, -aimX / dirLen, -aimY / dirLen, t, size);
+        }
+      } else if (runBackBehind && this.rig.species === 'captain-america' && bones.exhaustTip) {
+        const et = new THREE.Vector3();
+        bones.exhaustTip.getWorldPosition(et);
+        const ep = projectLocal(et.x, et.y, et.z);
+        drawMotoExhaustTrail(targetCtx, ep.x, ep.y, -aimX / dirLen, -aimY / dirLen, t, size);
+      } else if (runBackBehind && this.rig.species === 'draconia' && bones.broomTail) {
+        const bt = new THREE.Vector3();
+        bones.broomTail.getWorldPosition(bt);
+        const bp = projectLocal(bt.x, bt.y, bt.z);
+        drawBroomSparkleTrail(targetCtx, bp.x, bp.y, -aimX / dirLen, -aimY / dirLen, t, size);
+      }
     }
 
     // 2. Crisp white vinyl sticker outline
@@ -6571,10 +6591,12 @@ export class StickerPet3DRenderer {
       const dirLen = Math.hypot(aimX, aimY) || 1;
 
       if (state === 'run' && bones.broomTail) {
-        const bt = new THREE.Vector3();
-        bones.broomTail.getWorldPosition(bt);
-        const bp = projectLocal(bt.x, bt.y, bt.z);
-        drawBroomSparkleTrail(targetCtx, bp.x, bp.y, -aimX / dirLen, -aimY / dirLen, t, size);
+        if (!runBackBehind) {
+          const bt = new THREE.Vector3();
+          bones.broomTail.getWorldPosition(bt);
+          const bp = projectLocal(bt.x, bt.y, bt.z);
+          drawBroomSparkleTrail(targetCtx, bp.x, bp.y, -aimX / dirLen, -aimY / dirLen, t, size);
+        }
       } else if (
         (state === 'left-click' || state === 'right-click' || state === 'middle-click' || state === 'volume') &&
         bones.wandTip
@@ -6598,10 +6620,12 @@ export class StickerPet3DRenderer {
       const dirLen = Math.hypot(aimX, aimY) || 1;
 
       if (state === 'run' && bones.exhaustTip) {
-        const et = new THREE.Vector3();
-        bones.exhaustTip.getWorldPosition(et);
-        const ep = projectLocal(et.x, et.y, et.z);
-        drawMotoExhaustTrail(targetCtx, ep.x, ep.y, -aimX / dirLen, -aimY / dirLen, t, size);
+        if (!runBackBehind) {
+          const et = new THREE.Vector3();
+          bones.exhaustTip.getWorldPosition(et);
+          const ep = projectLocal(et.x, et.y, et.z);
+          drawMotoExhaustTrail(targetCtx, ep.x, ep.y, -aimX / dirLen, -aimY / dirLen, t, size);
+        }
       } else if (state === 'left-click' || state === 'right-click' || state === 'middle-click' || state === 'volume') {
         const throwBone = state === 'left-click' ? bones.fl.paw : bones.fr.paw;
         const hw = new THREE.Vector3();
@@ -6628,11 +6652,13 @@ export class StickerPet3DRenderer {
       const dirLen = Math.hypot(aimX, aimY) || 1;
 
       if (state === 'run') {
-        for (const legBone of [bones.bl.paw, bones.br.paw]) {
-          const bw = new THREE.Vector3();
-          legBone.getWorldPosition(bw);
-          const bp = projectLocal(bw.x, bw.y, bw.z);
-          drawIronManJetTrail(targetCtx, bp.x, bp.y, -aimX / dirLen, -aimY / dirLen, t, size);
+        if (!runBackBehind) {
+          for (const legBone of [bones.bl.paw, bones.br.paw]) {
+            const bw = new THREE.Vector3();
+            legBone.getWorldPosition(bw);
+            const bp = projectLocal(bw.x, bw.y, bw.z);
+            drawIronManJetTrail(targetCtx, bp.x, bp.y, -aimX / dirLen, -aimY / dirLen, t, size);
+          }
         }
       } else if (state === 'left-click' || state === 'right-click' || state === 'middle-click' || state === 'volume') {
         const hands = [];
