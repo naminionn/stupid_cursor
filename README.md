@@ -4,10 +4,11 @@ Lightweight, portable **3D animated desktop cursor companion** for Windows inspi
 
 ## ✨ Highlights
 
-- **14 Rigged 3D Characters** with smooth skeletal animation, dynamic 3D floor shadow, and floor-contact physics:
+- **15 Rigged 3D Characters** with smooth skeletal animation, dynamic 3D floor shadow, and floor-contact physics:
   - **Cats & Pets:** Orange Tabby, Black Cat, Tuxedo, Calico, White Cat, Shiba Inu, Red Panda, Grey Rabbit
   - **Chiikawa Trio:** Chiikawa (`WA!!`), Hachiware (`NAA!`), Usagi (`YAHA!`)
   - **Special Chibi Heroes:**
+    - **Captain America** (`AVENGERS!`) — winged blue helmet, vibranium star shield, walks when slow, **rides a 3D heavy cruiser motorcycle** with exhaust flames when moving fast, **throws spinning vibranium shield with the matching left/right hand** on left/right click
     - **Dr. Doom** (`DOOM!`) — riveted iron mask, open green hood, pleated flowing cape, green click energy
     - **Spider-Man** (`THWIP!`) — walks when slow, **swings on silk web** when moving fast, raises hand & **shoots web** on click
     - **Draconia Malfoy** (`STUPEFY!`) — Nendoroid-style blonde hair, Slytherin uniform, walks when slow, **rides Nimbus broomstick** with stardust trail when moving fast, serious furrowed face & **wand spell blast** on click

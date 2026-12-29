@@ -174,6 +174,18 @@ export const PET_PRESETS = {
     eyeRing: '#38984c',
     nose: '#e8bba8',
   },
+  'captain-america': {
+    id: 'captain-america',
+    name: 'Captain America',
+    species: 'captain-america',
+    variant: 'captain-america',
+    coat: '#1976d2',
+    accent: '#d62828',
+    belly: '#ffffff',
+    earInner: '#f7cbb2',
+    eyeRing: '#18181b',
+    nose: '#e6b196',
+  },
 };
 
 export class CatSound {
@@ -3229,6 +3241,722 @@ function createDraconiaChibiRig(palette, chubbiness = 1.25) {
 }
 
 // =========================================================================
+// Chibi Captain America Textures & 3D Rig
+// (Left/Right Click Shield Throw, Slow Walk, Fast Heavy Motorcycle Cruiser!)
+// =========================================================================
+function createCapFaceTexture(blueHex = '#1976d2', expr = 'normal') {
+  const w = 1024;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Vibrant heroic blue helmet base
+  ctx.fillStyle = blueHex;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle helmet panel seams on top & back
+  ctx.strokeStyle = 'rgba(10, 35, 72, 0.25)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.62);
+  ctx.lineTo(w, h * 0.62);
+  ctx.stroke();
+
+  const cx = w * 0.5;
+  const eyeY = h * 0.49;
+  const eyeSpread = 70;
+
+  // Exposed lower face (skin) below nose bridge + jaw
+  ctx.fillStyle = '#f6c8ae';
+  ctx.beginPath();
+  ctx.moveTo(cx - 142, eyeY + 12);
+  ctx.quadraticCurveTo(cx - 132, eyeY + 152, cx, eyeY + 160);
+  ctx.quadraticCurveTo(cx + 132, eyeY + 152, cx + 142, eyeY + 12);
+  ctx.lineTo(cx + 125, eyeY - 12);
+  ctx.lineTo(cx - 125, eyeY - 12);
+  ctx.closePath();
+  ctx.fill();
+
+  // Brown leather helmet chinstrap framing cheeks + chin tab
+  ctx.fillStyle = '#6f4528';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + side * 144, eyeY + 10);
+    ctx.lineTo(cx + side * 116, eyeY + 24);
+    ctx.quadraticCurveTo(cx + side * 112, eyeY + 115, cx + side * 78, eyeY + 142);
+    ctx.lineTo(cx + side * 98, eyeY + 154);
+    ctx.quadraticCurveTo(cx + side * 140, eyeY + 122, cx + side * 148, eyeY + 16);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Chin strap bottom buckle pad
+  ctx.fillStyle = '#5e381e';
+  ctx.beginPath();
+  ctx.roundRect(cx - 32, eyeY + 132, 64, 28, 10);
+  ctx.fill();
+
+  // Blue mask nose bridge + cheek mask cutout (iconic Captain America cowl!)
+  ctx.fillStyle = blueHex;
+  ctx.beginPath();
+  ctx.moveTo(cx - 148, eyeY - 72);
+  ctx.lineTo(cx + 148, eyeY - 72);
+  ctx.lineTo(cx + 148, eyeY + 42);
+  ctx.quadraticCurveTo(cx + 96, eyeY + 58, cx + 44, eyeY + 44);
+  ctx.lineTo(cx + 22, eyeY + 18);
+  ctx.lineTo(cx, eyeY + 34);
+  ctx.lineTo(cx - 22, eyeY + 18);
+  ctx.lineTo(cx - 44, eyeY + 44);
+  ctx.quadraticCurveTo(cx - 96, eyeY + 58, cx - 148, eyeY + 42);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp mask rim shadow for sculptural 3D depth
+  ctx.strokeStyle = '#0d4785';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(cx - 142, eyeY + 38);
+  ctx.quadraticCurveTo(cx - 92, eyeY + 54, cx - 44, eyeY + 40);
+  ctx.lineTo(cx - 20, eyeY + 18);
+  ctx.lineTo(cx, eyeY + 32);
+  ctx.lineTo(cx + 20, eyeY + 18);
+  ctx.lineTo(cx + 44, eyeY + 40);
+  ctx.quadraticCurveTo(cx + 92, eyeY + 54, cx + 142, eyeY + 38);
+  ctx.stroke();
+
+  // Skin-toned eye cutout openings inside the blue mask
+  for (const side of [-1, 1]) {
+    const ex = cx + side * eyeSpread;
+    ctx.fillStyle = '#f6c8ae';
+    ctx.beginPath();
+    ctx.moveTo(ex - side * 46, eyeY - 12);
+    ctx.quadraticCurveTo(ex, eyeY - 38, ex + side * 48, eyeY - 26);
+    ctx.quadraticCurveTo(ex + side * 52, eyeY + 28, ex, eyeY + 32);
+    ctx.quadraticCurveTo(ex - side * 44, eyeY + 26, ex - side * 46, eyeY - 12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Determined dark blue mask brow line
+    ctx.strokeStyle = '#0c3d72';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ex - side * 46, eyeY - 10);
+    ctx.quadraticCurveTo(ex, eyeY - 34, ex + side * 46, eyeY - 24);
+    ctx.stroke();
+
+    // Expressive chibi eyes
+    ctx.save();
+    ctx.translate(ex, eyeY + 2);
+    if (expr === 'sleep') {
+      ctx.strokeStyle = '#1f1a18';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(0, 4, 20, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'dizzy') {
+      ctx.strokeStyle = '#1f1a18';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 3.8; a += 0.2) {
+        const rr = a * 2.1;
+        const px = Math.cos(a) * rr;
+        const py = Math.sin(a) * rr;
+        if (a === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    } else if (expr === 'purr') {
+      ctx.strokeStyle = '#1f1a18';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(0, 10, 20, 1.15 * Math.PI, 1.85 * Math.PI);
+      ctx.stroke();
+    } else {
+      // Crisp white sclera + large heroic dark chibi iris + sparkling catchlight
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 34, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#1c1816';
+      ctx.beginPath();
+      ctx.ellipse(-side * 2, 1, 21, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Main bright white sparkle
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-side * 8 - 5, -7, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(7, 8, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fierce brow cut on top of sclera (stronger on click/run!)
+      ctx.fillStyle = blueHex;
+      const browDrop = expr === 'click' || expr === 'run' || expr === 'meow' ? 10 : 5;
+      ctx.beginPath();
+      ctx.moveTo(-side * 46, -24);
+      ctx.lineTo(side * 48, -32);
+      ctx.lineTo(side * 48, -14 + browDrop * 0.4);
+      ctx.lineTo(-side * 46, -8 + browDrop);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Bold iconic white "A" centered on the blue helmet forehead!
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#0d4785';
+  ctx.lineWidth = 6;
+  ctx.lineJoin = 'round';
+  ctx.font = '900 102px "Segoe UI Black", "Arial Black", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeText('A', cx, eyeY - 88);
+  ctx.fillText('A', cx, eyeY - 88);
+  ctx.restore();
+
+  // Cute subtle chibi nose shadow
+  ctx.fillStyle = '#d99e7e';
+  ctx.beginPath();
+  ctx.ellipse(cx, eyeY + 52, 8, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Determined superhero mouth
+  ctx.strokeStyle = '#2d1c15';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  if (expr === 'purr') {
+    ctx.beginPath();
+    ctx.arc(cx, eyeY + 76, 22, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  } else if (expr === 'sleep') {
+    ctx.beginPath();
+    ctx.ellipse(cx, eyeY + 86, 10, 8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#a85a52';
+    ctx.fill();
+  } else if (expr === 'click' || expr === 'meow') {
+    // Battle-cry determined open mouth
+    ctx.fillStyle = '#7f2424';
+    ctx.beginPath();
+    ctx.roundRect(cx - 28, eyeY + 74, 56, 24, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx - 20, eyeY + 77, 40, 8);
+  } else {
+    // Classic stoic determined frown-arc matching reference photo!
+    ctx.fillStyle = '#2d1c15';
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, eyeY + 90);
+    ctx.quadraticCurveTo(cx, eyeY + 72, cx + 28, eyeY + 90);
+    ctx.quadraticCurveTo(cx, eyeY + 84, cx - 28, eyeY + 90);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createCapSuitTexture(blueHex = '#1976d2', redHex = '#d62828') {
+  const w = 512;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Classic hero blue upper suit
+  ctx.fillStyle = blueHex;
+  ctx.fillRect(0, 0, w, h);
+
+  // Red & white vertical abdominal stripes wrapped around torso!
+  const stripeTop = h * 0.50;
+  const stripeBot = h * 0.86;
+  const numStripes = 16;
+  const sw = w / numStripes;
+  for (let i = 0; i < numStripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? redHex : '#f4f6fa';
+    ctx.fillRect(i * sw, stripeTop, sw + 1, stripeBot - stripeTop);
+  }
+
+  // Brown utility belt at bottom of torso
+  ctx.fillStyle = '#6f4528';
+  ctx.fillRect(0, stripeBot - 8, w, h - stripeBot + 8);
+  ctx.strokeStyle = '#3e2412';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, stripeBot - 8);
+  ctx.lineTo(w, stripeBot - 8);
+  ctx.stroke();
+
+  const fx = w * 0.25;
+  // Crisp metallic silver rectangular belt buckle on front
+  ctx.fillStyle = '#cbd5e1';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(fx - 26, stripeBot - 12, 52, 46, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Brown leather shoulder harness straps with silver buckles!
+  ctx.fillStyle = '#73482a';
+  ctx.strokeStyle = '#462916';
+  ctx.lineWidth = 3;
+  for (const side of [-1, 1]) {
+    ctx.fillRect(fx + side * 52 - 14, 0, 28, stripeTop + 8);
+    ctx.strokeRect(fx + side * 52 - 14, 0, 28, stripeTop + 8);
+    // Silver harness buckle
+    ctx.fillStyle = '#d1d9e4';
+    ctx.fillRect(fx + side * 52 - 13, h * 0.14, 26, 22);
+    ctx.fillStyle = '#73482a';
+  }
+
+  // Bold 5-pointed white star on front chest!
+  drawStar(ctx, fx, h * 0.28, 5, 58, 24, '#ffffff', '#0e498a');
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createCapShieldTexture(redHex = '#d62828', blueHex = '#1557a8') {
+  const s = 512;
+  const c = document.createElement('canvas');
+  c.width = s;
+  c.height = s;
+  const ctx = c.getContext('2d');
+  const cx = s / 2;
+  const cy = s / 2;
+
+  const rings = [
+    { r: 254, col: redHex },
+    { r: 204, col: '#f5f7fb' },
+    { r: 152, col: redHex },
+    { r: 102, col: blueHex },
+  ];
+  for (const rg of rings) {
+    ctx.fillStyle = rg.col;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rg.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle concentric vibranium metal grooves
+  ctx.strokeStyle = 'rgba(0,0,0,0.14)';
+  ctx.lineWidth = 3;
+  for (const r of [204, 152, 102]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Center crisp 5-pointed metallic white star
+  drawStar(ctx, cx, cy, 5, 84, 34, '#ffffff', '#0d3b75');
+
+  // Glossy specular diagonal sheen
+  const sheen = ctx.createLinearGradient(0, 0, s, s);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.28)');
+  sheen.addColorStop(0.45, 'rgba(255,255,255,0.0)');
+  sheen.addColorStop(1, 'rgba(0,0,0,0.14)');
+  ctx.fillStyle = sheen;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 254, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildCapShieldMesh(shieldTex, radius = 0.36) {
+  const grp = new THREE.Group();
+  // Domed front face facing +X
+  const frontGeo = new THREE.CircleGeometry(radius, 36);
+  const fPos = frontGeo.attributes.position;
+  for (let i = 0; i < fPos.count; i++) {
+    const x = fPos.getX(i), y = fPos.getY(i);
+    const rNorm = Math.min(1, Math.hypot(x, y) / radius);
+    fPos.setZ(i, (1 - rNorm * rNorm) * radius * 0.22);
+  }
+  frontGeo.computeVertexNormals();
+
+  const frontMat = new THREE.MeshStandardMaterial({
+    map: shieldTex,
+    roughness: 0.22,
+    metalness: 0.42,
+  });
+  const frontMesh = new THREE.Mesh(frontGeo, frontMat);
+  frontMesh.rotation.y = Math.PI / 2;
+  frontMesh.position.x = 0.025;
+  grp.add(frontMesh);
+
+  // Metallic rim + dark brushed steel back
+  const rimMat = new THREE.MeshStandardMaterial({ color: '#c8d2de', roughness: 0.28, metalness: 0.65 });
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.98, 0.048, 36), rimMat);
+  rim.rotation.z = Math.PI / 2;
+  grp.add(rim);
+
+  return grp;
+}
+
+function createCapChibiRig(palette, chubbiness = 1.25) {
+  const root = new THREE.Group();
+  const bones = {};
+  const boneVisuals = [];
+
+  const blueHex = palette.coat || '#1976d2';
+  const redHex = palette.accent || '#d62828';
+  const blueM = new THREE.MeshStandardMaterial({ color: blueHex, roughness: 0.52, metalness: 0.08 });
+  const darkBlueM = new THREE.MeshStandardMaterial({ color: '#104e91', roughness: 0.55, metalness: 0.1 });
+  const redM = new THREE.MeshStandardMaterial({ color: redHex, roughness: 0.44, metalness: 0.08 });
+  const whiteM = new THREE.MeshStandardMaterial({ color: '#f4f6fa', roughness: 0.45, metalness: 0.05 });
+  const leatherM = new THREE.MeshStandardMaterial({ color: '#6f4528', roughness: 0.68, metalness: 0.05 });
+  const skinM = new THREE.MeshStandardMaterial({ color: '#f6c8ae', roughness: 0.65, metalness: 0.0 });
+  const chromeM = new THREE.MeshStandardMaterial({ color: '#dde4ee', roughness: 0.18, metalness: 0.82 });
+  const tireM = new THREE.MeshStandardMaterial({ color: '#1b1d22', roughness: 0.85, metalness: 0.05 });
+  const engineM = new THREE.MeshStandardMaterial({ color: '#2b303a', roughness: 0.42, metalness: 0.65 });
+  const tankM = new THREE.MeshStandardMaterial({ color: '#133c78', roughness: 0.22, metalness: 0.55 });
+  const headlightM = new THREE.MeshStandardMaterial({ color: '#fff8d6', emissive: '#fde68a', emissiveIntensity: 0.9, roughness: 0.15 });
+  const taillightM = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#dc2626', emissiveIntensity: 0.85, roughness: 0.2 });
+
+  const pelvisY = 0.50;
+  const pelvis = new THREE.Bone();
+  pelvis.position.set(0, pelvisY, 0);
+  root.add(pelvis);
+  bones.pelvis = pelvis;
+
+  const spine1 = new THREE.Bone();
+  spine1.position.set(0, 0.20, 0);
+  pelvis.add(spine1);
+  bones.spine1 = spine1;
+
+  const chest = new THREE.Bone();
+  chest.position.set(0, 0.20, 0);
+  spine1.add(chest);
+  bones.chest = chest;
+
+  const neck = new THREE.Bone();
+  neck.position.set(0, 0.15, 0);
+  chest.add(neck);
+  bones.neck = neck;
+
+  const head = new THREE.Bone();
+  head.position.set(0.01, 0.30, 0);
+  neck.add(head);
+  bones.head = head;
+
+  addBoneVisual(pelvis, spine1.position.clone(), '#60a5fa', boneVisuals);
+  addBoneVisual(spine1, chest.position.clone(), '#60a5fa', boneVisuals);
+  addBoneVisual(chest, neck.position.clone(), '#60a5fa', boneVisuals);
+  addBoneVisual(neck, head.position.clone(), '#60a5fa', boneVisuals);
+
+  const torsoScale = 0.94 + (chubbiness - 1.0) * 0.25;
+  const suitTex = createCapSuitTexture(blueHex, redHex);
+  const suitMat = new THREE.MeshStandardMaterial({ map: suitTex, roughness: 0.5, metalness: 0.08 });
+
+  const torsoMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24 * torsoScale, 0.26 * torsoScale, 0.44, 24),
+    suitMat
+  );
+  torsoMesh.position.set(0, 0.18, 0);
+  pelvis.add(torsoMesh);
+
+  // Sculpted hero belt pouches on left & right hips
+  for (const side of [-1, 1]) {
+    const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.085, 0.075), leatherM);
+    pouch.position.set(0.10, -0.01, side * 0.24 * torsoScale);
+    pelvis.add(pouch);
+  }
+
+  // Chibi Captain America Head + Blue Winged Helmet
+  const faceTextures = {
+    normal: createCapFaceTexture(blueHex, 'normal'),
+    sleep: createCapFaceTexture(blueHex, 'sleep'),
+    purr: createCapFaceTexture(blueHex, 'purr'),
+    dizzy: createCapFaceTexture(blueHex, 'dizzy'),
+    meow: createCapFaceTexture(blueHex, 'click'),
+    click: createCapFaceTexture(blueHex, 'click'),
+    run: createCapFaceTexture(blueHex, 'normal'),
+  };
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: faceTextures.normal,
+    roughness: 0.56,
+    metalness: 0.04,
+  });
+
+  const headGeo = new THREE.SphereGeometry(0.45, 36, 28);
+  const hp = headGeo.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+    const cheek = y < 0 ? 1 + (-y / 0.45) * 0.06 : 1;
+    hp.setXYZ(i, x * 0.96, y * 0.96, z * 1.05 * cheek);
+  }
+  headGeo.computeVertexNormals();
+  head.add(new THREE.Mesh(headGeo, faceMat));
+
+  // Cute exposed chibi ears + iconic 3D white helmet wings!
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.092, 14, 12), skinM);
+    ear.position.set(-0.02, -0.05, side * 0.46);
+    ear.scale.set(0.62, 1.0, 0.85);
+    head.add(ear);
+
+    // Sculpted 3-feather white wing attached cleanly to helmet temple!
+    const wingGrp = new THREE.Group();
+    wingGrp.position.set(-0.02, 0.14, side * 0.44);
+    wingGrp.rotation.x = side * 0.42;
+    wingGrp.rotation.y = -side * 0.25;
+    wingGrp.rotation.z = 0.22;
+    head.add(wingGrp);
+
+    const feathers = [
+      { y: 0.04, z: 0.09, sx: 0.14, sy: 0.045, sz: 0.20, rz: 0.12 },
+      { y: 0.00, z: 0.07, sx: 0.12, sy: 0.042, sz: 0.16, rz: 0.02 },
+      { y: -0.04, z: 0.05, sx: 0.10, sy: 0.038, sz: 0.12, rz: -0.08 },
+    ];
+    for (const f of feathers) {
+      const fm = new THREE.Mesh(new THREE.BoxGeometry(f.sx, f.sy, f.sz), whiteM);
+      fm.position.set(-0.04, f.y, side * f.z);
+      fm.rotation.y = -side * 0.18;
+      fm.rotation.z = f.rz;
+      wingGrp.add(fm);
+    }
+  }
+
+  // Iconic 3D Vibranium Shield texture & meshes
+  const shieldTex = createCapShieldTexture(redHex, '#1455a4');
+
+  // Back-strapped shield (visible while riding heavy motorcycle!)
+  const backShield = buildCapShieldMesh(shieldTex, 0.36);
+  backShield.position.set(-0.28 * torsoScale, 0.22, 0);
+  backShield.rotation.y = Math.PI;
+  backShield.rotation.z = -0.18;
+  backShield.visible = false;
+  pelvis.add(backShield);
+  bones.backShield = backShield;
+
+  // Arms: blue shoulder pauldrons + red/white sleeves + red cuffed gloves
+  function makeCapArm(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.02, 0.02, side * 0.28 * torsoScale);
+    chest.add(upper);
+
+    // Blue shoulder pauldron with tiny red/white badge
+    const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), blueM);
+    upper.add(pauldron);
+    const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.02, 12), redM);
+    badge.rotation.x = Math.PI / 2;
+    badge.position.set(0.01, -0.01, side * 0.108);
+    upper.add(badge);
+
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.076, 0.15, 14), whiteM);
+    sleeve.position.set(0, -0.09, 0);
+    upper.add(sleeve);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.15, 0);
+    upper.add(lower);
+
+    // Red superhero cuffed gauntlet
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.084, 0.06, 14), redM);
+    cuff.position.set(0, -0.02, 0);
+    lower.add(cuff);
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.072, 0.12, 14), redM);
+    forearm.position.set(0, -0.08, 0);
+    lower.add(forearm);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.02, -0.15, 0);
+    lower.add(paw);
+
+    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.082, 14, 12), redM);
+    paw.add(fist);
+
+    // Mount iconic Vibranium Shield on LEFT forearm (side === -1, matching reference photo!)
+    if (side === -1) {
+      const armShield = buildCapShieldMesh(shieldTex, 0.36);
+      armShield.position.set(0.11, 0.04, -0.14);
+      armShield.rotation.y = Math.PI * 0.14;
+      paw.add(armShield);
+      bones.armShield = armShield;
+    }
+
+    addBoneVisual(upper, lower.position.clone(), '#60a5fa', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#f87171', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.fl = makeCapArm(-1);
+  bones.fr = makeCapArm(1);
+
+  // Legs: blue hero pants + knee pads + chunky red cuffed boots
+  function makeCapLeg(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.0, -0.07, side * 0.135 * torsoScale);
+    pelvis.add(upper);
+
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.088, 0.17, 14), blueM);
+    thigh.position.set(0, -0.09, 0);
+    upper.add(thigh);
+
+    const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.08), darkBlueM);
+    kneePad.position.set(0.08, -0.13, 0);
+    upper.add(kneePad);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.16, 0);
+    upper.add(lower);
+
+    const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.092, 0.06, 14), redM);
+    bootCuff.position.set(0, -0.03, 0);
+    lower.add(bootCuff);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.090, 0.086, 0.13, 14), redM);
+    shin.position.set(0, -0.10, 0);
+    lower.add(shin);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.04, -0.17, 0);
+    lower.add(paw);
+
+    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.092, 14, 12), redM);
+    boot.scale.set(1.32, 0.68, 0.96);
+    paw.add(boot);
+
+    addBoneVisual(upper, lower.position.clone(), '#60a5fa', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#f87171', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.bl = makeCapLeg(-1);
+  bones.br = makeCapLeg(1);
+
+  // ---- 3D HEAVY CRUISER MOTORCYCLE (Xe mô tô phân khối lớn — visible when moving fast!) ----
+  const moto = new THREE.Group();
+  moto.position.set(0.04, 0.0, 0);
+  root.add(moto);
+
+  function buildHeavyWheel(xPos, tireR = 0.25, tubeR = 0.095) {
+    const wGrp = new THREE.Group();
+    wGrp.position.set(xPos, tireR, 0);
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(tireR - tubeR * 0.55, tubeR, 14, 24), tireM);
+    wGrp.add(tire);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(tireR * 0.58, tireR * 0.58, 0.12, 16), chromeM);
+    rim.rotation.x = Math.PI / 2;
+    wGrp.add(rim);
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(tireR * 1.05, 0.04, 0.135), engineM);
+    wGrp.add(spoke);
+    const spoke2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, tireR * 1.05, 0.135), engineM);
+    wGrp.add(spoke2);
+    moto.add(wGrp);
+    return wGrp;
+  }
+  bones.frontWheel = buildHeavyWheel(0.68, 0.25, 0.09);
+  bones.rearWheel = buildHeavyWheel(-0.62, 0.26, 0.11);
+
+  // Heavy cruiser chassis & V-Twin engine block
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.24, 0.26), engineM);
+  chassis.position.set(0.02, 0.30, 0);
+  moto.add(chassis);
+
+  // Twin chrome V-twin cylinders sticking slightly out both sides
+  for (const ang of [-0.32, 0.32]) {
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.24, 12), chromeM);
+    cyl.position.set(0.10 + ang * 0.25, 0.36, 0);
+    cyl.rotation.z = ang;
+    moto.add(cyl);
+  }
+
+  // Sculpted metallic navy-blue teardrop fuel tank
+  const tank = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), tankM);
+  tank.scale.set(1.42, 0.72, 0.88);
+  tank.position.set(0.22, 0.54, 0);
+  moto.add(tank);
+
+  // Black leather cruiser saddle + rear fender + red taillight
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.26), tireM);
+  seat.position.set(-0.18, 0.46, 0);
+  moto.add(seat);
+
+  const rearFender = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.22, 16, 1, false, 0, Math.PI), tankM);
+  rearFender.rotation.x = Math.PI / 2;
+  rearFender.rotation.z = 0.25;
+  rearFender.position.set(-0.60, 0.30, 0);
+  moto.add(rearFender);
+
+  const tailLight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.12), taillightM);
+  tailLight.position.set(-0.88, 0.44, 0);
+  moto.add(tailLight);
+
+  // Raked chrome twin front forks + wide cruiser handlebars + glowing headlight!
+  for (const side of [-1, 1]) {
+    const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.62, 10), chromeM);
+    fork.position.set(0.54, 0.48, side * 0.11);
+    fork.rotation.z = 0.46;
+    moto.add(fork);
+
+    // Chrome exhaust pipe along each side
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.86, 10), chromeM);
+    pipe.rotation.z = Math.PI / 2;
+    pipe.position.set(-0.34, 0.22, side * 0.18);
+    moto.add(pipe);
+  }
+
+  // Wide cruiser handlebar + black grips
+  const hbar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.64, 12), chromeM);
+  hbar.rotation.x = Math.PI / 2;
+  hbar.position.set(0.36, 0.72, 0);
+  moto.add(hbar);
+  for (const side of [-1, 1]) {
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.14, 10), tireM);
+    grip.rotation.x = Math.PI / 2;
+    grip.position.set(0.36, 0.72, side * 0.28);
+    moto.add(grip);
+  }
+
+  // Glowing round chrome headlight
+  const hlHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.075, 0.13, 14), chromeM);
+  hlHousing.rotation.z = Math.PI / 2;
+  hlHousing.position.set(0.56, 0.64, 0);
+  moto.add(hlHousing);
+  const hlLens = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 10), headlightM);
+  hlLens.scale.set(0.45, 1, 1);
+  hlLens.position.set(0.62, 0.64, 0);
+  moto.add(hlLens);
+
+  // Exhaust anchor bone for 2D speed flame & smoke trail!
+  const exhaustTip = new THREE.Bone();
+  exhaustTip.position.set(-0.80, 0.22, 0);
+  moto.add(exhaustTip);
+  bones.exhaustTip = exhaustTip;
+
+  moto.visible = false;
+  bones.moto = moto;
+
+  bones.leftEar = new THREE.Bone();
+  bones.rightEar = new THREE.Bone();
+  bones.eyesOpenGroup = new THREE.Group();
+  bones.eyesClosedGroup = new THREE.Group();
+  bones.blushGroup = new THREE.Group();
+  bones.jaw = new THREE.Group();
+  bones.tail = [];
+  bones.beanMat = faceMat;
+  bones.textures = faceTextures;
+  bones.currentExpr = 'normal';
+
+  return { root, bones, boneVisuals, species: 'captain-america', variant: 'captain-america', pelvisY };
+}
+
+// =========================================================================
 // Build Complete Plush Seamless 3D Rig
 // =========================================================================
 function createRiggedPet3D(palette, chubbiness = 1.25) {
@@ -3243,6 +3971,9 @@ function createRiggedPet3D(palette, chubbiness = 1.25) {
   }
   if (palette.species === 'draconia') {
     return createDraconiaChibiRig(palette, chubbiness);
+  }
+  if (palette.species === 'captain-america') {
+    return createCapChibiRig(palette, chubbiness);
   }
   const root = new THREE.Group();
   const bones = {};
@@ -3487,7 +4218,128 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     br: { u: [0, 0, 0], l: [0, 0, 0] },
   };
 
-  if (species === 'draconia') {
+  if (species === 'captain-america') {
+    // ---- CHIBI CAPTAIN AMERICA ANIMATIONS (Walk slow, Heavy Motorcycle fast, Left/Right-Hand Shield Throw on Click!) ----
+    legT.fl.u[0] = -0.36;
+    legT.fr.u[0] = 0.36;
+    legT.fl.l[2] = 0.22;
+    legT.fr.l[2] = 0.22;
+
+    const isThrowing = isLeftClick || isRightClick || isMiddleClick || isMeow;
+    if (bones.moto) bones.moto.visible = isRun;
+    if (bones.backShield) bones.backShield.visible = isRun;
+    if (bones.armShield) bones.armShield.visible = !isRun && !isThrowing;
+
+    if (isMoving) {
+      if (isRun) {
+        // RIDING HEAVY CRUISER MOTORCYCLE!
+        const rev = Math.sin(t * 28) * 0.012;
+        pelY = 0.62 + rev;
+        pelRz = -0.22;
+        hdRz = 0.20;
+        // Both red-gloved hands reach forward to grip the wide chrome handlebars
+        legT.fl.u[2] = 1.12;
+        legT.fl.u[0] = -0.18;
+        legT.fl.l[2] = 0.22;
+        legT.fr.u[2] = 1.12;
+        legT.fr.u[0] = 0.18;
+        legT.fr.l[2] = 0.22;
+        // Straddling the cruiser bike saddle with knees bent onto footpegs
+        legT.bl.u[2] = 0.92;
+        legT.bl.u[0] = -0.34;
+        legT.bl.l[2] = -0.95;
+        legT.br.u[2] = 0.92;
+        legT.br.u[0] = 0.34;
+        legT.br.l[2] = -0.95;
+        if (bones.frontWheel) bones.frontWheel.rotation.z = -t * 18;
+        if (bones.rearWheel) bones.rearWheel.rotation.z = -t * 18;
+      } else {
+        // Slow brisk hero walk holding shield on left forearm
+        const step = Math.sin(phase);
+        rootY = Math.abs(step) * 0.07;
+        pelRx = step * 0.05;
+        legT.bl.u[2] = step * 0.52;
+        legT.br.u[2] = -step * 0.52;
+        legT.fl.u[2] = 0.26 - step * 0.22;
+        legT.fr.u[2] = step * 0.44;
+      }
+    } else if (isSit) {
+      pelY = pelvisY - 0.16;
+      legT.bl.u[2] = 1.15;
+      legT.br.u[2] = 1.15;
+      legT.fl.u[2] = 0.30;
+      legT.fr.u[2] = 0.24;
+    } else if (isLieDown) {
+      pelY = 0.38;
+      pelRz = 0.95;
+      hdRz = -0.22;
+      legT.fl.u[0] = -0.55;
+      legT.fr.u[0] = 0.55;
+    } else if (isSleep) {
+      pelY = 0.42 + breathe * 0.012;
+      pelRz = 1.38;
+      hdRz = -0.18;
+      legT.fl.u[0] = -0.45;
+      legT.fr.u[0] = 0.45;
+    } else if (isWakeUp) {
+      pelY = THREE.MathUtils.lerp(0.42, pelvisY, animProgress);
+      pelRz = (1 - animProgress) * 1.15;
+    } else if (isDizzy) {
+      if (animProgress < 0.35) {
+        const p = animProgress / 0.35;
+        rootY = Math.sin(p * Math.PI) * 0.46;
+        rootRy = yaw + p * Math.PI * 2;
+        pelY = THREE.MathUtils.lerp(pelvisY, 0.44, p);
+        pelRz = p * 1.44;
+      } else {
+        rootY = 0;
+        pelY = 0.44;
+        pelRz = 1.46;
+        hdRz = -0.12;
+        const kick = Math.sin(t * 20) * 0.48;
+        legT.bl.u[2] = 0.40 + kick;
+        legT.br.u[2] = 0.40 - kick;
+        legT.fl.u[0] = -1.05;
+        legT.fr.u[0] = 1.05;
+      }
+    } else if (isPurr) {
+      pelRx = Math.sin(t * 14) * 0.12;
+      legT.fr.u[2] = 1.05;
+    } else if (isThrowing) {
+      // CLICK LEFT -> LEFT HAND THROWS SHIELD! CLICK RIGHT -> RIGHT HAND THROWS SHIELD!
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      const throwPower = Math.max(0.65, p);
+      if (isMiddleClick) rootY = p * 0.26;
+      if (isLeftClick) {
+        // Left-hand discus throw!
+        chRy = -0.34 * throwPower;
+        pelRz = -0.08 * throwPower;
+        legT.fl.u[2] = 1.48 * throwPower;
+        legT.fl.u[0] = -0.52;
+        legT.fl.l[2] = 0.12;
+        legT.fr.u[2] = -0.45 * throwPower;
+        legT.fr.u[0] = 0.55;
+      } else {
+        // Right-hand discus throw (right-click / middle-click / shout)!
+        chRy = 0.34 * throwPower;
+        pelRz = -0.08 * throwPower;
+        legT.fr.u[2] = 1.48 * throwPower;
+        legT.fr.u[0] = 0.52;
+        legT.fr.l[2] = 0.12;
+        legT.fl.u[2] = -0.45 * throwPower;
+        legT.fl.u[0] = -0.55;
+      }
+    } else if (isScroll) {
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI * 2);
+      rootY = Math.abs(p) * 0.28;
+      pelRx = p * 0.16;
+    } else {
+      pelY = pelvisY + breathe * 0.012;
+      hdRy = Math.sin(t * 1.1) * 0.12;
+      legT.fl.u[2] = 0.26 + breathe * 0.03;
+      legT.fr.u[2] = 0.08 - breathe * 0.03;
+    }
+  } else if (species === 'draconia') {
     // ---- CHIBI DRACONIA MALFOY ANIMATIONS (Walk slow, Broomstick Fly fast, Serious Wand Blast on Click!) ----
     legT.fl.u[0] = -0.36;
     legT.fr.u[0] = 0.36;
@@ -4251,7 +5103,8 @@ export class StickerPet3DRenderer {
       this.rig.species === 'chiikawa-biped' ||
       this.rig.species === 'dr-doom' ||
       this.rig.species === 'spider-man' ||
-      this.rig.species === 'draconia';
+      this.rig.species === 'draconia' ||
+      this.rig.species === 'captain-america';
     const bodySamples = isBiped
       ? [
           { b: bones.pelvis, r: 0.34 },
@@ -4429,10 +5282,42 @@ export class StickerPet3DRenderer {
       }
     }
 
+    // 3.7 Captain America LIVE FLYING VIBRANIUM SHIELD (Left-Click = Left Hand, Right-Click = Right Hand) & MOTORCYCLE EXHAUST (Run!)
+    if (this.rig.species === 'captain-america') {
+      const aimX = Math.cos(yaw);
+      const aimY = -Math.sin(yaw);
+      const dirLen = Math.hypot(aimX, aimY) || 1;
+
+      if (state === 'run' && bones.exhaustTip) {
+        const et = new THREE.Vector3();
+        bones.exhaustTip.getWorldPosition(et);
+        const ep = projectLocal(et.x, et.y, et.z);
+        drawMotoExhaustTrail(targetCtx, ep.x, ep.y, -aimX / dirLen, -aimY / dirLen, t, size);
+      } else if (state === 'left-click' || state === 'right-click' || state === 'middle-click' || state === 'volume') {
+        const throwBone = state === 'left-click' ? bones.fl.paw : bones.fr.paw;
+        const hw = new THREE.Vector3();
+        throwBone.getWorldPosition(hw);
+        const hp = projectLocal(hw.x, hw.y, hw.z);
+        const p = Math.min(1, animProgress);
+        const boomerang = Math.sin(p * Math.PI);
+        const dist = (16 + boomerang * 74) * size;
+        // Slight outward arc depending on left vs right hand!
+        const perpX = -aimY / dirLen;
+        const perpY = aimX / dirLen;
+        const arcSign = state === 'left-click' ? -1 : 1;
+        const arcOffset = Math.sin(p * Math.PI) * 14 * size * arcSign;
+        const sx = hp.x + (aimX / dirLen) * dist + perpX * arcOffset;
+        const sy = hp.y + (aimY / dirLen) * dist + perpY * arcOffset - 6 * size;
+        drawCapFlyingShield(targetCtx, hp.x, hp.y, sx, sy, p, t, size);
+      }
+    }
+
     // 4. FX overlays anchored to the live projected 3D head position!
     const facing = Math.cos(yaw) >= 0 ? 1 : -1;
     const shoutText =
-      this.rig.variant === 'draconia'
+      this.rig.variant === 'captain-america'
+        ? 'AVENGERS!'
+        : this.rig.variant === 'draconia'
         ? 'STUPEFY!'
         : this.rig.variant === 'spider-man'
         ? 'THWIP!'
@@ -4456,12 +5341,99 @@ export class StickerPet3DRenderer {
       facing,
       shoutText,
       this.rig.variant === 'dr-doom',
-      this.rig.variant === 'spider-man' || this.rig.variant === 'draconia'
+      this.rig.variant === 'spider-man' || this.rig.variant === 'draconia' || this.rig.variant === 'captain-america'
     );
     targetCtx.restore();
 
     targetCtx.restore();
   }
+}
+
+function drawCapFlyingShield(ctx, x0, y0, x1, y1, p, t, size) {
+  ctx.save();
+  ctx.lineCap = 'round';
+
+  // Red-white-blue vibranium speed swoosh trail from throwing hand to spinning shield
+  const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+  grad.addColorStop(0, 'rgba(37, 99, 235, 0.05)');
+  grad.addColorStop(0.5, 'rgba(255, 255, 255, 0.65)');
+  grad.addColorStop(1, 'rgba(220, 38, 38, 0.85)');
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 10 * size;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 3.2 * size;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+
+  // Impact spark burst near apex of throw!
+  if (p > 0.35 && p < 0.72) {
+    drawStar(ctx, x1 + 6 * size, y1 - 4 * size, 4, 15 * size, 5 * size, '#ffffff', '#3b82f6');
+  }
+
+  // Spinning foreshortened Vibranium Shield disc!
+  ctx.save();
+  ctx.translate(x1, y1);
+  ctx.rotate(t * 22 + p * 12);
+  ctx.scale(1.0, 0.72);
+  const r = 17.5 * size;
+
+  // Crisp white sticker halo
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 2.5 * size, 0, Math.PI * 2);
+  ctx.fill();
+
+  const rings = [
+    { rad: r, col: '#d62828' },
+    { rad: r * 0.78, col: '#f8fafc' },
+    { rad: r * 0.58, col: '#d62828' },
+    { rad: r * 0.40, col: '#1557a8' },
+  ];
+  for (const rg of rings) {
+    ctx.fillStyle = rg.col;
+    ctx.beginPath();
+    ctx.arc(0, 0, rg.rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  drawStar(ctx, 0, 0, 5, r * 0.34, r * 0.14, '#ffffff', '#0e3c78');
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawMotoExhaustTrail(ctx, x0, y0, backDx, backDy, t, size) {
+  ctx.save();
+  // Turbo flame flicker right at twin exhaust tip
+  const flick = 0.75 + Math.sin(t * 48) * 0.25;
+  ctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
+  ctx.beginPath();
+  ctx.ellipse(x0 + backDx * 8 * size, y0 + backDy * 8 * size, 9 * size * flick, 4.5 * size, Math.atan2(backDy, backDx), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath();
+  ctx.ellipse(x0 + backDx * 5 * size, y0 + backDy * 5 * size, 5 * size * flick, 2.5 * size, Math.atan2(backDy, backDx), 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rolling exhaust smoke puffs trailing behind motorcycle
+  for (let i = 0; i < 4; i++) {
+    const phase = (t * 3.4 + i * 0.25) % 1;
+    const dist = (14 + phase * 42) * size;
+    const spread = Math.sin(t * 10 + i * 2.1) * 5 * size;
+    const sx = x0 + backDx * dist - backDy * spread;
+    const sy = y0 + backDy * dist + backDx * spread - phase * 6 * size;
+    const alpha = (1 - phase) * 0.55;
+    ctx.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, (4.5 + phase * 6.5) * size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawMagicSpellBlast(ctx, x0, y0, x1, y1, alpha, t, size) {
