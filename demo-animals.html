@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Animals 3D Floor & Shadow Verification</title>
+  <style>
+    body { margin: 0; padding: 20px; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f4f2; color: #18181b; }
+    h1 { margin: 0 0 10px; font-size: 20px; }
+    .controls { display: flex; gap: 8px; margin-bottom: 14px; }
+    button { border: 1px solid #d4d4d8; background: #fff; border-radius: 999px; padding: 7px 14px; font-weight: 600; cursor: pointer; }
+    button.active { background: #18181b; color: #fff; border-color: #18181b; }
+    .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .card { background: #fff; border-radius: 16px; padding: 12px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .card h2 { margin: 0 0 8px; font-size: 16px; }
+    .views { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .view-box { background: #efefef; border-radius: 10px; padding: 4px; }
+    .view-label { font-size: 11px; color: #666; font-weight: 600; }
+    canvas { width: 170px; height: 170px; display: block; margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <h1>Kiểm tra bóng & mặt sàn — Các loài thú 4 chân (Mèo, Shiba, Gấu Trúc Đỏ, Thỏ)</h1>
+  <div class="controls">
+    <button data-state="idle">Đứng (Idle)</button>
+    <button data-state="dizzy" class="active">Chóng mặt (Dizzy)</button>
+    <button data-state="sleep">Ngủ (Sleep)</button>
+  </div>
+  <div class="row" id="grid"></div>
+  <script type="module">
+    import { StickerPet3DRenderer } from './cat-3d-engine.js?v=7';
+    const animals = [
+      { id: 'orange-tabby', title: 'Mèo Mướp Cam' },
+      { id: 'shiba', title: 'Chó Shiba' },
+      { id: 'red-panda', title: 'Gấu Trúc Đỏ' },
+      { id: 'grey-rabbit', title: 'Thỏ Xám' },
+    ];
+    const views = [
+      { label: 'Góc 3/4', yaw: -Math.PI / 5 },
+      { label: 'Góc ngang', yaw: 0.1 },
+    ];
+    let curState = 'dizzy';
+    const items = [];
+    const grid = document.getElementById('grid');
+    for (const a of animals) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<h2>${a.title}</h2>`;
+      const vGrid = document.createElement('div');
+      vGrid.className = 'views';
+      for (const v of views) {
+        const box = document.createElement('div');
+        box.className = 'view-box';
+        const c = document.createElement('canvas');
+        c.width = 240; c.height = 240;
+        const lbl = document.createElement('div');
+        lbl.className = 'view-label'; lbl.textContent = v.label;
+        box.appendChild(c); box.appendChild(lbl);
+        vGrid.appendChild(box);
+        items.push({ pet: a.id, yaw: v.yaw, ctx: c.getContext('2d'), renderer: new StickerPet3DRenderer(220) });
+      }
+      card.appendChild(vGrid);
+      grid.appendChild(card);
+    }
+    document.querySelectorAll('[data-state]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        curState = btn.dataset.state;
+        document.querySelectorAll('[data-state]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+    function loop(now) {
+      const t = now / 1000;
+      const animP = curState === 'dizzy' ? 0.65 : (t % 1.2) / 1.2;
+      for (const it of items) {
+        it.ctx.clearRect(0, 0, 240, 240);
+        it.renderer.render(it.ctx, 120, 128, { pet: it.pet, size: 1.4, chubbiness: 1.25, stickerOutline: true, outlineWidth: 4, showShadow: true }, curState, t, animP, it.yaw);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

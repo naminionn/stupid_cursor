@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cat Cursor 3D Overlay</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      user-select: none;
+      pointer-events: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <script type="module">
+    import { StickerPet3DRenderer, CatSound, drawPointerIndicator } from './cat-3d-engine.js';
+
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    const renderer = new StickerPet3DRenderer(220);
+    const sound = new CatSound();
+
+    let dpr = window.devicePixelRatio || 1;
+    function resize() {
+      dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    let settings = {
+      pet: 'orange-tabby',
+      coatColor: '',
+      accentColor: '',
+      size: 0.75,
+      opacity: 1.0,
+      followDistance: 72,
+      autoFadeNearCursor: true,
+      stickerOutline: true,
+      outlineWidth: 5,
+      showShadow: true,
+      showBones: false,
+      pointerStyle: 'none',
+      soundEnabled: true,
+      soundVolume: 0.45,
+      paused: false,
+    };
+
+    let latestFrame = null;
+    let wasVisible = false;
+    let smoothAlpha = 1.0;
+
+    if (window.catAPI) {
+      window.catAPI.onSettingsUpdated((s) => {
+        settings = { ...settings, ...s };
+      });
+      window.catAPI.onPlaySound((soundName) => {
+        if (settings.soundEnabled) {
+          sound.play(soundName, settings.soundVolume);
+        }
+      });
+      window.catAPI.onFrameState((frame) => {
+        latestFrame = frame;
+      });
+    }
+
+    function drawLoop() {
+      if (!latestFrame || !latestFrame.visible) {
+        if (wasVisible) {
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          wasVisible = false;
+        }
+        requestAnimationFrame(drawLoop);
+        return;
+      }
+
+      wasVisible = true;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      if (latestFrame.curOnScreen) {
+        drawPointerIndicator(
+          ctx,
+          latestFrame.cursorX,
+          latestFrame.cursorY,
+          settings.pointerStyle,
+          latestFrame.clickPulse
+        );
+      }
+
+      if (latestFrame.petOnScreen) {
+        const baseOpacity = Math.max(0.2, Math.min(1.0, settings.opacity ?? 1.0));
+        let targetAlpha = baseOpacity;
+        if (settings.autoFadeNearCursor !== false && latestFrame.curOnScreen) {
+          const distToCursor = Math.hypot(
+            latestFrame.cursorX - latestFrame.petX,
+            latestFrame.cursorY - latestFrame.petY
+          );
+          const fadeRadius = Math.max(68, 95 * (settings.size || 0.75));
+          if (distToCursor < fadeRadius) {
+            targetAlpha = Math.min(baseOpacity, 0.22);
+          }
+        }
+        smoothAlpha += (targetAlpha - smoothAlpha) * 0.18;
+
+        ctx.save();
+        ctx.globalAlpha = smoothAlpha;
+        renderer.render(
+          ctx,
+          latestFrame.petX,
+          latestFrame.petY,
+          settings,
+          latestFrame.state,
+          latestFrame.elapsed,
+          latestFrame.animProgress,
+          latestFrame.yaw
+        );
+        ctx.restore();
+      }
+
+      requestAnimationFrame(drawLoop);
+    }
+
+    requestAnimationFrame(drawLoop);
+  </script>
+</body>
+</html>

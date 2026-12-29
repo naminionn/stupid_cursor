@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cat Cursor 3D Desktop — Cài đặt</title>
+  <style>
+    :root {
+      --bg: #f1f1f0;
+      --card: #ffffff;
+      --text: #18181b;
+      --muted: #6b7280;
+      --border: #e5e5e4;
+      --accent: #eab308;
+      --accent-soft: #fef9c3;
+      --black: #18181b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px 22px 24px;
+      user-select: none;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #18181b;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      transform: rotate(-2deg);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-actions { display: flex; gap: 8px; }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-dark { background: var(--black); color: #fff; }
+    .btn-dark:hover { background: #2e2e33; }
+    .btn-light { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-light:hover { background: #f8f8f7; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-danger:hover { background: #fecaca; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 15px 18px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    .card-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .preview-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 60%, #ffffff 0%, #ededeb 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      height: 168px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+    .preview-stage canvas {
+      width: 220px;
+      height: 164px;
+    }
+    .preview-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .pet-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .pet-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 6px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      background: #f8f8f7;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+    }
+
+    .pet-item:hover { background: #f1f1ef; transform: translateY(-1px); }
+    .pet-item.active { border-color: var(--black); background: var(--accent-soft); }
+
+    .pet-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.14);
+      margin-bottom: 5px;
+    }
+
+    .pet-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #f2f2f0;
+      font-size: 13px;
+    }
+    .control-row:last-child { border-bottom: none; }
+
+    .control-label { display: flex; flex-direction: column; }
+    .control-hint { font-size: 11px; color: var(--muted); }
+
+    input[type="range"] { width: 124px; accent-color: var(--black); }
+    input[type="color"] {
+      width: 32px;
+      height: 26px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      padding: 2px;
+    }
+    select {
+      padding: 5px 9px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .switch { position: relative; width: 40px; height: 22px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #d4d4d8;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider { background: var(--black); }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    .action-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+    .pill {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8f8f7;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+    .footer-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    kbd {
+      background: #e5e5e4;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <h1>Cat Cursor 3D Desktop</h1>
+        <span class="brand-badge">3D Bone Rig • Multi-DPI</span>
+      </div>
+      <div class="subtitle">Hỗ trợ đa màn hình khác tỉ lệ DPI (laptop + màn 24") • Đóng cửa sổ sẽ chạy ngầm ở khay hệ thống</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-light" id="btnPause">Tạm dừng</button>
+      <button class="btn btn-dark" id="btnHide">Thu gọn</button>
+      <button class="btn btn-danger" id="btnQuit">Thoát hẳn</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- Left column: Live 3D Turntable Preview + Pet Picker + Actions -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div class="card-title">Xem trước 3D & Chọn thú cưng (14 nhân vật)</div>
+        <div class="preview-stage">
+          <canvas id="preview3d" width="440" height="328"></canvas>
+          <span class="preview-hint">3D Xoay 360° • Khung xương thời gian thực</span>
+        </div>
+        <div class="pet-grid" id="petGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Thử tương tác nhanh</div>
+        <div class="action-pills">
+          <button class="pill" data-action="volume">🔊 Kêu MEOW!</button>
+          <button class="pill" data-action="purr">💛 Gừ gừ (Purr)</button>
+          <button class="pill" data-action="dizzy">💫 Xoay 3D chóng mặt</button>
+          <button class="pill" data-action="middle-click">🐾 Nhảy vồ 2 chân</button>
+          <button class="pill" data-action="sleep">💤 Cuộn tròn ngủ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right column: Customization & Settings -->
+    <div class="card">
+      <div class="card-title">Tùy chỉnh 3D & hoạt động</div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Hiện khung xương 3D (Show Bones)</span>
+          <span class="control-hint">Xem bộ xương sống, đuôi, 4 chân chạy realtime</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="showBones" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Kiểu di chuyển</span>
+          <span class="control-hint">Chọn "Mép dưới màn hình" để không bao giờ che chữ!</span>
+        </div>
+        <select id="followMode">
+          <option value="chase">Chạy đuổi theo chuột</option>
+          <option value="bottom">Đi dọc mép dưới (Không che chữ)</option>
+          <option value="attached">Bám sát con trỏ</option>
+        </select>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Tự làm mờ khi chuột lại gần</span>
+          <span class="control-hint">Tự mờ xuống 22% để đọc xuyên chữ không bị vướng</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="autoFadeNearCursor" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Độ trong suốt (Opacity)</span>
+          <span class="control-hint" id="opacityVal">100%</span>
+        </div>
+        <input type="range" id="opacity" min="0.25" max="1.0" step="0.05" value="1.0" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Khoảng cách với chuột</span>
+          <span class="control-hint" id="distVal">72px</span>
+        </div>
+        <input type="range" id="followDistance" min="25" max="180" step="5" value="72" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Kích thước</span>
+          <span class="control-hint" id="sizeVal">100%</span>
+        </div>
+        <input type="range" id="size" min="0.3" max="1.8" step="0.05" value="1.0" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Độ béo (Chubbiness)</span>
+          <span class="control-hint" id="chubVal">125%</span>
+        </div>
+        <input type="range" id="chubbiness" min="0.9" max="1.55" step="0.05" value="1.25" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Màu lông tùy chỉnh</span>
+          <span class="control-hint">Tùy biến màu 3D coat</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="color" id="coatColor" value="#f2993f" />
+          <button class="pill" id="btnResetColor" style="padding:4px 9px;font-size:11px;">Mặc định</button>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Viền trắng Sticker</span>
+          <span class="control-hint">Phong cách die-cut của Cat Cursor</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="stickerOutline" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Điểm ngắm con trỏ</span>
+          <span class="control-hint">Hiển thị dấu chân tại đầu chuột</span>
+        </div>
+        <select id="pointerStyle">
+          <option value="paw">Dấu chân mèo (Paw)</option>
+          <option value="dot">Chấm tròn (Dot)</option>
+          <option value="none">Ẩn (Chỉ dùng chuột Windows)</option>
+        </select>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Âm thanh (Meow / Purr)</span>
+          <span class="control-hint">Phát tiếng khi click, lắc, đổi âm lượng</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="soundEnabled" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Âm lượng hiệu ứng</span>
+          <span class="control-hint" id="volVal">45%</span>
+        </div>
+        <input type="range" id="soundVolume" min="0" max="1" step="0.05" value="0.45" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Ẩn khi chụp/quay màn hình</span>
+          <span class="control-hint">Exclude from screenshots</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="excludeFromCapture" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <span>Phím tắt tạm dừng nhanh: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd></span>
+    <span>Three.js 3D Skeletal Rig • Per-Monitor DPI Sync</span>
+  </div>
+
+  <script type="module">
+    import { PET_PRESETS, StickerPet3DRenderer } from './cat-3d-engine.js';
+
+    let currentSettings = {};
+    const previewCanvas = document.getElementById('preview3d');
+    const previewCtx = previewCanvas.getContext('2d');
+    const previewRenderer = new StickerPet3DRenderer(240);
+
+    function buildPetGrid() {
+      const grid = document.getElementById('petGrid');
+      grid.innerHTML = '';
+      for (const preset of Object.values(PET_PRESETS)) {
+        const card = document.createElement('div');
+        card.className = 'pet-item';
+        card.dataset.pet = preset.id;
+
+        const sw = document.createElement('div');
+        sw.className = 'pet-swatch';
+        sw.style.background = `linear-gradient(135deg, ${preset.coat} 55%, ${preset.accent} 100%)`;
+
+        const name = document.createElement('div');
+        name.className = 'pet-name';
+        name.textContent = preset.name;
+
+        card.appendChild(sw);
+        card.appendChild(name);
+        card.addEventListener('click', () => {
+          update({ pet: preset.id, coatColor: '', accentColor: '' });
+        });
+        grid.appendChild(card);
+      }
+    }
+
+    function syncUI(s) {
+      currentSettings = s;
+      document.querySelectorAll('.pet-item').forEach((el) => {
+        el.classList.toggle('active', el.dataset.pet === s.pet);
+      });
+      document.getElementById('showBones').checked = Boolean(s.showBones);
+      document.getElementById('followMode').value = s.followMode || 'chase';
+      document.getElementById('autoFadeNearCursor').checked = s.autoFadeNearCursor !== false;
+      document.getElementById('opacity').value = s.opacity ?? 1.0;
+      document.getElementById('opacityVal').textContent = `${Math.round((s.opacity ?? 1.0) * 100)}%`;
+      document.getElementById('followDistance').value = s.followDistance ?? 72;
+      document.getElementById('distVal').textContent = `${Math.round(s.followDistance ?? 72)}px`;
+      document.getElementById('size').value = s.size;
+      document.getElementById('sizeVal').textContent = `${Math.round(s.size * 100)}%`;
+      document.getElementById('chubbiness').value = s.chubbiness ?? 1.25;
+      document.getElementById('chubVal').textContent = `${Math.round((s.chubbiness ?? 1.25) * 100)}%`;
+
+      const preset = PET_PRESETS[s.pet] || PET_PRESETS['orange-tabby'];
+      document.getElementById('coatColor').value = s.coatColor || preset.coat;
+      document.getElementById('stickerOutline').checked = s.stickerOutline !== false;
+      document.getElementById('pointerStyle').value = s.pointerStyle || 'paw';
+      document.getElementById('soundEnabled').checked = s.soundEnabled !== false;
+      document.getElementById('soundVolume').value = s.soundVolume ?? 0.45;
+      document.getElementById('volVal').textContent = `${Math.round((s.soundVolume ?? 0.45) * 100)}%`;
+      document.getElementById('excludeFromCapture').checked = Boolean(s.excludeFromCapture);
+      document.getElementById('btnPause').textContent = s.paused ? '▶ Tiếp tục' : '⏸ Tạm dừng';
+    }
+
+    async function update(partial) {
+      const updated = await window.catAPI.updateSettings(partial);
+      syncUI(updated);
+    }
+
+    document.getElementById('showBones').addEventListener('change', (e) => update({ showBones: e.target.checked }));
+    document.getElementById('followMode').addEventListener('change', (e) => update({ followMode: e.target.value }));
+    document.getElementById('autoFadeNearCursor').addEventListener('change', (e) => update({ autoFadeNearCursor: e.target.checked }));
+    document.getElementById('opacity').addEventListener('input', (e) => update({ opacity: parseFloat(e.target.value) }));
+    document.getElementById('followDistance').addEventListener('input', (e) => update({ followDistance: parseFloat(e.target.value) }));
+    document.getElementById('size').addEventListener('input', (e) => update({ size: parseFloat(e.target.value) }));
+    document.getElementById('chubbiness').addEventListener('input', (e) => update({ chubbiness: parseFloat(e.target.value) }));
+    document.getElementById('coatColor').addEventListener('input', (e) => update({ coatColor: e.target.value }));
+    document.getElementById('btnResetColor').addEventListener('click', () => update({ coatColor: '', accentColor: '' }));
+    document.getElementById('stickerOutline').addEventListener('change', (e) => update({ stickerOutline: e.target.checked }));
+    document.getElementById('pointerStyle').addEventListener('change', (e) => update({ pointerStyle: e.target.value }));
+    document.getElementById('soundEnabled').addEventListener('change', (e) => update({ soundEnabled: e.target.checked }));
+    document.getElementById('soundVolume').addEventListener('input', (e) => update({ soundVolume: parseFloat(e.target.value) }));
+    document.getElementById('excludeFromCapture').addEventListener('change', (e) => update({ excludeFromCapture: e.target.checked }));
+
+    document.getElementById('btnPause').addEventListener('click', () => update({ paused: !currentSettings.paused }));
+    document.getElementById('btnHide').addEventListener('click', () => window.catAPI.hideSettings());
+    document.getElementById('btnQuit').addEventListener('click', () => window.catAPI.quitApp());
+
+    document.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => window.catAPI.triggerAction(btn.dataset.action));
+    });
+
+    function animatePreview(now) {
+      const t = now / 1000;
+      previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+      if (currentSettings.pet) {
+        previewRenderer.render(
+          previewCtx,
+          previewCanvas.width / 2,
+          previewCanvas.height / 2 + 12,
+          {
+            ...currentSettings,
+            size: 1.55,
+          },
+          'walk',
+          t,
+          0,
+          t * 0.85 // Smooth 360-degree 3D turntable rotation!
+        );
+      }
+      requestAnimationFrame(animatePreview);
+    }
+
+    buildPetGrid();
+    window.catAPI.getSettings().then((s) => {
+      syncUI(s);
+      requestAnimationFrame(animatePreview);
+    });
+    window.catAPI.onSettingsUpdated(syncUI);
+  </script>
+</body>
+</html>

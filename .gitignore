@@ -1,0 +1,14 @@
+node_modules/
+wv2_pkg/
+chiikawa picture/
+*.WebView2/
+settings.json
+*.log
+
+# Legacy Electron/Python prototype files
+main.js
+preload.js
+hook.py
+package.json
+package-lock.json
+Start Cat Cursor.bat

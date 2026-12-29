@@ -1,0 +1,4746 @@
+/* =========================================================================
+   Cat Cursor 3D Desktop — Plush Seamless 3D SkinnedMesh Pet Engine
+   - Sculpted single-mesh organic head (vertex-displaced high-res sphere, ZERO seam!)
+   - Smooth rounded ellipsoid SkinnedMesh torso (sqrt(1-u^2) profile, ZERO pointy ends!)
+   - Deeply tucked smooth rounded limbs & tail (ZERO floating caps or gaps!)
+   - Flush glossy kawaii eyes + tiny cute nose + distinct species anatomy
+   ========================================================================= */
+
+import * as THREE from './vendor/three.module.js';
+
+export const PET_PRESETS = {
+  'orange-tabby': {
+    id: 'orange-tabby',
+    name: 'Mèo Mướp Cam',
+    species: 'cat',
+    coat: '#f2993f',
+    accent: '#c96818',
+    belly: '#fff3e2',
+    earInner: '#f7b2ad',
+    eyeRing: '#f5b82e',
+    nose: '#f08294',
+    stripes: true,
+  },
+  'black-cat': {
+    id: 'black-cat',
+    name: 'Mèo Đen',
+    species: 'cat',
+    coat: '#282830',
+    accent: '#18181f',
+    belly: '#363642',
+    earInner: '#634850',
+    eyeRing: '#f5c518',
+    nose: '#f48fb1',
+  },
+  tuxedo: {
+    id: 'tuxedo',
+    name: 'Mèo Tuxedo',
+    species: 'cat',
+    coat: '#23262f',
+    accent: '#15171e',
+    belly: '#ffffff',
+    earInner: '#f2a7b3',
+    eyeRing: '#5ec972',
+    nose: '#f08294',
+    whitePaws: true,
+  },
+  calico: {
+    id: 'calico',
+    name: 'Mèo Tam Thể',
+    species: 'cat',
+    coat: '#fff9f0',
+    accent: '#e88735',
+    patch2: '#2e2b2b',
+    belly: '#ffffff',
+    earInner: '#f7b2ad',
+    eyeRing: '#e8a832',
+    nose: '#f08294',
+    calico: true,
+  },
+  'white-cat': {
+    id: 'white-cat',
+    name: 'Mèo Trắng',
+    species: 'cat',
+    coat: '#f7f7fa',
+    accent: '#e2e4ec',
+    belly: '#ffffff',
+    earInner: '#f9b8c2',
+    eyeRing: '#58b4f5',
+    nose: '#f598a8',
+  },
+  shiba: {
+    id: 'shiba',
+    name: 'Chó Shiba',
+    species: 'dog',
+    coat: '#e59a47',
+    accent: '#c47427',
+    belly: '#fff5e4',
+    earInner: '#f2c1a7',
+    eyeRing: '#3b2b20',
+    nose: '#221d1c',
+  },
+  'red-panda': {
+    id: 'red-panda',
+    name: 'Gấu Trúc Đỏ',
+    species: 'red-panda',
+    coat: '#c9532b',
+    accent: '#3b241d',
+    belly: '#321e18',
+    earInner: '#fff7ed',
+    eyeRing: '#2e1d18',
+    nose: '#211917',
+    ringTail: true,
+  },
+  'grey-rabbit': {
+    id: 'grey-rabbit',
+    name: 'Thỏ Xám',
+    species: 'rabbit',
+    coat: '#b8bdc7',
+    accent: '#8f96a3',
+    belly: '#f5f6f8',
+    earInner: '#f7b8c4',
+    eyeRing: '#3e3342',
+    nose: '#f28fa3',
+  },
+  chiikawa: {
+    id: 'chiikawa',
+    name: 'Chiikawa',
+    species: 'chiikawa-biped',
+    variant: 'chiikawa',
+    coat: '#f5f6f3',
+    accent: '#e5929d',
+    belly: '#f5f6f3',
+    earInner: '#f5f6f3',
+    eyeRing: '#221e1d',
+    nose: '#221e1d',
+  },
+  hachiware: {
+    id: 'hachiware',
+    name: 'Hachiware',
+    species: 'chiikawa-biped',
+    variant: 'hachiware',
+    coat: '#ffffff',
+    accent: '#59a9f5',
+    belly: '#ffffff',
+    earInner: '#59a9f5',
+    eyeRing: '#1a1615',
+    nose: '#1a1615',
+  },
+  usagi: {
+    id: 'usagi',
+    name: 'Usagi',
+    species: 'chiikawa-biped',
+    variant: 'usagi',
+    coat: '#e6d6aa',
+    accent: '#f5a9c8',
+    belly: '#e6d6aa',
+    earInner: '#f5a9c8',
+    eyeRing: '#1a1615',
+    nose: '#1a1615',
+  },
+  'dr-doom': {
+    id: 'dr-doom',
+    name: 'Dr. Doom',
+    species: 'dr-doom',
+    variant: 'dr-doom',
+    coat: '#487b45',
+    accent: '#9aa2ab',
+    belly: '#3b6839',
+    earInner: '#eab824',
+    eyeRing: '#c85a17',
+    nose: '#7d858e',
+  },
+  'spider-man': {
+    id: 'spider-man',
+    name: 'Spider-Man',
+    species: 'spider-man',
+    variant: 'spider-man',
+    coat: '#df2626',
+    accent: '#1e5ec2',
+    belly: '#1e5ec2',
+    earInner: '#ffffff',
+    eyeRing: '#141418',
+    nose: '#df2626',
+  },
+  draconia: {
+    id: 'draconia',
+    name: 'Draconia Malfoy',
+    species: 'draconia',
+    variant: 'draconia',
+    coat: '#edd38c',
+    accent: '#1f6d43',
+    belly: '#27292e',
+    earInner: '#fce4d6',
+    eyeRing: '#38984c',
+    nose: '#e8bba8',
+  },
+};
+
+export class CatSound {
+  constructor() {
+    this.ctx = null;
+  }
+
+  _ensureCtx() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  play(type, volume = 0.45) {
+    if (volume <= 0.01) return;
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(Math.min(0.6, volume * 0.45), now);
+    master.connect(ctx.destination);
+
+    if (type === 'meow') {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(860, now + 0.12);
+      osc.frequency.exponentialRampToValueAtTime(620, now + 0.28);
+      osc.frequency.exponentialRampToValueAtTime(430, now + 0.44);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1100, now);
+      filter.frequency.exponentialRampToValueAtTime(1600, now + 0.16);
+      filter.frequency.exponentialRampToValueAtTime(900, now + 0.44);
+      filter.Q.value = 2.2;
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.9, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(master);
+      osc.start(now);
+      osc.stop(now + 0.48);
+    } else if (type === 'paw') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(135, now + 0.06);
+      gain.gain.setValueAtTime(0.35, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } else if (type === 'purr') {
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(115, now);
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(26, now);
+      lfoGain.gain.setValueAtTime(0.25, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.35, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+      lfo.connect(lfoGain);
+      lfoGain.connect(gain.gain);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + 0.58);
+      lfo.stop(now + 0.58);
+    } else if (type === 'dizzy') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(720, now);
+      osc.frequency.exponentialRampToValueAtTime(360, now + 0.25);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.4);
+      osc.frequency.exponentialRampToValueAtTime(260, now + 0.6);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.35, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(now);
+      osc.stop(now + 0.64);
+    }
+  }
+}
+
+function mat(hex, roughness = 0.78, vertexColors = false) {
+  return new THREE.MeshStandardMaterial({
+    color: vertexColors ? 0xffffff : new THREE.Color(hex),
+    vertexColors,
+    roughness,
+    metalness: 0.0,
+  });
+}
+
+function boneMat(hex) {
+  return new THREE.MeshBasicMaterial({
+    color: new THREE.Color(hex),
+    depthTest: false,
+    transparent: true,
+    opacity: 0.92,
+  });
+}
+
+function addBoneVisual(parent, toVec, colorHex, boneVisuals) {
+  const grp = new THREE.Group();
+  grp.renderOrder = 999;
+  const joint = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), boneMat(colorHex));
+  joint.renderOrder = 999;
+  grp.add(joint);
+
+  if (toVec && toVec.length() > 0.01) {
+    const len = toVec.length();
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, len, 8), boneMat(colorHex));
+    stick.position.copy(toVec).multiplyScalar(0.5);
+    stick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), toVec.clone().normalize());
+    stick.renderOrder = 999;
+    grp.add(stick);
+  }
+  parent.add(grp);
+  boneVisuals.push(grp);
+}
+
+function blendColor(c1, c2, t) {
+  return new THREE.Color().copy(c1).lerp(c2, Math.max(0, Math.min(1, t)));
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+// =========================================================================
+// Smooth Lofted SkinnedMesh Generator (with guaranteed outward normals)
+// =========================================================================
+function buildSeamlessLoftGeometry(rings, radialSegs = 28) {
+  const positions = [];
+  const colors = [];
+  const skinIndices = [];
+  const skinWeights = [];
+  const indices = [];
+
+  const numRings = rings.length;
+  for (let r = 0; r < numRings; r++) {
+    const ring = rings[r];
+    for (let s = 0; s <= radialSegs; s++) {
+      const theta = (s / radialSegs) * Math.PI * 2;
+      const cy = Math.cos(theta);
+      const sz = Math.sin(theta);
+
+      const ry = cy >= 0 ? ring.ryTop : ring.ryBot;
+      const px = ring.x;
+      const py = ring.y + cy * ry;
+      const pz = ring.z + sz * ring.rz;
+
+      positions.push(px, py, pz);
+      const c = ring.colorFn ? ring.colorFn(px, py, pz, theta, r / (numRings - 1)) : ring.color;
+      colors.push(c.r, c.g, c.b);
+      skinIndices.push(ring.b0, ring.b1, 0, 0);
+      skinWeights.push(ring.w0, ring.w1, 0, 0);
+    }
+  }
+
+  const stride = radialSegs + 1;
+  const forwardX = rings.length > 1 && rings[rings.length - 1].x >= rings[0].x;
+  for (let r = 0; r < numRings - 1; r++) {
+    for (let s = 0; s < radialSegs; s++) {
+      const a = r * stride + s;
+      const b = a + stride;
+      const c = b + 1;
+      const d = a + 1;
+      if (forwardX) {
+        indices.push(a, d, b);
+        indices.push(b, d, c);
+      } else {
+        indices.push(a, b, d);
+        indices.push(b, c, d);
+      }
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+  geom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+// =========================================================================
+// Plush Pillowy Tucked Leg (smooth hemisphere top deeply inside torso + round paw)
+// ZERO mushroom caps, ZERO flat wafer paws!
+// =========================================================================
+function buildPlushLeg(parentBone, attachPos, opts, boneColor, boneVisuals) {
+  const { upperLen, lowerLen, radius, pawLen, coatCol, pawCol, isHindRabbit } = opts;
+
+  const legRoot = new THREE.Group();
+  legRoot.position.copy(attachPos);
+  parentBone.add(legRoot);
+
+  const upper = new THREE.Bone();
+  legRoot.add(upper);
+
+  const lower = new THREE.Bone();
+  lower.position.set(isHindRabbit ? 0.05 : 0, -upperLen, 0);
+  upper.add(lower);
+
+  const paw = new THREE.Bone();
+  paw.position.set(isHindRabbit ? 0.09 : 0.025, -lowerLen, 0);
+  lower.add(paw);
+
+  addBoneVisual(upper, lower.position.clone(), boneColor, boneVisuals);
+  addBoneVisual(lower, paw.position.clone(), boneColor, boneVisuals);
+
+  // Build a smooth, pill-shaped continuous vertical capsule from y = +radius (deep inside torso!)
+  // down to y = -(upperLen + lowerLen + radius*0.65) (soft round paw!)
+  const topY = radius * 0.9;
+  const botY = -(upperLen + lowerLen);
+  const pawDrop = radius * 0.72;
+  const steps = 18;
+  const rings = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps; // 0 = top dome inside body, 1 = bottom center of paw
+    let y, rx, rz, x = 0;
+
+    if (f < 0.22) {
+      // Smooth hemispherical dome top tucked completely inside torso!
+      const u = 1 - f / 0.22; // 1 -> 0
+      const dome = Math.sqrt(Math.max(0.0001, 1 - u * u));
+      y = u * topY;
+      rx = radius * 1.15 * dome;
+      rz = radius * 1.15 * dome;
+    } else if (f < 0.78) {
+      // Smooth plush leg shaft
+      const t = (f - 0.22) / 0.56;
+      y = THREE.MathUtils.lerp(0, botY, t);
+      const r = THREE.MathUtils.lerp(radius * 1.12, radius * 0.88, t);
+      rx = isHindRabbit ? r * 1.15 : r;
+      rz = r;
+      x = isHindRabbit ? Math.sin(t * Math.PI) * 0.05 + t * 0.06 : t * 0.02;
+    } else {
+      // Smooth rounded pillowy paw dome at bottom!
+      const u = (f - 0.78) / 0.22; // 0 -> 1
+      const dome = Math.sqrt(Math.max(0.0001, 1 - u * u));
+      y = botY - u * pawDrop;
+      const pawR = radius * 0.92;
+      rx = (pawR + pawLen * (1 - u * 0.35)) * dome;
+      rz = pawR * 1.02 * dome;
+      x = (isHindRabbit ? 0.09 : 0.03) + pawLen * 0.38 * (1 - u * 0.5);
+    }
+
+    // Smooth skin weights across upper(0), lower(1), paw(2)
+    let b0 = 0, b1 = 1, w0 = 1, w1 = 0;
+    if (f < 0.36) {
+      b0 = 0; b1 = 1; w0 = 1; w1 = 0;
+    } else if (f < 0.68) {
+      const blend = (f - 0.36) / 0.32;
+      b0 = 0; b1 = 1; w0 = 1 - blend; w1 = blend;
+    } else if (f < 0.86) {
+      const blend = (f - 0.68) / 0.18;
+      b0 = 1; b1 = 2; w0 = 1 - blend; w1 = blend;
+    } else {
+      b0 = 2; b1 = 1; w0 = 1; w1 = 0;
+    }
+
+    const col = f > 0.74 ? blendColor(coatCol, pawCol, smoothstep(0.74, 0.9, f)) : coatCol;
+    rings.push({ x, y, rx, rz, b0, b1, w0, w1, col });
+  }
+
+  const radialSegs = 18;
+  const positions = [];
+  const colors = [];
+  const skinIndices = [];
+  const skinWeights = [];
+  const indices = [];
+
+  for (let r = 0; r < rings.length; r++) {
+    const ring = rings[r];
+    for (let s = 0; s <= radialSegs; s++) {
+      const theta = (s / radialSegs) * Math.PI * 2;
+      positions.push(ring.x + Math.cos(theta) * ring.rx, ring.y, Math.sin(theta) * ring.rz);
+      colors.push(ring.col.r, ring.col.g, ring.col.b);
+      skinIndices.push(ring.b0, ring.b1, 0, 0);
+      skinWeights.push(ring.w0, ring.w1, 0, 0);
+    }
+  }
+  const stride = radialSegs + 1;
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let s = 0; s < radialSegs; s++) {
+      const a = r * stride + s;
+      const b = a + stride;
+      const c = b + 1;
+      const d = a + 1;
+      indices.push(a, d, b);
+      indices.push(b, d, c);
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+  geom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+
+  const mesh = new THREE.SkinnedMesh(geom, mat('#ffffff', 0.78, true));
+  legRoot.add(mesh);
+  legRoot.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton([upper, lower, paw]));
+
+  return { upper, lower, paw };
+}
+
+// =========================================================================
+// Plush Seamless Tail (deeply rooted inside rounded rump!)
+// =========================================================================
+function buildSeamlessTail(pelvisBone, species, palette, boneVisuals) {
+  const coatCol = new THREE.Color(palette.coat);
+  const accentCol = new THREE.Color(palette.accent);
+  const bellyCol = new THREE.Color(palette.belly);
+
+  if (species === 'rabbit') {
+    const puff = new THREE.Bone();
+    puff.position.set(-0.32, 0.08, 0);
+    pelvisBone.add(puff);
+    const puffMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 18), mat(palette.belly, 0.85));
+    puffMesh.scale.set(0.95, 1.0, 1.08);
+    puff.add(puffMesh);
+    addBoneVisual(puff, new THREE.Vector3(-0.18, 0.06, 0), '#f472b6', boneVisuals);
+    return [puff];
+  }
+
+  // Root tail slightly INSIDE the plush rounded rump so there is ZERO gap!
+  const tailRoot = new THREE.Group();
+  tailRoot.position.set(-0.24, 0.12, 0);
+  pelvisBone.add(tailRoot);
+
+  const isRedPanda = species === 'red-panda';
+  const isDog = species === 'dog';
+  const segLen = isRedPanda ? 0.27 : isDog ? 0.20 : 0.22;
+
+  const tailBones = [];
+  let parent = tailRoot;
+  for (let i = 0; i < 4; i++) {
+    const b = new THREE.Bone();
+    b.position.set(i === 0 ? 0 : -segLen, 0, 0);
+    parent.add(b);
+    addBoneVisual(b, new THREE.Vector3(-segLen, 0, 0), '#f472b6', boneVisuals);
+    tailBones.push(b);
+    parent = b;
+  }
+
+  const totalLen = segLen * 4;
+  const steps = 24;
+  const rings = [];
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    const x = -f * totalLen;
+
+    // Smooth hemispherical end caps on both ends
+    let cap = 1;
+    if (f < 0.08) cap = Math.sqrt(Math.max(0.0001, 1 - Math.pow(1 - f / 0.08, 2)));
+    else if (f > 0.88) cap = Math.sqrt(Math.max(0.0001, 1 - Math.pow((f - 0.88) / 0.12, 2)));
+
+    let baseR;
+    if (isRedPanda) {
+      baseR = 0.14 + Math.sin(f * Math.PI) * 0.13;
+    } else if (isDog) {
+      baseR = 0.135 * (1 - f * 0.25) + Math.sin(f * Math.PI) * 0.035;
+    } else {
+      baseR = 0.115 * (1 - f * 0.22);
+    }
+    const r = baseR * cap;
+
+    const posF = f * 3;
+    const b0 = Math.min(3, Math.floor(posF));
+    const b1 = Math.min(3, b0 + 1);
+    const w1 = posF - b0;
+    const w0 = 1 - w1;
+
+    const colorFn = (_px, _py, _pz, theta, frac) => {
+      if (isRedPanda) {
+        const s = smoothstep(-0.15, 0.15, Math.sin(frac * Math.PI * 9));
+        return blendColor(accentCol, coatCol, s);
+      }
+      if (isDog) {
+        const under = smoothstep(-0.1, -0.5, Math.cos(theta));
+        return blendColor(coatCol, bellyCol, under * 0.85);
+      }
+      if (palette.stripes) {
+        const s = smoothstep(0.25, 0.55, Math.sin(frac * Math.PI * 8));
+        return blendColor(coatCol, accentCol, s * 0.85);
+      }
+      return coatCol;
+    };
+
+    rings.push({ x, y: 0, z: 0, ryTop: r, ryBot: r, rz: r, b0, b1, w0, w1, colorFn });
+  }
+
+  const geom = buildSeamlessLoftGeometry(rings, 18);
+  const mesh = new THREE.SkinnedMesh(geom, mat('#ffffff', 0.8, true));
+  tailRoot.add(mesh);
+  tailRoot.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton(tailBones));
+
+  return tailBones;
+}
+
+// =========================================================================
+// SINGLE-MESH ORGANIC SCULPTED HEAD (ZERO seams between skull, cheeks, snout!)
+// Vertex-displaces one smooth high-res sphere with soft Gaussian bumps & vertex colors
+// =========================================================================
+function buildSculptedSingleMeshHead(head, species, palette, chub, bones, boneVisuals) {
+  const coatCol = new THREE.Color(palette.coat);
+  const accentCol = new THREE.Color(palette.accent);
+  const bellyCol = new THREE.Color(palette.belly);
+  const patch2Col = new THREE.Color(palette.patch2 || '#2e2b2b');
+  const creamCol = new THREE.Color('#fff8ee');
+
+  const coatM = mat(palette.coat);
+  const earInnerM = mat(palette.earInner);
+  const noseM = mat(palette.nose, 0.25);
+  const eyeRingM = mat(palette.eyeRing, 0.16);
+  const pupilM = mat('#121218', 0.08);
+  const whiteM = mat('#ffffff', 0.05);
+  const mouthInM = mat('#e86c84', 0.45);
+  const creamM = mat('#fff8ee', 0.78);
+
+  const headChub = 0.94 + chub * 0.09;
+
+  // High-res unit sphere we organically sculpt into each species' exact 3D head shape!
+  const geom = new THREE.SphereGeometry(0.45, 36, 28);
+  const pos = geom.attributes.position;
+  const colArr = new Float32Array(pos.count * 3);
+
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+
+    // Normalized direction on unit sphere
+    const len = Math.hypot(x, y, z) || 1;
+    const nx = x / len;
+    const ny = y / len;
+    const nz = z / len;
+
+    let col = coatCol.clone();
+
+    if (species === 'dog') {
+      // ---- SHIBA INU: Smooth sculpted fox-like tapered snout + wide marshmallow cheeks! ----
+      x *= 1.02;
+      y *= 0.94;
+      z *= 1.12 * headChub;
+
+      // Smooth protruding dog snout on front (+X, slightly below center)
+      const snoutMask = Math.exp(-((ny + 0.16) ** 2 / 0.16 + (nz ** 2) / 0.16)) * smoothstep(0.2, 0.85, nx);
+      x += snoutMask * 0.24;
+      y -= snoutMask * 0.03;
+
+      // Wide fluffy Shiba cheeks on lower sides
+      const cheekMask = Math.exp(-((ny + 0.24) ** 2 / 0.14 + (Math.abs(nz) - 0.62) ** 2 / 0.16)) * smoothstep(-0.2, 0.5, nx);
+      z += Math.sign(nz) * cheekMask * 0.11;
+      y -= cheekMask * 0.02;
+
+      // Soft cream Shiba lower-face & cheek coloration (urajiro markings!)
+      const urajiro = smoothstep(-0.02, -0.32, ny - Math.abs(nz) * 0.15) * smoothstep(-0.15, 0.35, nx);
+      col = blendColor(col, creamCol, urajiro * 0.95);
+
+      // Cute cream eyebrow dots
+      const browDist = Math.hypot(nx - 0.68, ny - 0.48, Math.abs(nz) - 0.34);
+      const brow = 1 - smoothstep(0.08, 0.18, browDist);
+      col = blendColor(col, creamCol, brow * 0.92);
+    } else if (species === 'red-panda') {
+      // ---- RED PANDA: Soft wide panda head + short muzzle + iconic white mask & tear marks ----
+      x *= 0.98;
+      y *= 0.92;
+      z *= 1.16 * headChub;
+
+      const snoutMask = Math.exp(-((ny + 0.18) ** 2 / 0.15 + (nz ** 2) / 0.18)) * smoothstep(0.3, 0.9, nx);
+      x += snoutMask * 0.14;
+
+      // White cheek & muzzle mask
+      const lowerMask = smoothstep(0.02, -0.28, ny) * smoothstep(0.1, 0.6, nx);
+      col = blendColor(col, creamCol, lowerMask * 0.95);
+
+      // Dark russet tear stripes under eyes
+      const tearDist = Math.hypot(nx - 0.72, ny + 0.14, Math.abs(nz) - 0.36);
+      const tear = 1 - smoothstep(0.12, 0.24, tearDist);
+      col = blendColor(col, accentCol, tear * 0.85);
+
+      // White eyebrow spots
+      const browDist = Math.hypot(nx - 0.68, ny - 0.48, Math.abs(nz) - 0.36);
+      const brow = 1 - smoothstep(0.09, 0.19, browDist);
+      col = blendColor(col, creamCol, brow * 0.95);
+    } else if (species === 'rabbit') {
+      // ---- GREY RABBIT: Soft rounded oval bunny head + chubby cheeks ----
+      x *= 1.06;
+      y *= 0.95;
+      z *= 1.06 * headChub;
+
+      const cheekMask = Math.exp(-((ny + 0.22) ** 2 / 0.16 + (Math.abs(nz) - 0.5) ** 2 / 0.18)) * smoothstep(0.0, 0.6, nx);
+      z += Math.sign(nz) * cheekMask * 0.08;
+      x += cheekMask * 0.04;
+
+      const bellyFace = smoothstep(-0.08, -0.38, ny) * smoothstep(0.15, 0.65, nx);
+      col = blendColor(col, bellyCol, bellyFace * 0.85);
+    } else {
+      // ---- CAT: Super plush round mochi head + soft chubby cheeks ----
+      x *= 0.96;
+      y *= 0.90;
+      z *= 1.14 * headChub;
+
+      // Soft puffy cheeks & subtle muzzle
+      const cheekMask = Math.exp(-((ny + 0.24) ** 2 / 0.16 + (Math.abs(nz) - 0.45) ** 2 / 0.22)) * smoothstep(0.1, 0.7, nx);
+      z += Math.sign(nz) * cheekMask * 0.06;
+      x += cheekMask * 0.05;
+
+      if (palette.id === 'tuxedo') {
+        const tuxMuzzle = smoothstep(-0.06, -0.32, ny) * smoothstep(0.28, 0.72, nx);
+        col = blendColor(col, bellyCol, tuxMuzzle * 0.96);
+      } else if (palette.calico) {
+        if (ny > -0.1 && nz < -0.05 && nx > -0.4) {
+          col = blendColor(col, accentCol, smoothstep(-0.05, -0.25, nz) * smoothstep(-0.1, 0.15, ny));
+        }
+        if (ny > 0.0 && nz > 0.08) {
+          col = blendColor(col, patch2Col, smoothstep(0.08, 0.28, nz) * smoothstep(0.0, 0.2, ny));
+        }
+      } else if (palette.stripes) {
+        // Soft tabby forehead stripes
+        if (ny > 0.42 && nx > 0.15 && Math.abs(nz) < 0.42) {
+          const s = smoothstep(0.45, 0.75, Math.cos(nz * 22));
+          col = blendColor(col, accentCol, s * 0.75 * smoothstep(0.42, 0.62, ny));
+        }
+      }
+    }
+
+    pos.setXYZ(i, x, y, z);
+    colArr[i * 3] = col.r;
+    colArr[i * 3 + 1] = col.g;
+    colArr[i * 3 + 2] = col.b;
+  }
+
+  geom.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+  geom.computeVertexNormals();
+
+  const headMesh = new THREE.Mesh(geom, mat('#ffffff', 0.78, true));
+  head.add(headMesh);
+
+  // ---- TINY CUTE NOSE (flush at tip of face/snout!) ----
+  const noseX = species === 'dog' ? 0.66 : species === 'red-panda' ? 0.56 : species === 'rabbit' ? 0.48 : 0.44;
+  const noseY = species === 'dog' ? -0.06 : -0.055;
+  const noseR = species === 'dog' ? 0.048 : 0.036;
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(noseR, 14, 12), noseM);
+  nose.position.set(noseX, noseY, 0);
+  nose.scale.set(0.75, 0.68, 1.2);
+  head.add(nose);
+
+  // Animated lower jaw / mouth (or Shiba cute little pink tongue!)
+  const jaw = new THREE.Group();
+  jaw.position.set(noseX - 0.08, -0.14, 0);
+  head.add(jaw);
+  bones.jaw = jaw;
+  const jMesh = new THREE.Mesh(new THREE.SphereGeometry(species === 'dog' ? 0.068 : 0.085, 12, 10), mouthInM);
+  jMesh.position.set(0.05, -0.02, 0);
+  jMesh.scale.set(1.0, 0.48, 0.88);
+  jaw.add(jMesh);
+  jaw.visible = species === 'dog';
+
+  // ---- FLUSH, BIG, GLOSSY KAWAII EYES (hugging face curve smoothly, NOT popping out!) ----
+  const eyesOpenGroup = new THREE.Group();
+  const eyesClosedGroup = new THREE.Group();
+  head.add(eyesOpenGroup);
+  head.add(eyesClosedGroup);
+  bones.eyesOpenGroup = eyesOpenGroup;
+  bones.eyesClosedGroup = eyesClosedGroup;
+
+  const eyeX = species === 'dog' ? 0.37 : species === 'rabbit' ? 0.38 : 0.36;
+  const eyeY = 0.065;
+  const eyeZ = species === 'rabbit' ? 0.22 : 0.215;
+  const eyeScale = species === 'cat' ? 1.24 : 1.16;
+
+  for (const side of [-1, 1]) {
+    const z = side * eyeZ;
+    const eyeGrp = new THREE.Group();
+    eyeGrp.position.set(eyeX, eyeY, z);
+    // Rotate slightly outward so the flat glossy eye hugs the round skull surface seamlessly!
+    eyeGrp.rotation.y = -side * 0.42;
+    eyesOpenGroup.add(eyeGrp);
+
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.115 * eyeScale, 18, 16), eyeRingM);
+    iris.scale.set(0.36, 1.04, 1.0);
+    eyeGrp.add(iris);
+
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.088 * eyeScale, 16, 14), pupilM);
+    pupil.position.set(0.022, 0, 0);
+    pupil.scale.set(0.32, 1.06, 0.92);
+    eyeGrp.add(pupil);
+
+    // Double white kawaii sparkle catchlights!
+    const shine1 = new THREE.Mesh(new THREE.SphereGeometry(0.036 * eyeScale, 10, 10), whiteM);
+    shine1.position.set(0.044, 0.038 * eyeScale, -side * 0.028);
+    shine1.scale.set(0.5, 1, 1);
+    eyeGrp.add(shine1);
+
+    const shine2 = new THREE.Mesh(new THREE.SphereGeometry(0.017 * eyeScale, 8, 8), whiteM);
+    shine2.position.set(0.043, -0.032 * eyeScale, side * 0.024);
+    shine2.scale.set(0.5, 1, 1);
+    eyeGrp.add(shine2);
+
+    // Closed peaceful eyelid
+    const lidGrp = new THREE.Group();
+    lidGrp.position.set(eyeX, eyeY, z);
+    lidGrp.rotation.y = -side * 0.42;
+    const lid = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.14 * eyeScale, 6, 8), pupilM);
+    lid.rotation.x = Math.PI / 2;
+    lid.position.set(0.03, -0.01, 0);
+    lidGrp.add(lid);
+    eyesClosedGroup.add(lidGrp);
+  }
+  eyesClosedGroup.visible = false;
+
+  // Rosy blush cheeks (for purr!)
+  const blushGroup = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const bl = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), mat('#ff7aa2', 0.65));
+    bl.position.set(eyeX - 0.04, eyeY - 0.12, side * (eyeZ + 0.14));
+    bl.scale.set(0.45, 0.55, 1.0);
+    blushGroup.add(bl);
+  }
+  blushGroup.visible = false;
+  head.add(blushGroup);
+  bones.blushGroup = blushGroup;
+
+  // ---- DISTINCT SPECIES EARS (tucked smoothly into skull!) ----
+  bones.leftEar = buildSpeciesEar(head, -1, species, coatM, earInnerM, creamM, boneVisuals);
+  bones.rightEar = buildSpeciesEar(head, 1, species, coatM, earInnerM, creamM, boneVisuals);
+}
+
+function buildSpeciesEar(head, side, species, coatM, innerM, creamM, boneVisuals) {
+  const ear = new THREE.Bone();
+
+  if (species === 'rabbit') {
+    ear.position.set(-0.04, 0.31, side * 0.16);
+    head.add(ear);
+    const outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.54, 10, 14), coatM);
+    outer.position.set(0, 0.30, 0);
+    outer.scale.set(0.58, 1.0, 1.05);
+    ear.add(outer);
+    const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.42, 8, 12), innerM);
+    inner.position.set(0.04, 0.29, 0);
+    inner.scale.set(0.45, 1.0, 0.88);
+    ear.add(inner);
+    addBoneVisual(ear, new THREE.Vector3(0, 0.54, 0), '#facc15', boneVisuals);
+  } else if (species === 'red-panda') {
+    ear.position.set(-0.04, 0.29, side * 0.30);
+    head.add(ear);
+    const rim = new THREE.Mesh(new THREE.SphereGeometry(0.185, 16, 14), creamM);
+    rim.position.set(0, 0.08, 0);
+    rim.scale.set(0.55, 1.0, 1.0);
+    ear.add(rim);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), coatM);
+    core.position.set(0.04, 0.07, 0);
+    core.scale.set(0.5, 0.9, 0.9);
+    ear.add(core);
+    addBoneVisual(ear, new THREE.Vector3(0, 0.22, 0), '#facc15', boneVisuals);
+  } else if (species === 'dog') {
+    ear.position.set(0.02, 0.30, side * 0.25);
+    head.add(ear);
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.175, 0.34, 16), coatM);
+    outer.position.set(0.02, 0.14, 0);
+    outer.rotation.z = -0.2;
+    outer.rotation.x = side * 0.22;
+    ear.add(outer);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.22, 12), creamM);
+    inner.position.set(0.078, 0.12, 0);
+    inner.rotation.z = -0.2;
+    inner.rotation.x = side * 0.22;
+    ear.add(inner);
+    addBoneVisual(ear, new THREE.Vector3(0.05, 0.26, side * 0.06), '#facc15', boneVisuals);
+  } else {
+    ear.position.set(-0.02, 0.30, side * 0.25);
+    head.add(ear);
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.34, 16), coatM);
+    outer.position.set(0, 0.13, 0);
+    outer.rotation.x = side * 0.24;
+    ear.add(outer);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.22, 12), innerM);
+    inner.position.set(0.058, 0.11, 0);
+    inner.rotation.x = side * 0.24;
+    ear.add(inner);
+    addBoneVisual(ear, new THREE.Vector3(0, 0.27, side * 0.06), '#facc15', boneVisuals);
+  }
+
+  return ear;
+}
+
+// =========================================================================
+// Exact Reference-Matched Texture for Chiikawa, Hachiware & Usagi
+// Canvas is 1536 x 512 (exact 3:1 aspect ratio matching circumference 3.64 : height 1.24!)
+// -> ZERO vertical squishing: circles on canvas = 100% perfect round circles on 3D head!
+// =========================================================================
+function createChiikawaBodyTexture(variant, coatHex, accentHex, expr = 'normal') {
+  const w = 1536;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = coatHex;
+  ctx.fillRect(0, 0, w, h);
+
+  // World scale check:
+  // Horizontal equator circumference ≈ 3.64 units -> 1536 / 3.64 ≈ 422 px/unit
+  // Vertical height = 1.24 units -> 512 / 1.24 ≈ 413 px/unit
+  // Aspect ratio = 1.02 : 1 (PERFECT 1:1 isotropic pixel mapping on the 3D head!)
+  const cx = w * 0.5;
+  const ink = variant === 'chiikawa' ? '#332f2e' : '#161414';
+
+  // ---- 1. HACHIWARE'S EXACT SKY-BLUE HOOD / SPLIT BANGS (from hachiware.jpg!) ----
+  if (variant === 'hachiware') {
+    ctx.fillStyle = accentHex;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w, 0);
+    ctx.lineTo(w, h * 0.255);
+    ctx.lineTo(w * 0.72, h * 0.255);
+    ctx.quadraticCurveTo(w * 0.57, h * 0.245, cx, h * 0.115);
+    ctx.quadraticCurveTo(w * 0.43, h * 0.245, w * 0.28, h * 0.255);
+    ctx.lineTo(0, h * 0.255);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(42, 118, 196, 0.35)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.72, h * 0.255);
+    ctx.quadraticCurveTo(w * 0.57, h * 0.245, cx, h * 0.115);
+    ctx.quadraticCurveTo(w * 0.43, h * 0.245, w * 0.28, h * 0.255);
+    ctx.stroke();
+  }
+
+  // ---- 2. PINK OVAL CHEEK BLUSH WITH 4 DARK SLANTED HASH LINES (////) ----
+  // Head spans canvasY = 0 .. 0.68*h (348px). Head equator = 0.35*h (180px).
+  const eyeY = variant === 'usagi' ? h * 0.365 : h * 0.335;
+  const eyeSpread = variant === 'usagi' ? 76 : 82;
+  const cheekSpread = variant === 'usagi' ? 142 : 154;
+  const cheekY = eyeY + 52;
+
+  for (const side of [-1, 1]) {
+    const chX = cx + side * cheekSpread;
+    const chRx = variant === 'usagi' ? 42 : 48;
+    const chRy = variant === 'usagi' ? 28 : 32;
+
+    ctx.save();
+    ctx.fillStyle = variant === 'chiikawa' ? '#e7959f' : '#ea9bb2';
+    ctx.beginPath();
+    ctx.ellipse(chX, cheekY, chRx, chRy, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(180, 95, 115, 0.32)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // 4 signature dark slanted hash lines inside each pink oval cheek!
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 6.8;
+    ctx.lineCap = 'round';
+    const offsets = [-21, -7, 7, 21];
+    const heights = [10, 15, 14, 9];
+    for (let k = 0; k < 4; k++) {
+      const ox = offsets[k] * (chRx / 48);
+      const hh = heights[k] * (chRy / 32);
+      ctx.beginPath();
+      ctx.moveTo(chX + ox + 4, cheekY - hh);
+      ctx.lineTo(chX + ox - 4, cheekY + hh);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ---- 3. SIGNATURE CHIIKAWA EYES + EXACT EYEBROWS PER CHARACTER ----
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  for (const side of [-1, 1]) {
+    const ex = cx + side * eyeSpread;
+
+    if (expr === 'sleep') {
+      ctx.lineWidth = 8.5;
+      ctx.beginPath();
+      ctx.arc(ex, eyeY + 4, 24, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'purr') {
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.arc(ex, eyeY + 14, 24, 1.15 * Math.PI, 1.85 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'dizzy') {
+      ctx.lineWidth = 8.5;
+      ctx.beginPath();
+      if (side === -1) {
+        ctx.moveTo(ex - 20, eyeY - 16);
+        ctx.lineTo(ex + 14, eyeY);
+        ctx.lineTo(ex - 20, eyeY + 16);
+      } else {
+        ctx.moveTo(ex + 20, eyeY - 16);
+        ctx.lineTo(ex - 14, eyeY);
+        ctx.lineTo(ex + 20, eyeY + 16);
+      }
+      ctx.stroke();
+    } else {
+      // Exact signature Chiikawa round eye (1:1 circle — ZERO squish!):
+      // Charcoal circle + BIG round upper white dot + crisp lower white crescent arc!
+      const er = variant === 'usagi' ? 30 : 35;
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(ex, eyeY, er, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Big upper white circle highlight
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex, eyeY - er * 0.24, er * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp lower white smile crescent inside bottom of eye!
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = er * 0.16;
+      ctx.beginPath();
+      ctx.arc(ex, eyeY + er * 0.12, er * 0.48, 0.22 * Math.PI, 0.78 * Math.PI);
+      ctx.stroke();
+    }
+
+    // Exact Eyebrows per reference photo!
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = ink;
+    if (variant === 'usagi') {
+      // USAGI's iconic HUGE sweeping outer curved eyebrows (from usagi.jpg!)
+      ctx.lineWidth = 10.5;
+      ctx.beginPath();
+      if (side === -1) {
+        ctx.moveTo(cx - 72, eyeY - 76);
+        ctx.quadraticCurveTo(cx - 178, eyeY - 68, cx - 190, eyeY - 6);
+      } else {
+        ctx.moveTo(cx + 72, eyeY - 76);
+        ctx.quadraticCurveTo(cx + 178, eyeY - 68, cx + 190, eyeY - 6);
+      }
+      ctx.stroke();
+    } else if (variant === 'hachiware') {
+      // HACHIWARE's tiny cute dark oval dot eyebrows (from hachiware.jpg!)
+      ctx.beginPath();
+      ctx.ellipse(ex, eyeY - 56, 13, 8.5, side * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // CHIIKAWA's short gently-curved dark eyebrows (from chiikawa.png!)
+      ctx.lineWidth = 9.5;
+      ctx.beginPath();
+      ctx.moveTo(ex - side * 16, eyeY - 58);
+      ctx.quadraticCurveTo(ex, eyeY - 64, ex + side * 18, eyeY - 53);
+      ctx.stroke();
+    }
+  }
+
+  // ---- 4. EXACT MOUTH PER REFERENCE PHOTO ----
+  const mouthY = eyeY + 42;
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineWidth = 9.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (expr === 'meow') {
+    ctx.fillStyle = '#eb889e';
+    ctx.beginPath();
+    ctx.ellipse(cx, mouthY + 12, 24, 28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (variant === 'hachiware') {
+    // HACHIWARE (from hachiware.jpg): ω upper lip + open smiling U mouth with pink tongue + chin pill!
+    ctx.fillStyle = '#ef99ad';
+    ctx.beginPath();
+    ctx.arc(cx, mouthY + 8, 26, 0, Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(cx, mouthY - 12);
+    ctx.lineTo(cx, mouthY + 2);
+    ctx.moveTo(cx - 36, mouthY - 2);
+    ctx.quadraticCurveTo(cx - 18, mouthY + 20, cx, mouthY + 2);
+    ctx.quadraticCurveTo(cx + 18, mouthY + 20, cx + 36, mouthY - 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 11.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 12, mouthY + 48);
+    ctx.lineTo(cx + 12, mouthY + 48);
+    ctx.stroke();
+  } else if (variant === 'usagi') {
+    // USAGI (from usagi.jpg): ω upper lip + signature cheeky asymmetric curved bottom smirk!
+    ctx.beginPath();
+    ctx.moveTo(cx, mouthY - 12);
+    ctx.lineTo(cx, mouthY + 2);
+    ctx.moveTo(cx - 32, mouthY - 2);
+    ctx.quadraticCurveTo(cx - 16, mouthY + 18, cx, mouthY + 2);
+    ctx.quadraticCurveTo(cx + 16, mouthY + 18, cx + 32, mouthY - 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 9.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 18, mouthY + 10);
+    ctx.quadraticCurveTo(cx - 12, mouthY + 34, cx + 10, mouthY + 28);
+    ctx.stroke();
+  } else {
+    // CHIIKAWA (from chiikawa.png): ω upper lip with short center stem + delicate curved chin line!
+    ctx.beginPath();
+    ctx.moveTo(cx, mouthY - 12);
+    ctx.lineTo(cx, mouthY + 2);
+    ctx.moveTo(cx - 34, mouthY + 2);
+    ctx.quadraticCurveTo(cx - 17, mouthY + 22, cx, mouthY + 2);
+    ctx.quadraticCurveTo(cx + 17, mouthY + 22, cx + 34, mouthY + 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 8.5;
+    ctx.beginPath();
+    ctx.arc(cx, mouthY + 18, 18, 0.25 * Math.PI, 0.75 * Math.PI);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// =========================================================================
+// Exact Reference-Matched 3D Silhouette for Chiikawa, Hachiware & Usagi
+// HUGE wide oblate squishy head + smaller bowl-shaped chubby tummy + tiny 45° arms & short legs!
+// =========================================================================
+function createChiikawaBipedRig(palette, chubbiness = 1.25) {
+  const root = new THREE.Group();
+  const bones = {};
+  const boneVisuals = [];
+  const variant = palette.variant || 'chiikawa';
+
+  const coatCol = new THREE.Color(palette.coat);
+  const chub = Math.max(0.9, Math.min(1.55, chubbiness || 1.25));
+
+  const bodyRoot = new THREE.Group();
+  root.add(bodyRoot);
+
+  // Upright bone hierarchy inside the single seamless figure mesh
+  const pelvisY = 0.28;
+  const pelvis = new THREE.Bone();
+  pelvis.position.set(0, pelvisY, 0);
+  bodyRoot.add(pelvis);
+  bones.pelvis = pelvis;
+
+  const spine1 = new THREE.Bone();
+  spine1.position.set(0, 0.18, 0);
+  pelvis.add(spine1);
+  bones.spine1 = spine1;
+  addBoneVisual(pelvis, spine1.position.clone(), '#38bdf8', boneVisuals);
+
+  const chest = new THREE.Bone();
+  chest.position.set(0, 0.18, 0);
+  spine1.add(chest);
+  bones.chest = chest;
+  addBoneVisual(spine1, chest.position.clone(), '#38bdf8', boneVisuals);
+
+  const neck = new THREE.Bone();
+  neck.position.set(0, 0.16, 0);
+  chest.add(neck);
+  bones.neck = neck;
+  addBoneVisual(chest, neck.position.clone(), '#38bdf8', boneVisuals);
+
+  const head = new THREE.Bone();
+  head.position.set(0, 0.22, 0);
+  neck.add(head);
+  bones.head = head;
+  addBoneVisual(neck, head.position.clone(), '#38bdf8', boneVisuals);
+  addBoneVisual(head, new THREE.Vector3(0.32, 0, 0), '#38bdf8', boneVisuals);
+
+  // ---- EXACT PROFILE FROM chiikawa.png / hachiware.jpg / usagi.jpg ----
+  // Linear Y spacing so face UV has ZERO vertical distortion!
+  // Total height: y = 0.18 (bottom of round tummy) -> y = 1.42 (top of wide round head)
+  const yStart = 0.18;
+  const yEnd = 1.42;
+  const steps = 48;
+  const radialSegs = 40;
+  const positions = [];
+  const uvs = [];
+  const skinIndices = [];
+  const skinWeights = [];
+  const indices = [];
+
+  // Smooth max (soft union of huge wide oblate head + smaller chubby round bowl tummy!)
+  function smin(a, b, k) {
+    const h = Math.max(k - Math.abs(a - b), 0.0) / k;
+    return Math.min(a, b) - h * h * k * 0.25;
+  }
+  function smax(a, b, k) {
+    return -smin(-a, -b, k);
+  }
+
+  const headCy = 0.98;
+  const headRy = 0.44;
+  const headRz = 0.62 * (0.9 + chub * 0.10); // HUGE wide squishy head (width > height!)
+  const headRx = 0.52 * (0.9 + chub * 0.10);
+
+  const bodyCy = 0.48;
+  const bodyRy = 0.30;
+  const bodyRz = 0.43 * (0.9 + chub * 0.10); // Narrower chubby bowl tummy underneath!
+  const bodyRx = 0.38 * (0.9 + chub * 0.10);
+
+  for (let r = 0; r <= steps; r++) {
+    // Slightly denser sampling right at the bottom/top poles so caps stay silky round
+    const tLin = r / steps;
+    const y = THREE.MathUtils.lerp(yStart, yEnd, tLin);
+    const frac = (y - yStart) / (yEnd - yStart);
+
+    // Exact radius of head ellipsoid at height y
+    const dh = (y - headCy) / headRy;
+    const hRadZ = Math.abs(dh) < 1 ? headRz * Math.sqrt(Math.max(0.00001, 1 - dh * dh)) : 0;
+    const hRadX = Math.abs(dh) < 1 ? headRx * Math.sqrt(Math.max(0.00001, 1 - dh * dh)) : 0;
+
+    // Exact radius of chubby bowl tummy at height y
+    const db = (y - bodyCy) / bodyRy;
+    const bRadZ = Math.abs(db) < 1 ? bodyRz * Math.sqrt(Math.max(0.00001, 1 - db * db)) : 0;
+    const bRadX = Math.abs(db) < 1 ? bodyRx * Math.sqrt(Math.max(0.00001, 1 - db * db)) : 0;
+
+    // Soft smooth union with gentle cheek-to-torso crease (exact match to all 3 reference photos!)
+    const rz = r === 0 || r === steps ? 0.004 : Math.max(0.004, smax(hRadZ, bRadZ, 0.045));
+    const rx = r === 0 || r === steps ? 0.004 : Math.max(0.004, smax(hRadX, bRadX, 0.045));
+
+    // Smooth bone weights across [pelvis(0), spine1(1), chest(2), neck(3), head(4)]
+    const posF = frac * 4;
+    const b0 = Math.min(4, Math.floor(posF));
+    const b1 = Math.min(4, b0 + 1);
+    const w1 = posF - b0;
+    const w0 = 1 - w1;
+
+    for (let s = 0; s <= radialSegs; s++) {
+      const su = s / radialSegs; // 0.5 = dead-center FRONT (+X)
+      const theta = (su - 0.5) * Math.PI * 2;
+      positions.push(Math.cos(theta) * rx, y, Math.sin(theta) * rz);
+      uvs.push(su, frac);
+      skinIndices.push(b0, b1, 0, 0);
+      skinWeights.push(w0, w1, 0, 0);
+    }
+  }
+
+  const stride = radialSegs + 1;
+  for (let r = 0; r < steps; r++) {
+    for (let s = 0; s < radialSegs; s++) {
+      const a = r * stride + s;
+      const b = a + stride;
+      const c = b + 1;
+      const d = a + 1;
+      indices.push(a, b, d);
+      indices.push(b, c, d);
+    }
+  }
+
+  const beanGeom = new THREE.BufferGeometry();
+  beanGeom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  beanGeom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  beanGeom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+  beanGeom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+  beanGeom.setIndex(indices);
+  beanGeom.computeVertexNormals();
+
+  const textures = {
+    normal: createChiikawaBodyTexture(variant, palette.coat, palette.accent, 'normal'),
+    sleep: createChiikawaBodyTexture(variant, palette.coat, palette.accent, 'sleep'),
+    purr: createChiikawaBodyTexture(variant, palette.coat, palette.accent, 'purr'),
+    dizzy: createChiikawaBodyTexture(variant, palette.coat, palette.accent, 'dizzy'),
+    meow: createChiikawaBodyTexture(variant, palette.coat, palette.accent, 'meow'),
+  };
+
+  const beanMat = new THREE.MeshStandardMaterial({
+    map: textures.normal,
+    emissive: new THREE.Color(palette.coat),
+    emissiveIntensity: variant === 'usagi' ? 0.08 : 0.14,
+    roughness: 0.84,
+    metalness: 0.0,
+  });
+
+  const beanMesh = new THREE.SkinnedMesh(beanGeom, beanMat);
+  bodyRoot.add(beanMesh);
+  bodyRoot.updateMatrixWorld(true);
+  beanMesh.bind(new THREE.Skeleton([pelvis, spine1, chest, neck, head]));
+
+  bones.eyesOpenGroup = new THREE.Group();
+  bones.eyesClosedGroup = new THREE.Group();
+  bones.blushGroup = new THREE.Group();
+  bones.jaw = new THREE.Group();
+  bones.beanMat = beanMat;
+  bones.textures = textures;
+  bones.currentExpr = 'normal';
+
+  // ---- EXACT EARS FROM THE 3 REFERENCE PHOTOS ----
+  const coatM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(palette.coat),
+    emissive: new THREE.Color(palette.coat),
+    emissiveIntensity: variant === 'usagi' ? 0.08 : 0.14,
+    roughness: 0.84,
+    metalness: 0.0,
+  });
+  const hachiEarM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(palette.accent),
+    emissive: new THREE.Color(palette.accent),
+    emissiveIntensity: 0.12,
+    roughness: 0.84,
+    metalness: 0.0,
+  });
+  const usagiInnerM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#f5a9c8'),
+    emissive: new THREE.Color('#f5a9c8'),
+    emissiveIntensity: 0.10,
+    roughness: 0.84,
+    metalness: 0.0,
+  });
+
+  function makeExactEar(side) {
+    const ear = new THREE.Bone();
+    if (variant === 'usagi') {
+      // USAGI (from usagi.jpg): TWO LONG close-set upright bunny ears curving gently inward at tips, tall pink inner strip!
+      ear.position.set(0.0, 0.34, side * 0.145);
+      head.add(ear);
+      const outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.62, 12, 16), coatM);
+      outer.position.set(0, 0.35, 0);
+      outer.scale.set(0.58, 1.0, 1.05);
+      outer.rotation.x = -side * 0.05;
+      ear.add(outer);
+
+      const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.48, 10, 14), usagiInnerM);
+      inner.position.set(0.042, 0.34, 0);
+      inner.scale.set(0.38, 1.0, 0.92);
+      inner.rotation.x = -side * 0.05;
+      ear.add(inner);
+
+      addBoneVisual(ear, new THREE.Vector3(0, 0.64, 0), '#facc15', boneVisuals);
+    } else if (variant === 'hachiware') {
+      // HACHIWARE (from hachiware.jpg): BIG plump rounded-tip triangular sky-blue cat ears!
+      ear.position.set(0.0, 0.28, side * 0.34);
+      head.add(ear);
+      // Rounded plush cat ear (sculpted flattened egg/cone with soft round tip!)
+      const earGeo = new THREE.SphereGeometry(0.24, 18, 16);
+      const ep = earGeo.attributes.position;
+      for (let i = 0; i < ep.count; i++) {
+        let ex = ep.getX(i), ey = ep.getY(i), ez = ep.getZ(i);
+        // Taper top smoothly into a cute soft rounded triangle
+        const topT = Math.max(0, (ey + 0.24) / 0.48);
+        const taper = 1.0 - topT * 0.52;
+        ep.setXYZ(i, ex * 0.58 * taper, ey * 1.18, ez * 1.05 * taper);
+      }
+      earGeo.computeVertexNormals();
+      const outer = new THREE.Mesh(earGeo, hachiEarM);
+      outer.position.set(0, 0.14, 0);
+      outer.rotation.x = side * 0.34;
+      ear.add(outer);
+      addBoneVisual(ear, new THREE.Vector3(0, 0.28, side * 0.08), '#facc15', boneVisuals);
+    } else {
+      // CHIIKAWA (from chiikawa.png): TINY cute round/oval white bear nub-ears on top-sides!
+      ear.position.set(0.0, 0.33, side * 0.33);
+      head.add(ear);
+      const outer = new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 16), coatM);
+      outer.position.set(0, 0.08, 0);
+      outer.scale.set(0.68, 1.08, 0.95);
+      outer.rotation.x = side * 0.22;
+      ear.add(outer);
+      addBoneVisual(ear, new THREE.Vector3(0, 0.15, 0), '#facc15', boneVisuals);
+    }
+    return ear;
+  }
+  bones.leftEar = makeExactEar(-1);
+  bones.rightEar = makeExactEar(1);
+
+  // ---- TINY TAPERED STUBBY ARMS (clearly poking out ~45° right below the wide cheeks!) & SHORT STUBBY LEGS ----
+  const armZ = 0.43 * (0.9 + chub * 0.08);
+  bones.fl = buildPlushLeg(chest, new THREE.Vector3(0.04, -0.09, -armZ), {
+    upperLen: 0.13, lowerLen: 0.11, radius: 0.082, pawLen: 0.005, coatCol, pawCol: coatCol,
+  }, '#4ade80', boneVisuals);
+  bones.fr = buildPlushLeg(chest, new THREE.Vector3(0.04, -0.09, armZ), {
+    upperLen: 0.13, lowerLen: 0.11, radius: 0.082, pawLen: 0.005, coatCol, pawCol: coatCol,
+  }, '#4ade80', boneVisuals);
+
+  // Short cute rounded legs right at the bottom of the bowl tummy!
+  bones.bl = buildPlushLeg(pelvis, new THREE.Vector3(0.0, -0.04, -0.18), {
+    upperLen: 0.08, lowerLen: 0.07, radius: 0.085, pawLen: 0.01, coatCol, pawCol: coatCol,
+  }, '#fb923c', boneVisuals);
+  bones.br = buildPlushLeg(pelvis, new THREE.Vector3(0.0, -0.04, 0.18), {
+    upperLen: 0.08, lowerLen: 0.07, radius: 0.085, pawLen: 0.01, coatCol, pawCol: coatCol,
+  }, '#fb923c', boneVisuals);
+
+  // ---- TAILS ----
+  if (variant === 'hachiware') {
+    const tailBase = new THREE.Bone();
+    tailBase.position.set(-0.34, 0.06, 0);
+    pelvis.add(tailBase);
+    const tailTip = new THREE.Bone();
+    tailTip.position.set(-0.16, 0.04, 0);
+    tailBase.add(tailTip);
+
+    const baseMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.13, 8, 12), coatM);
+    baseMesh.rotation.z = Math.PI / 2 - 0.22;
+    baseMesh.position.set(-0.07, 0.02, 0);
+    tailBase.add(baseMesh);
+
+    const tipMesh = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), hachiEarM);
+    tipMesh.position.set(-0.02, 0.02, 0);
+    tailTip.add(tipMesh);
+
+    addBoneVisual(tailBase, new THREE.Vector3(-0.16, 0.04, 0), '#f472b6', boneVisuals);
+    bones.tail = [tailBase, tailTip];
+  } else {
+    const puff = new THREE.Bone();
+    puff.position.set(-0.36, 0.05, 0);
+    pelvis.add(puff);
+    const puffMesh = new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 16), coatM);
+    puff.add(puffMesh);
+    addBoneVisual(puff, new THREE.Vector3(-0.10, 0.03, 0), '#f472b6', boneVisuals);
+    bones.tail = [puff];
+  }
+
+  return { root, bones, boneVisuals, species: 'chiikawa-biped', variant, pelvisY };
+}
+
+// =========================================================================
+// Chibi Dr. Doom Metallic Iron Mask Texture (1024x512)
+// Matches the uploaded Chibi Dr. Doom reference: riveted brushed-steel plates,
+// fierce furrowed brow, amber-orange eyes, sculpted nose & vented jaw grille
+// =========================================================================
+function createDrDoomMaskTexture(expr = 'normal') {
+  const w = 1024;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Brushed gunmetal steel base gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#aeb5bd');
+  grad.addColorStop(0.5, '#8e969f');
+  grad.addColorStop(1, '#68707a');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  const cx = w * 0.5;
+  const eyeY = h * 0.48;
+
+  // Forehead armor panel seam & rivets
+  ctx.strokeStyle = '#3c424a';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 110, h * 0.24);
+  ctx.quadraticCurveTo(cx, h * 0.30, cx + 110, h * 0.24);
+  ctx.stroke();
+
+  function drawRivet(rx, ry, rad = 6) {
+    ctx.fillStyle = '#3a4048';
+    ctx.beginPath();
+    ctx.arc(rx, ry, rad + 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#c8d0d8';
+    ctx.beginPath();
+    ctx.arc(rx - 1, ry - 1, rad * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const ox of [-80, -48, -16, 16, 48, 80]) {
+    drawRivet(cx + ox, h * 0.265 + Math.abs(ox) * -0.04, 5.5);
+  }
+
+  // Fierce metallic brow ridge shading
+  ctx.fillStyle = '#c5ccd4';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx, eyeY - 12);
+    ctx.lineTo(cx + side * 95, eyeY - 52);
+    ctx.lineTo(cx + side * 120, eyeY - 22);
+    ctx.lineTo(cx + side * 18, eyeY + 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Dark recessed eye sockets + intense amber-orange eyes peering out!
+  for (const side of [-1, 1]) {
+    const ex = cx + side * 66;
+    ctx.fillStyle = '#181a1e';
+    ctx.beginPath();
+    ctx.moveTo(cx + side * 20, eyeY + 4);
+    ctx.lineTo(cx + side * 112, eyeY - 18);
+    ctx.lineTo(cx + side * 102, eyeY + 32);
+    ctx.lineTo(cx + side * 24, eyeY + 30);
+    ctx.closePath();
+    ctx.fill();
+
+    if (expr === 'sleep') {
+      // Closed visor slits
+      ctx.strokeStyle = '#555c66';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(ex - 26, eyeY + 12);
+      ctx.lineTo(ex + 26, eyeY + 12);
+      ctx.stroke();
+    } else if (expr === 'dizzy') {
+      // Glowing > < dizzy eyes
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (side === -1) {
+        ctx.moveTo(ex - 16, eyeY - 2);
+        ctx.lineTo(ex + 10, eyeY + 12);
+        ctx.lineTo(ex - 16, eyeY + 24);
+      } else {
+        ctx.moveTo(ex + 16, eyeY - 2);
+        ctx.lineTo(ex - 10, eyeY + 12);
+        ctx.lineTo(ex + 16, eyeY + 24);
+      }
+      ctx.stroke();
+    } else {
+      // White sclera inside dark eye socket
+      ctx.fillStyle = expr === 'meow' || expr === 'click' ? '#bbf7d0' : '#f4f0eb';
+      ctx.beginPath();
+      ctx.ellipse(ex, eyeY + 11, 31, 16, side * -0.14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Piercing amber-orange iris (glows arcane green on click/shout!)
+      ctx.fillStyle = expr === 'meow' || expr === 'click' ? '#22c55e' : '#c85514';
+      ctx.beginPath();
+      ctx.arc(ex - side * 3, eyeY + 11, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pupil + catchlight
+      ctx.fillStyle = '#141214';
+      ctx.beginPath();
+      ctx.arc(ex - side * 3, eyeY + 11, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex - side * 3 - 4, eyeY + 7, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Sculpted angular steel nose plate
+  ctx.fillStyle = '#bcc4cd';
+  ctx.strokeStyle = '#404750';
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, eyeY + 6);
+  ctx.lineTo(cx + 12, eyeY + 6);
+  ctx.lineTo(cx + 24, eyeY + 62);
+  ctx.lineTo(cx - 24, eyeY + 62);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Cheek armor plate seams + rivets (from reference image!)
+  ctx.strokeStyle = '#3b414a';
+  ctx.lineWidth = 4.5;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + side * 26, eyeY + 46);
+    ctx.lineTo(cx + side * 124, eyeY + 26);
+    ctx.stroke();
+    for (let k = 0; k < 5; k++) {
+      drawRivet(cx + side * (42 + k * 19), eyeY + 52 - k * 4, 5);
+    }
+  }
+
+  // Iconic menacing recessed steel mouth grille + vents!
+  const my = eyeY + 96;
+  ctx.fillStyle = '#252930';
+  ctx.strokeStyle = '#48505a';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.roundRect(cx - 72, my - 18, 144, 46, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  // Metallic vertical teeth/grille bars
+  ctx.fillStyle = '#8b949e';
+  for (let gx = -52; gx <= 52; gx += 26) {
+    ctx.fillRect(cx + gx - 6, my - 14, 12, 38);
+  }
+  // Horizontal grille slit
+  ctx.fillStyle = '#181b20';
+  ctx.fillRect(cx - 64, my + 2, 128, 7);
+
+  // Chin steel block highlight
+  ctx.fillStyle = '#adb5be';
+  ctx.beginPath();
+  ctx.roundRect(cx - 38, my + 34, 76, 26, 8);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// =========================================================================
+// Chibi Dr. Doom 3D Rigged Hero (Forest-Green Hood, Cape, Tunic, Gold Clasps,
+// Brushed-Steel Iron Mask, Armored Gauntlets & Steel Boots!)
+// =========================================================================
+function createDrDoomChibiRig(palette, chubbiness = 1.25) {
+  const root = new THREE.Group();
+  const bones = {};
+  const boneVisuals = [];
+  const chub = Math.max(0.9, Math.min(1.55, chubbiness || 1.25));
+
+  const greenHex = palette.coat || '#487b45';
+  const darkGreenHex = '#335c32';
+  const steelHex = palette.accent || '#9aa2ab';
+  const darkSteelHex = '#59616b';
+  const goldHex = '#eab824';
+  const beltHex = '#5d3b26';
+
+  const cloakM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(greenHex),
+    roughness: 0.78,
+    metalness: 0.04,
+    side: THREE.DoubleSide,
+  });
+  const tunicM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(greenHex),
+    roughness: 0.80,
+    metalness: 0.03,
+  });
+  const innerHoodM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(darkGreenHex),
+    roughness: 0.88,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+  });
+  const steelM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#b8c1cc'),
+    emissive: new THREE.Color('#2c323a'),
+    emissiveIntensity: 0.25,
+    roughness: 0.36,
+    metalness: 0.28,
+  });
+  const darkSteelM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#7c8590'),
+    emissive: new THREE.Color('#1d2126'),
+    emissiveIntensity: 0.2,
+    roughness: 0.44,
+    metalness: 0.25,
+  });
+  const goldM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#f7c931'),
+    emissive: new THREE.Color('#8a6200'),
+    emissiveIntensity: 0.35,
+    roughness: 0.28,
+    metalness: 0.28,
+  });
+  const beltM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(beltHex),
+    roughness: 0.72,
+    metalness: 0.05,
+  });
+
+  // ---- UPRIGHT CHIBI HERO BONE HIERARCHY ----
+  const pelvisY = 0.42;
+  const pelvis = new THREE.Bone();
+  pelvis.position.set(0, pelvisY, 0);
+  root.add(pelvis);
+  bones.pelvis = pelvis;
+
+  const spine1 = new THREE.Bone();
+  spine1.position.set(0, 0.18, 0);
+  pelvis.add(spine1);
+  bones.spine1 = spine1;
+  addBoneVisual(pelvis, spine1.position.clone(), '#38bdf8', boneVisuals);
+
+  const chest = new THREE.Bone();
+  chest.position.set(0, 0.22, 0);
+  spine1.add(chest);
+  bones.chest = chest;
+  addBoneVisual(spine1, chest.position.clone(), '#38bdf8', boneVisuals);
+
+  const neck = new THREE.Bone();
+  neck.position.set(0, 0.14, 0);
+  chest.add(neck);
+  bones.neck = neck;
+  addBoneVisual(chest, neck.position.clone(), '#38bdf8', boneVisuals);
+
+  const head = new THREE.Bone();
+  head.position.set(0, 0.28, 0);
+  neck.add(head);
+  bones.head = head;
+  addBoneVisual(neck, head.position.clone(), '#38bdf8', boneVisuals);
+  addBoneVisual(head, new THREE.Vector3(0.32, 0, 0), '#38bdf8', boneVisuals);
+
+  // ---- GREEN TUNIC + FLARED SKIRT HEM + BROWN BELT + GOLD BUCKLE ----
+  const torsoScale = 0.90 + chub * 0.09;
+  const upperTunic = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * torsoScale, 0.27 * torsoScale, 0.40, 22), tunicM);
+  upperTunic.position.set(0, 0.16, 0);
+  pelvis.add(upperTunic);
+
+  // Flared green tunic skirt hem below belt
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.27 * torsoScale, 0.34 * torsoScale, 0.24, 24), tunicM);
+  skirt.position.set(0, -0.05, 0);
+  pelvis.add(skirt);
+
+  // Brown leather belt wrapped tightly at waist
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.275 * torsoScale, 0.285 * torsoScale, 0.095, 24), beltM);
+  belt.position.set(0, 0.05, 0);
+  pelvis.add(belt);
+
+  // Ornate gold rectangular belt buckle on front (+X)
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.13, 0.15), goldM);
+  buckle.position.set(0.265 * torsoScale, 0.05, 0);
+  pelvis.add(buckle);
+  const buckleInner = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.075, 0.09), beltM);
+  buckleInner.position.set(0.268 * torsoScale, 0.05, 0);
+  pelvis.add(buckleInner);
+
+  // Shoulder cloak collar + 2 iconic shiny gold clasps + braided gold cord!
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.25 * torsoScale, 0.075, 12, 24), cloakM);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.set(-0.02, 0.05, 0);
+  chest.add(collar);
+
+  for (const side of [-1, 1]) {
+    const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 14), goldM);
+    clasp.scale.set(0.55, 1.0, 1.0);
+    clasp.position.set(0.24 * torsoScale, 0.02, side * 0.11);
+    chest.add(clasp);
+  }
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.22, 10), goldM);
+  cord.rotation.x = Math.PI / 2;
+  cord.position.set(0.25 * torsoScale, 0.01, 0);
+  chest.add(cord);
+
+  // ---- METALLIC IRON MASK HEAD (with crisp riveted texture facing straight +X!) ----
+  const maskTextures = {
+    normal: createDrDoomMaskTexture('normal'),
+    sleep: createDrDoomMaskTexture('sleep'),
+    purr: createDrDoomMaskTexture('normal'),
+    dizzy: createDrDoomMaskTexture('dizzy'),
+    meow: createDrDoomMaskTexture('meow'),
+    click: createDrDoomMaskTexture('click'),
+  };
+  const maskMat = new THREE.MeshStandardMaterial({
+    map: maskTextures.normal,
+    emissive: new THREE.Color('#30363e'),
+    emissiveIntensity: 0.22,
+    roughness: 0.36,
+    metalness: 0.24,
+  });
+
+  // Sculpted angular chibi iron mask sphere (Three.js SphereGeometry u=0.5 ALREADY faces +X at rotation.y = 0!)
+  const maskGeo = new THREE.SphereGeometry(0.39, 32, 24);
+  const mPos = maskGeo.attributes.position;
+  for (let i = 0; i < mPos.count; i++) {
+    let x = mPos.getX(i), y = mPos.getY(i), z = mPos.getZ(i);
+    const jawT = y < 0 ? 1 + y * 0.22 : 1;
+    mPos.setXYZ(i, x * 0.96, y * 1.05, z * 1.04 * jawT);
+  }
+  maskGeo.computeVertexNormals();
+  const maskMesh = new THREE.Mesh(maskGeo, maskMat);
+  maskMesh.position.set(0.05, 0.0, 0);
+  head.add(maskMesh);
+
+  // ---- TRUE OPEN-FRONT DRAPED GREEN HOOD (ZERO triangles blocking the iron mask!) ----
+  // SphereGeometry with thetaLength = 0.68 * PI has a clean wide circular opening at -Y;
+  // rotating z = +PI/2 points the opening straight toward +X so the entire iron mask gleams clearly!
+  const hoodGeo = new THREE.SphereGeometry(0.49, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.68);
+  const hPos = hoodGeo.attributes.position;
+  for (let i = 0; i < hPos.count; i++) {
+    let x = hPos.getX(i), y = hPos.getY(i), z = hPos.getZ(i);
+    // In hood-local coords before rotation.z = +PI/2: +Y is BACK (-X world), -Y is FRONT (+X world), -X is TOP (+Y world)!
+    const topPeaking = x < -0.15 ? (-x - 0.15) * 0.28 : 0;
+    hPos.setXYZ(i, x * 1.12 - topPeaking, y * 1.08, z * 1.12);
+  }
+  hoodGeo.computeVertexNormals();
+  const hoodMesh = new THREE.Mesh(hoodGeo, cloakM);
+  hoodMesh.rotation.z = Math.PI / 2;
+  hoodMesh.position.set(0.02, 0.05, 0);
+  head.add(hoodMesh);
+
+  // Thick draped green hood opening rim framing the iron mask cleanly!
+  const rimTorus = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.072, 14, 32), cloakM);
+  rimTorus.rotation.y = Math.PI / 2;
+  rimTorus.scale.set(1.06, 1.12, 0.85);
+  rimTorus.position.set(0.24, 0.03, 0);
+  head.add(rimTorus);
+
+  // ---- SEAMLESS SYMMETRIC PLEATED 3D GREEN CAPE (SkinnedMesh centered strictly on -X BACK!) ----
+  const capeRoot = new THREE.Group();
+  capeRoot.position.set(-0.08 * torsoScale, 0.08, 0);
+  chest.add(capeRoot);
+
+  const capeBones = [];
+  let cParent = capeRoot;
+  const segDrop = 0.24;
+  for (let i = 0; i < 3; i++) {
+    const cb = new THREE.Bone();
+    cb.position.set(0, i === 0 ? 0 : -segDrop, 0);
+    cParent.add(cb);
+    addBoneVisual(cb, new THREE.Vector3(-0.05, -segDrop, 0), '#f472b6', boneVisuals);
+    capeBones.push(cb);
+    cParent = cb;
+  }
+
+  // Build ONE continuous curved cloth surface with soft vertical pleats draping cleanly behind the back (-X)
+  const rows = 18;
+  const cols = 20;
+  const cPos = [];
+  const cSkinIdx = [];
+  const cSkinW = [];
+  const cIdx = [];
+  const totalDrop = segDrop * 2.95;
+
+  for (let r = 0; r <= rows; r++) {
+    const v = r / rows; // 0 = shoulders/collar, 1 = bottom hem of cape
+    const y = -v * totalDrop;
+    // Flare smoothly wider & slightly further back toward the bottom hem!
+    const radBack = (0.24 + v * 0.20) * torsoScale;
+    const halfWidth = (0.31 + v * 0.22) * torsoScale;
+    const arcSpan = Math.PI * (0.76 + v * 0.14); // wraps cleanly behind both shoulders symmetrically!
+
+    // Smooth bone weights across [cb0, cb1, cb2]
+    const posF = v * 2;
+    const b0 = Math.min(2, Math.floor(posF));
+    const b1 = Math.min(2, b0 + 1);
+    const w1 = posF - b0;
+    const w0 = 1 - w1;
+
+    for (let s = 0; s <= cols; s++) {
+      const u = s / cols; // 0 = left shoulder (-Z), 0.5 = center back (-X), 1 = right shoulder (+Z)
+      const angle = (u - 0.5) * arcSpan; // centered strictly at 0 -> (-cos(0), sin(0)) = (-1, 0) = EXACT BACK (-X)!
+      // Subtle sculpted vertical cloth pleats (stronger near bottom hem)
+      const pleat = Math.cos((u - 0.5) * Math.PI * 6) * 0.028 * v;
+      const x = -(Math.cos(angle) * radBack + pleat) - v * 0.08;
+      const z = Math.sin(angle) * halfWidth;
+
+      cPos.push(x, y, z);
+      cSkinIdx.push(b0, b1, 0, 0);
+      cSkinW.push(w0, w1, 0, 0);
+    }
+  }
+
+  const cStride = cols + 1;
+  for (let r = 0; r < rows; r++) {
+    for (let s = 0; s < cols; s++) {
+      const a = r * cStride + s;
+      const b = a + cStride;
+      const c = b + 1;
+      const d = a + 1;
+      cIdx.push(a, d, b);
+      cIdx.push(b, d, c);
+    }
+  }
+
+  const capeGeom = new THREE.BufferGeometry();
+  capeGeom.setAttribute('position', new THREE.Float32BufferAttribute(cPos, 3));
+  capeGeom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(cSkinIdx, 4));
+  capeGeom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(cSkinW, 4));
+  capeGeom.setIndex(cIdx);
+  capeGeom.computeVertexNormals();
+
+  const capeMesh = new THREE.SkinnedMesh(capeGeom, cloakM);
+  capeRoot.add(capeMesh);
+  capeRoot.updateMatrixWorld(true);
+  capeMesh.bind(new THREE.Skeleton(capeBones));
+  bones.tail = capeBones;
+
+  // ---- ARTICULATED BRUSHED-STEEL ARMORED ARMS (Pauldron + Forearm + Gauntlet Fist!) ----
+  function makeDoomArm(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.02, 0.02, side * 0.31 * torsoScale);
+    chest.add(upper);
+
+    // Rounded metallic shoulder pauldron
+    const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 14), steelM);
+    pauldron.scale.set(1.0, 0.92, 1.08);
+    upper.add(pauldron);
+
+    const bicep = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.12, 8, 12), darkSteelM);
+    bicep.position.set(0, -0.11, 0);
+    upper.add(bicep);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.19, 0);
+    upper.add(lower);
+
+    // Armored elbow pad + flared metallic gauntlet cuff
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 10), steelM);
+    lower.add(elbow);
+
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.082, 0.16, 14), steelM);
+    cuff.position.set(0.02, -0.08, 0);
+    lower.add(cuff);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.03, -0.18, 0);
+    lower.add(paw);
+
+    // Clenched steel armored fist
+    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), steelM);
+    fist.scale.set(1.05, 0.95, 0.95);
+    paw.add(fist);
+
+    addBoneVisual(upper, lower.position.clone(), '#4ade80', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#4ade80', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.fl = makeDoomArm(-1);
+  bones.fr = makeDoomArm(1);
+
+  // ---- ARTICULATED STEEL ARMORED LEGS (Thigh + Round Knee Pad + Steel Boot!) ----
+  function makeDoomLeg(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.0, -0.10, side * 0.16 * torsoScale);
+    pelvis.add(upper);
+
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.092, 0.10, 8, 12), darkSteelM);
+    thigh.position.set(0, -0.09, 0);
+    upper.add(thigh);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.17, 0);
+    upper.add(lower);
+
+    // Iconic round steel knee armor!
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.092, 14, 12), steelM);
+    knee.position.set(0.04, 0, 0);
+    lower.add(knee);
+
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.082, 0.15, 14), steelM);
+    shin.position.set(0, -0.08, 0);
+    lower.add(shin);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.05, -0.16, 0);
+    lower.add(paw);
+
+    // Sturdy armored steel boot
+    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.10, 14, 12), steelM);
+    boot.scale.set(1.32, 0.72, 1.0);
+    paw.add(boot);
+
+    addBoneVisual(upper, lower.position.clone(), '#fb923c', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#fb923c', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.bl = makeDoomLeg(-1);
+  bones.br = makeDoomLeg(1);
+
+  // Dummy ear & expression refs so shared animator runs cleanly
+  bones.leftEar = new THREE.Bone();
+  bones.rightEar = new THREE.Bone();
+  bones.eyesOpenGroup = new THREE.Group();
+  bones.eyesClosedGroup = new THREE.Group();
+  bones.blushGroup = new THREE.Group();
+  bones.jaw = new THREE.Group();
+  bones.beanMat = maskMat;
+  bones.textures = maskTextures;
+  bones.currentExpr = 'normal';
+
+  return { root, bones, boneVisuals, species: 'dr-doom', variant: 'dr-doom', pelvisY };
+}
+
+// =========================================================================
+// Chibi Spider-Man Mask & Suit Textures (matches uploaded reference image!)
+// =========================================================================
+function createSpiderManMaskTexture(redHex = '#df2626', expr = 'normal') {
+  const w = 1024;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Vibrant classic Spider-Man red base
+  ctx.fillStyle = redHex;
+  ctx.fillRect(0, 0, w, h);
+
+  const cx = w * 0.5;
+  const webOriginY = h * 0.52;
+
+  // Draw classic black radial web spokes + curved concentric rings radiating from center of face!
+  ctx.strokeStyle = 'rgba(20, 16, 18, 0.85)';
+  ctx.lineWidth = 3.2;
+
+  const numSpokes = 16;
+  for (let i = 0; i < numSpokes; i++) {
+    const ang = (i / numSpokes) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, webOriginY);
+    ctx.lineTo(cx + Math.cos(ang) * 560, webOriginY + Math.sin(ang) * 420);
+    ctx.stroke();
+  }
+
+  // Concentric scalloped web rings across entire mask (front & back!)
+  const ringRadii = [44, 92, 146, 206, 272, 345, 425];
+  for (const r of ringRadii) {
+    for (let i = 0; i < numSpokes; i++) {
+      const a0 = (i / numSpokes) * Math.PI * 2;
+      const a1 = ((i + 1) / numSpokes) * Math.PI * 2;
+      const am = (a0 + a1) * 0.5;
+      const x0 = cx + Math.cos(a0) * r;
+      const y0 = webOriginY + Math.sin(a0) * r * 0.78;
+      const x1 = cx + Math.cos(a1) * r;
+      const y1 = webOriginY + Math.sin(a1) * r * 0.78;
+      const xm = cx + Math.cos(am) * r * 0.88;
+      const ym = webOriginY + Math.sin(am) * r * 0.78 * 0.88;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(xm, ym, x1, y1);
+      ctx.stroke();
+    }
+  }
+
+  // Additional subtle back-of-head vertical/horizontal web grid so back view looks super clean too
+  ctx.lineWidth = 2.6;
+  for (const bx of [64, 128, 192, 832, 896, 960]) {
+    ctx.beginPath();
+    ctx.moveTo(bx, 0);
+    ctx.lineTo(bx, h);
+    ctx.stroke();
+  }
+  for (const by of [90, 175, 260, 345, 425]) {
+    ctx.beginPath();
+    ctx.moveTo(0, by);
+    ctx.lineTo(240, by);
+    ctx.moveTo(784, by);
+    ctx.lineTo(w, by);
+    ctx.stroke();
+  }
+
+  // ---- ICONIC BIG EXPRESSIVE SPIDER-MAN LENSES (thick glossy black frame + bright white lens!) ----
+  const eyeY = h * 0.49;
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(cx + side * 66, eyeY);
+    ctx.scale(side, 1);
+
+    if (expr === 'sleep') {
+      // Relaxed narrowed sleeping lenses
+      ctx.fillStyle = '#121318';
+      ctx.beginPath();
+      ctx.moveTo(-42, 16);
+      ctx.quadraticCurveTo(8, -2, 62, -16);
+      ctx.quadraticCurveTo(50, 18, -42, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f2f5fa';
+      ctx.beginPath();
+      ctx.moveTo(-26, 12);
+      ctx.quadraticCurveTo(10, 4, 44, -4);
+      ctx.quadraticCurveTo(34, 12, -26, 12);
+      ctx.closePath();
+      ctx.fill();
+    } else if (expr === 'dizzy') {
+      // Classic Spider-Man comic dizzy > < lenses!
+      ctx.strokeStyle = '#121318';
+      ctx.lineWidth = 22;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-22, -28);
+      ctx.lineTo(24, 2);
+      ctx.lineTo(-22, 32);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+    } else {
+      // Huge classic chibi Spider-Man almond lenses (squinting expressively on click/swing!)
+      const squint = expr === 'click' || expr === 'run' || expr === 'meow' ? 0.78 : 1.0;
+      // Outer thick black frame
+      ctx.fillStyle = '#111216';
+      ctx.beginPath();
+      ctx.moveTo(-44, 18);
+      ctx.bezierCurveTo(-48, -36 * squint, 16, -64 * squint, 72, -56 * squint);
+      ctx.bezierCurveTo(68, 22, 24, 52, -44, 18);
+      ctx.closePath();
+      ctx.fill();
+
+      // Inner bright white lens
+      ctx.fillStyle = '#f7f9fc';
+      ctx.beginPath();
+      ctx.moveTo(-28, 13);
+      ctx.bezierCurveTo(-28, -22 * squint, 14, -42 * squint, 50, -36 * squint);
+      ctx.bezierCurveTo(46, 14, 18, 34, -28, 13);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle glossy highlight on upper lens
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(8, -12 * squint, 14, 6, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createSpiderManTorsoTexture(redHex = '#df2626', blueHex = '#1e5ec2') {
+  const w = 512;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Royal cobalt-blue suit base
+  ctx.fillStyle = blueHex;
+  ctx.fillRect(0, 0, w, h);
+
+  // Three.js CylinderGeometry UV: u = 0.25 is +X (FRONT!), u = 0.75 is -X (BACK!)
+  // Wait: let's check CylinderGeometry UV:
+  // x = r * sin(theta), z = r * cos(theta), u = theta / (2*PI).
+  // At u = 0.25 (theta = PI/2): x = +r, z = 0 (+X FRONT!). At u = 0.75 (theta = 3*PI/2): x = -r, z = 0 (-X BACK!).
+  const frontX = w * 0.25;
+  const backX = w * 0.75;
+
+  // Red upper shoulder yoke + red center front chest/abs strip + red back strip + red pointed belt!
+  ctx.fillStyle = redHex;
+  ctx.fillRect(0, 0, w, h * 0.24); // Red shoulders/collar yoke
+  ctx.fillRect(frontX - 58, 0, 116, h * 0.88); // Red front chest & abs panel
+  ctx.fillRect(backX - 54, 0, 108, h * 0.88); // Red back panel
+  ctx.fillRect(0, h * 0.78, w, h * 0.14); // Red belt
+
+  // Subtle black web lines on red chest/belt panels
+  ctx.strokeStyle = 'rgba(20, 16, 18, 0.72)';
+  ctx.lineWidth = 2.8;
+  for (const ry of [60, 120, 190, 265, 340, 415]) {
+    ctx.beginPath();
+    ctx.moveTo(frontX - 58, ry);
+    ctx.lineTo(frontX + 58, ry);
+    ctx.moveTo(backX - 54, ry);
+    ctx.lineTo(backX + 54, ry);
+    ctx.stroke();
+  }
+  for (const rx of [-32, 0, 32]) {
+    ctx.beginPath();
+    ctx.moveTo(frontX + rx, 0);
+    ctx.lineTo(frontX + rx, h * 0.88);
+    ctx.moveTo(backX + rx, 0);
+    ctx.lineTo(backX + rx, h * 0.88);
+    ctx.stroke();
+  }
+
+  // Iconic BLACK SPIDER EMBLEM on front chest!
+  function drawSpiderEmblem(sx, sy, scale) {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#111216';
+    ctx.strokeStyle = '#111216';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.ellipse(0, -14, 9, 11, 0, 0, Math.PI * 2); // head/thorax
+    ctx.ellipse(0, 14, 13, 20, 0, 0, Math.PI * 2); // abdomen
+    ctx.fill();
+    for (const side of [-1, 1]) {
+      // 4 classic angular spider legs per side
+      ctx.beginPath();
+      ctx.moveTo(side * 6, -12); ctx.lineTo(side * 24, -28); ctx.lineTo(side * 34, -44);
+      ctx.moveTo(side * 8, -4);  ctx.lineTo(side * 30, -14); ctx.lineTo(side * 42, -24);
+      ctx.moveTo(side * 8, 6);   ctx.lineTo(side * 30, 16);  ctx.lineTo(side * 40, 34);
+      ctx.moveTo(side * 6, 16);  ctx.lineTo(side * 22, 32);  ctx.lineTo(side * 26, 48);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawSpiderEmblem(frontX, h * 0.36, 0.92);
+  drawSpiderEmblem(backX, h * 0.40, 1.05);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// =========================================================================
+// Chibi Spider-Man 3D Rigged Hero (Big Webbed Head, Classic Red/Blue Suit,
+// Web-Shoot on Click, Acrobatic Web-Swing on Fast Move!)
+// =========================================================================
+function createSpiderManChibiRig(palette, chubbiness = 1.25) {
+  const root = new THREE.Group();
+  const bones = {};
+  const boneVisuals = [];
+  const chub = Math.max(0.9, Math.min(1.55, chubbiness || 1.25));
+
+  const redHex = palette.coat || '#df2626';
+  const blueHex = palette.accent || '#1e5ec2';
+
+  const redM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(redHex),
+    emissive: new THREE.Color(redHex),
+    emissiveIntensity: 0.12,
+    roughness: 0.62,
+    metalness: 0.04,
+  });
+  const blueM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(blueHex),
+    emissive: new THREE.Color(blueHex),
+    emissiveIntensity: 0.10,
+    roughness: 0.62,
+    metalness: 0.04,
+  });
+
+  // ---- UPRIGHT CHIBI HERO BONE HIERARCHY ----
+  const pelvisY = 0.42;
+  const pelvis = new THREE.Bone();
+  pelvis.position.set(0, pelvisY, 0);
+  root.add(pelvis);
+  bones.pelvis = pelvis;
+
+  const spine1 = new THREE.Bone();
+  spine1.position.set(0, 0.18, 0);
+  pelvis.add(spine1);
+  bones.spine1 = spine1;
+  addBoneVisual(pelvis, spine1.position.clone(), '#38bdf8', boneVisuals);
+
+  const chest = new THREE.Bone();
+  chest.position.set(0, 0.22, 0);
+  spine1.add(chest);
+  bones.chest = chest;
+  addBoneVisual(spine1, chest.position.clone(), '#38bdf8', boneVisuals);
+
+  const neck = new THREE.Bone();
+  neck.position.set(0, 0.12, 0);
+  chest.add(neck);
+  bones.neck = neck;
+  addBoneVisual(chest, neck.position.clone(), '#38bdf8', boneVisuals);
+
+  const head = new THREE.Bone();
+  head.position.set(0, 0.34, 0);
+  neck.add(head);
+  bones.head = head;
+  addBoneVisual(neck, head.position.clone(), '#38bdf8', boneVisuals);
+  addBoneVisual(head, new THREE.Vector3(0.32, 0, 0), '#38bdf8', boneVisuals);
+
+  // ---- RED & BLUE CLASSIC TORSO WITH BLACK SPIDER EMBLEM ----
+  const torsoScale = 0.88 + chub * 0.09;
+  const torsoTex = createSpiderManTorsoTexture(redHex, blueHex);
+  const torsoMat = new THREE.MeshStandardMaterial({
+    map: torsoTex,
+    emissive: new THREE.Color('#221111'),
+    emissiveIntensity: 0.12,
+    roughness: 0.62,
+    metalness: 0.04,
+  });
+
+  const torsoMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24 * torsoScale, 0.22 * torsoScale, 0.44, 24),
+    torsoMat
+  );
+  torsoMesh.position.set(0, 0.18, 0);
+  pelvis.add(torsoMesh);
+
+  // Smooth rounded blue hips & red top collar cap
+  const hipCap = new THREE.Mesh(new THREE.SphereGeometry(0.225 * torsoScale, 18, 14), blueM);
+  hipCap.position.set(0, -0.02, 0);
+  hipCap.scale.set(1.0, 0.78, 1.04);
+  pelvis.add(hipCap);
+
+  const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.235 * torsoScale, 18, 14), redM);
+  shoulderCap.position.set(0, 0.0, 0);
+  shoulderCap.scale.set(0.96, 0.62, 1.06);
+  chest.add(shoulderCap);
+
+  // ---- BIG ICONIC CHIBI SPIDER-MAN HEAD (with sculpted pear/dome silhouette matching reference!) ----
+  const maskTextures = {
+    normal: createSpiderManMaskTexture(redHex, 'normal'),
+    sleep: createSpiderManMaskTexture(redHex, 'sleep'),
+    purr: createSpiderManMaskTexture(redHex, 'normal'),
+    dizzy: createSpiderManMaskTexture(redHex, 'dizzy'),
+    meow: createSpiderManMaskTexture(redHex, 'meow'),
+    click: createSpiderManMaskTexture(redHex, 'click'),
+    run: createSpiderManMaskTexture(redHex, 'run'),
+  };
+  const maskMat = new THREE.MeshStandardMaterial({
+    map: maskTextures.normal,
+    emissive: new THREE.Color(redHex),
+    emissiveIntensity: 0.12,
+    roughness: 0.56,
+    metalness: 0.04,
+  });
+
+  // Sculpted chibi Spider-Man head: slightly wider rounded forehead dome tapering cleanly to chibi chin!
+  const headGeo = new THREE.SphereGeometry(0.45, 36, 28);
+  const hp = headGeo.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+    const topBulge = y > 0 ? 1 + (y / 0.45) * 0.09 : 1 + (y / 0.45) * 0.16;
+    hp.setXYZ(i, x * 0.96 * topBulge, y * 1.12, z * 0.98 * topBulge);
+  }
+  headGeo.computeVertexNormals();
+  const headMesh = new THREE.Mesh(headGeo, maskMat);
+  head.add(headMesh);
+
+  // ---- ARTICULATED RED-SHOULDER / BLUE-BICEP / RED-GLOVE ARMS ----
+  function makeSpideyArm(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.01, -0.02, side * 0.27 * torsoScale);
+    chest.add(upper);
+
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), redM);
+    upper.add(shoulder);
+
+    const bicep = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.12, 8, 12), blueM);
+    bicep.position.set(0, -0.10, 0);
+    upper.add(bicep);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.18, 0);
+    upper.add(lower);
+
+    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.12, 8, 12), redM);
+    forearm.position.set(0, -0.08, 0);
+    lower.add(forearm);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.02, -0.18, 0);
+    lower.add(paw);
+
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), redM);
+    glove.scale.set(1.08, 0.95, 0.95);
+    paw.add(glove);
+
+    addBoneVisual(upper, lower.position.clone(), '#4ade80', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#4ade80', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.fl = makeSpideyArm(-1);
+  bones.fr = makeSpideyArm(1);
+
+  // ---- ARTICULATED COBALT-BLUE LEGS + RED WEBBED BOOTS ----
+  function makeSpideyLeg(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.0, -0.08, side * 0.135 * torsoScale);
+    pelvis.add(upper);
+
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.12, 8, 12), blueM);
+    thigh.position.set(0, -0.09, 0);
+    upper.add(thigh);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.17, 0);
+    upper.add(lower);
+
+    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.11, 8, 12), redM);
+    calf.position.set(0, -0.08, 0);
+    lower.add(calf);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.05, -0.16, 0);
+    lower.add(paw);
+
+    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.092, 14, 12), redM);
+    boot.scale.set(1.32, 0.68, 0.95);
+    paw.add(boot);
+
+    addBoneVisual(upper, lower.position.clone(), '#fb923c', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#fb923c', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.bl = makeSpideyLeg(-1);
+  bones.br = makeSpideyLeg(1);
+
+  bones.leftEar = new THREE.Bone();
+  bones.rightEar = new THREE.Bone();
+  bones.tail = [];
+  bones.eyesOpenGroup = new THREE.Group();
+  bones.eyesClosedGroup = new THREE.Group();
+  bones.blushGroup = new THREE.Group();
+  bones.jaw = new THREE.Group();
+  bones.beanMat = maskMat;
+  bones.textures = maskTextures;
+  bones.currentExpr = 'normal';
+
+  return { root, bones, boneVisuals, species: 'spider-man', variant: 'spider-man', pelvisY };
+}
+
+// =========================================================================
+// Chibi Draconia Malfoy Face & Slytherin Uniform Textures
+// Matches uploaded reference: porcelain skin, big emerald-green anime eyes,
+// winged lashes, gentle smile (normal) -> SERIOUS furrowed brows on click!
+// =========================================================================
+function createDraconiaFaceTexture(expr = 'normal') {
+  const w = 1024;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#fde6d8';
+  ctx.fillRect(0, 0, w, h);
+
+  const cx = w * 0.5;
+  const eyeY = h * 0.56;
+  const eyeSpread = 74;
+
+  // Soft rosy peach blush under outer eyes
+  for (const side of [-1, 1]) {
+    const bx = cx + side * (eyeSpread + 24);
+    const by = eyeY + 46;
+    const rg = ctx.createRadialGradient(bx, by, 4, bx, by, 42);
+    rg.addColorStop(0, expr === 'purr' ? 'rgba(244, 132, 152, 0.55)' : 'rgba(242, 158, 165, 0.36)');
+    rg.addColorStop(1, 'rgba(242, 158, 165, 0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 44, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const isSerious = expr === 'click' || expr === 'meow';
+  for (const side of [-1, 1]) {
+    const ex = cx + side * eyeSpread;
+    ctx.save();
+    ctx.translate(ex, eyeY);
+
+    if (expr === 'sleep') {
+      ctx.strokeStyle = '#2b201c';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 8, 28, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'purr') {
+      ctx.strokeStyle = '#2b201c';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 18, 28, 1.15 * Math.PI, 1.85 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'dizzy') {
+      ctx.strokeStyle = '#2b201c';
+      ctx.lineWidth = 7.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (side === -1) {
+        ctx.moveTo(-20, -16); ctx.lineTo(16, 4); ctx.lineTo(-20, 24);
+      } else {
+        ctx.moveTo(20, -16); ctx.lineTo(-16, 4); ctx.lineTo(20, 24);
+      }
+      ctx.stroke();
+    } else {
+      const eyeH = isSerious ? 31 : 38;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 37, eyeH, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const ig = ctx.createLinearGradient(0, -eyeH * 0.7, 0, eyeH * 0.9);
+      ig.addColorStop(0, '#174f29');
+      ig.addColorStop(0.45, '#339448');
+      ig.addColorStop(1, '#8ee68e');
+      ctx.fillStyle = ig;
+      ctx.beginPath();
+      ctx.ellipse(-side * 2, 4, 24, eyeH * 0.78, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#142219';
+      ctx.beginPath();
+      ctx.ellipse(-side * 2, 5, 11, eyeH * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-side * 2 - 11, -10, 9.5, 0, Math.PI * 2);
+      ctx.arc(-side * 2 + 10, 15, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#1f1816';
+      ctx.lineWidth = isSerious ? 12 : 10.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (isSerious) {
+        ctx.moveTo(-side * 34, -8);
+        ctx.quadraticCurveTo(0, -eyeH - 2, side * 44, -22);
+      } else {
+        ctx.moveTo(-side * 34, -2);
+        ctx.quadraticCurveTo(0, -eyeH - 6, side * 45, -16);
+      }
+      ctx.stroke();
+
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = 'rgba(40, 28, 24, 0.55)';
+      ctx.beginPath();
+      ctx.arc(0, 6, 31, 0.25 * Math.PI, 0.75 * Math.PI);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = '#b48d48';
+    ctx.lineWidth = isSerious ? 7.5 : 5.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (isSerious) {
+      ctx.moveTo(-side * 32, -44);
+      ctx.lineTo(side * 30, -64);
+    } else {
+      ctx.moveTo(-side * 30, -56);
+      ctx.quadraticCurveTo(0, -64, side * 32, -52);
+    }
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  ctx.fillStyle = 'rgba(210, 155, 138, 0.5)';
+  ctx.beginPath();
+  ctx.arc(cx, eyeY + 34, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#9b645c';
+  ctx.lineWidth = 4.8;
+  ctx.lineCap = 'round';
+  if (expr === 'meow') {
+    ctx.fillStyle = '#d97380';
+    ctx.beginPath();
+    ctx.ellipse(cx, eyeY + 58, 12, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (expr === 'click') {
+    ctx.strokeStyle = '#7e4d47';
+    ctx.lineWidth = 5.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 16, eyeY + 58);
+    ctx.quadraticCurveTo(cx, eyeY + 53, cx + 16, eyeY + 58);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(cx, eyeY + 46, 17, 0.22 * Math.PI, 0.78 * Math.PI);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createDraconiaUniformTexture(emeraldHex = '#1f6d43') {
+  const w = 512;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#25272d';
+  ctx.fillRect(0, 0, w, h);
+
+  const fx = w * 0.25;
+
+  // Emerald-green robe lapels
+  ctx.fillStyle = emeraldHex;
+  ctx.beginPath();
+  ctx.moveTo(fx - 76, 0);
+  ctx.lineTo(fx + 76, 0);
+  ctx.lineTo(fx + 58, h);
+  ctx.lineTo(fx - 58, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Grey V-neck Hogwarts knitted sweater
+  ctx.fillStyle = '#787e86';
+  ctx.beginPath();
+  ctx.moveTo(fx - 56, 0);
+  ctx.lineTo(fx + 56, 0);
+  ctx.lineTo(fx + 48, h);
+  ctx.lineTo(fx - 48, h);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#626870';
+  ctx.fillRect(fx - 52, h * 0.76, 104, h * 0.14);
+
+  // Crisp white shirt collar
+  ctx.fillStyle = '#f5f6f8';
+  ctx.beginPath();
+  ctx.moveTo(fx - 42, 0);
+  ctx.lineTo(fx + 42, 0);
+  ctx.lineTo(fx, h * 0.38);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = emeraldHex;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(fx - 44, 0);
+  ctx.lineTo(fx, h * 0.42);
+  ctx.lineTo(fx + 44, 0);
+  ctx.stroke();
+
+  // Slytherin green-and-silver striped tie
+  ctx.fillStyle = emeraldHex;
+  ctx.beginPath();
+  ctx.moveTo(fx - 12, 0);
+  ctx.lineTo(fx + 12, 0);
+  ctx.lineTo(fx + 15, h * 0.34);
+  ctx.lineTo(fx, h * 0.41);
+  ctx.lineTo(fx - 15, h * 0.34);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#d8dee6';
+  ctx.lineWidth = 5;
+  for (const ty of [34, 72, 110, 148]) {
+    ctx.beginPath();
+    ctx.moveTo(fx - 13, ty);
+    ctx.lineTo(fx + 13, ty + 14);
+    ctx.stroke();
+  }
+
+  // Tiny Slytherin crest shield on left robe chest
+  const bx = fx + 74;
+  const by = h * 0.36;
+  ctx.fillStyle = '#1b5e39';
+  ctx.strokeStyle = '#cfd6de';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(bx - 16, by - 20);
+  ctx.lineTo(bx + 16, by - 20);
+  ctx.lineTo(bx + 16, by + 8);
+  ctx.lineTo(bx, by + 24);
+  ctx.lineTo(bx - 16, by + 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createBlondeHairTexture(baseHex = '#f6dfa4') {
+  const w = 512;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Soft warm pastel honey-blonde gradient (lighter luminous crown, warmer golden roots/tips)
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0.0, '#edd086');
+  g.addColorStop(0.22, baseHex);
+  g.addColorStop(0.42, '#fff0c4'); // soft silky anime halo shine band!
+  g.addColorStop(0.68, baseHex);
+  g.addColorStop(1.0, '#e3be6d');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+
+  // Delicate silky vertical hair strands & soft shadow grooves
+  for (let i = 0; i < 64; i++) {
+    const x = (i / 64) * w;
+    const isHighlight = i % 3 === 0;
+    ctx.strokeStyle = isHighlight ? 'rgba(255, 250, 232, 0.34)' : 'rgba(176, 134, 62, 0.18)';
+    ctx.lineWidth = isHighlight ? 2.5 : 3.2;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.bezierCurveTo(x + 6, h * 0.35, x - 6, h * 0.7, x, h);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Helper: build a smooth tapered 3D anime hair strand along a 3D CatmullRomCurve3 (wide sculpted root -> delicate pointed tip!)
+function buildTaperedHairStrand(points, maxRx, maxRz, material) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const segs = 20;
+  const radSegs = 12;
+  const frames = curve.computeFrenetFrames(segs, false);
+  const pos = [];
+  const uvs = [];
+  const idx = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const pt = curve.getPointAt(t);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+
+    // Smooth plump anime lock profile: soft rounded root -> full sculpted mid -> delicate pointed tip!
+    const env = i === 0 ? 0.05 : i === segs ? 0.02 : Math.sin(Math.pow(t, 0.72) * Math.PI);
+    const rx = maxRx * env;
+    const rz = maxRz * env;
+
+    for (let s = 0; s <= radSegs; s++) {
+      const u = s / radSegs;
+      const th = u * Math.PI * 2;
+      const cn = Math.cos(th) * rx;
+      const cb = Math.sin(th) * rz;
+      pos.push(
+        pt.x + N.x * cn + B.x * cb,
+        pt.y + N.y * cn + B.y * cb,
+        pt.z + N.z * cn + B.z * cb
+      );
+      uvs.push(u, 1 - t);
+    }
+  }
+
+  const stride = radSegs + 1;
+  for (let i = 0; i < segs; i++) {
+    for (let s = 0; s < radSegs; s++) {
+      const a = i * stride + s;
+      const b = a + stride;
+      const c = b + 1;
+      const d = a + 1;
+      idx.push(a, d, b);
+      idx.push(b, d, c);
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geom.setIndex(idx);
+  geom.computeVertexNormals();
+  return new THREE.Mesh(geom, material);
+}
+
+// =========================================================================
+// Chibi Draconia Malfoy 3D Rigged Witch
+// =========================================================================
+function createDraconiaChibiRig(palette, chubbiness = 1.25) {
+  const root = new THREE.Group();
+  const bones = {};
+  const boneVisuals = [];
+  const chub = Math.max(0.9, Math.min(1.55, chubbiness || 1.25));
+
+  const hairHex = palette.coat || '#f5dea2';
+  const emeraldHex = palette.accent || '#1f6d43';
+
+  const hairTex = createBlondeHairTexture(hairHex);
+  const hairM = new THREE.MeshStandardMaterial({
+    map: hairTex,
+    emissive: new THREE.Color('#6b5320'),
+    emissiveIntensity: 0.14,
+    roughness: 0.50,
+    metalness: 0.04,
+    side: THREE.DoubleSide,
+  });
+  const skinM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#fde6d8'),
+    emissive: new THREE.Color('#4a3028'),
+    emissiveIntensity: 0.08,
+    roughness: 0.72,
+    metalness: 0.0,
+  });
+  const robeM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#25272d'),
+    roughness: 0.78,
+    metalness: 0.05,
+    side: THREE.DoubleSide,
+  });
+  const skirtM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#4b5058'),
+    roughness: 0.78,
+    metalness: 0.02,
+  });
+  const emeraldM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(emeraldHex),
+    emissive: new THREE.Color(emeraldHex),
+    emissiveIntensity: 0.14,
+    roughness: 0.65,
+    metalness: 0.05,
+  });
+  const hoopM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#191a1f'),
+    roughness: 0.25,
+    metalness: 0.45,
+  });
+  const shoeM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#1d1e24'),
+    roughness: 0.42,
+    metalness: 0.15,
+  });
+
+  const pelvisY = 0.42;
+  const pelvis = new THREE.Bone();
+  pelvis.position.set(0, pelvisY, 0);
+  root.add(pelvis);
+  bones.pelvis = pelvis;
+
+  const spine1 = new THREE.Bone();
+  spine1.position.set(0, 0.18, 0);
+  pelvis.add(spine1);
+  bones.spine1 = spine1;
+  addBoneVisual(pelvis, spine1.position.clone(), '#38bdf8', boneVisuals);
+
+  const chest = new THREE.Bone();
+  chest.position.set(0, 0.20, 0);
+  spine1.add(chest);
+  bones.chest = chest;
+  addBoneVisual(spine1, chest.position.clone(), '#38bdf8', boneVisuals);
+
+  const neck = new THREE.Bone();
+  neck.position.set(0, 0.12, 0);
+  chest.add(neck);
+  bones.neck = neck;
+  addBoneVisual(chest, neck.position.clone(), '#38bdf8', boneVisuals);
+
+  const head = new THREE.Bone();
+  head.position.set(0, 0.34, 0);
+  neck.add(head);
+  bones.head = head;
+  addBoneVisual(neck, head.position.clone(), '#38bdf8', boneVisuals);
+  addBoneVisual(head, new THREE.Vector3(0.32, 0, 0), '#38bdf8', boneVisuals);
+
+  const torsoScale = 0.88 + chub * 0.08;
+  const uniTex = createDraconiaUniformTexture(emeraldHex);
+  const uniMat = new THREE.MeshStandardMaterial({
+    map: uniTex,
+    roughness: 0.74,
+    metalness: 0.04,
+  });
+
+  const torsoMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22 * torsoScale, 0.26 * torsoScale, 0.42, 24),
+    uniMat
+  );
+  torsoMesh.position.set(0, 0.16, 0);
+  pelvis.add(torsoMesh);
+
+  const skirtMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.25 * torsoScale, 0.35 * torsoScale, 0.24, 24),
+    skirtM
+  );
+  skirtMesh.position.set(0, -0.06, 0);
+  pelvis.add(skirtMesh);
+
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22 * torsoScale, 0.055, 10, 22), emeraldM);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.set(-0.02, 0.04, 0);
+  chest.add(collar);
+
+  const faceTextures = {
+    normal: createDraconiaFaceTexture('normal'),
+    sleep: createDraconiaFaceTexture('sleep'),
+    purr: createDraconiaFaceTexture('purr'),
+    dizzy: createDraconiaFaceTexture('dizzy'),
+    meow: createDraconiaFaceTexture('meow'),
+    click: createDraconiaFaceTexture('click'),
+    run: createDraconiaFaceTexture('click'),
+  };
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: faceTextures.normal,
+    emissive: new THREE.Color('#3b2620'),
+    emissiveIntensity: 0.08,
+    roughness: 0.68,
+    metalness: 0.0,
+  });
+
+  const headGeo = new THREE.SphereGeometry(0.43, 36, 28);
+  const hp = headGeo.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+    const cheek = y < 0 ? 1 + (-y / 0.43) * 0.08 : 1;
+    hp.setXYZ(i, x * 0.94, y * 0.98, z * 1.06 * cheek);
+  }
+  headGeo.computeVertexNormals();
+  head.add(new THREE.Mesh(headGeo, faceMat));
+
+  // Cute ears + iconic glossy BLACK HOOP EARRINGS tucked naturally beneath earlobes
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.082, 14, 12), skinM);
+    ear.position.set(0.05, -0.05, side * 0.43);
+    ear.scale.set(0.62, 0.96, 0.78);
+    head.add(ear);
+
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.020, 10, 20), hoopM);
+    hoop.position.set(0.07, -0.145, side * 0.435);
+    hoop.rotation.y = Math.PI / 2 - side * 0.28;
+    head.add(hoop);
+  }
+
+  // ---- NENDOROID-STYLE SCULPTED VOLUMINOUS BLONDE HAIR (Matches reference photo + v20 silhouette!) ----
+  // 1. Sculpted rounded hair dome with real center-part crease + ZERO underside under chin!
+  const hairCrownGeo = new THREE.SphereGeometry(0.485, 40, 32);
+  const hcPos = hairCrownGeo.attributes.position;
+  for (let i = 0; i < hcPos.count; i++) {
+    let x = hcPos.getX(i), y = hcPos.getY(i), z = hcPos.getZ(i);
+    const len = Math.hypot(x, y, z) || 1;
+    const nx = x / len, ny = y / len, nz = z / len;
+
+    // Carve clean face opening on front (+X) all the way down past the chin!
+    let shrink = 1.0;
+    if (nx > 0.16 && ny < 0.52 && Math.abs(nz) < 0.82) {
+      const faceMask =
+        smoothstep(0.16, 0.42, nx) *
+        (1 - smoothstep(0.30, 0.52, ny)) *
+        (1 - smoothstep(0.56, 0.82, Math.abs(nz)));
+      shrink = Math.min(shrink, 1.0 - faceMask * 0.34);
+    }
+
+    // CRITICAL: Tuck the entire bottom underside of the hair sphere (under chin/jaw/neck)
+    // cleanly inside the head so it NEVER pokes out below the chin like a yellow scarf!
+    if (ny < -0.22) {
+      const bottomMask = smoothstep(-0.22, -0.58, ny);
+      // Stronger recess on front/chin side, smooth taper on back so it meets the back hair sheet
+      const frontWeight = smoothstep(-0.45, 0.15, nx);
+      const bottomShrink = 1.0 - bottomMask * (0.26 + frontWeight * 0.16);
+      shrink = Math.min(shrink, bottomShrink);
+    }
+
+    x *= shrink;
+    y *= shrink;
+    z *= shrink;
+
+    // Real sculpted 3D center-part groove on top of head flanked by soft lifted blonde volume!
+    if (ny > 0.35) {
+      const topW = smoothstep(0.35, 0.72, ny);
+      const partDip = Math.exp(-(nz * nz) / 0.018) * 0.045 * topW;
+      const sideLift = Math.exp(-((Math.abs(nz) - 0.32) ** 2) / 0.065) * 0.048 * topW;
+      y += sideLift - partDip;
+    }
+
+    // Soft sculpted hair strand ridges around back & sides
+    const ang = Math.atan2(nz, nx);
+    const rib = Math.cos(ang * 14) * 0.013 * (1 - Math.abs(ny) * 0.6);
+    x = x * 1.03 + nx * rib;
+    y = y * 1.03;
+    z = z * 1.08 + nz * rib;
+
+    hcPos.setXYZ(i, x, y, z);
+  }
+  hairCrownGeo.computeVertexNormals();
+  const hairCrown = new THREE.Mesh(hairCrownGeo, hairM);
+  hairCrown.position.set(-0.02, 0.035, 0);
+  head.add(hairCrown);
+
+  // 2. Graceful center-parted sweeping CURTAIN BANGS & lush shoulder-framing locks (v20 silhouette!)
+  for (const side of [-1, 1]) {
+    // Primary sweeping forehead curtain bang (smoothly hugs forehead -> sweeps beside brow -> tapers at temple)
+    const mainBang = buildTaperedHairStrand([
+      new THREE.Vector3(0.22, 0.43, side * 0.03),
+      new THREE.Vector3(0.37, 0.34, side * 0.18),
+      new THREE.Vector3(0.35, 0.16, side * 0.36),
+      new THREE.Vector3(0.22, -0.04, side * 0.45),
+      new THREE.Vector3(0.11, -0.17, side * 0.45),
+    ], 0.056, 0.092, hairM);
+    head.add(mainBang);
+
+    // Secondary wispy inner bang accent for authentic layered anime volume
+    const innerBang = buildTaperedHairStrand([
+      new THREE.Vector3(0.25, 0.40, side * 0.05),
+      new THREE.Vector3(0.39, 0.27, side * 0.16),
+      new THREE.Vector3(0.37, 0.12, side * 0.28),
+      new THREE.Vector3(0.29, 0.01, side * 0.37),
+    ], 0.036, 0.056, hairM);
+    head.add(innerBang);
+
+    // Lush flowing side-back tress falling gracefully behind ears & flaring gently beside shoulders (v20 style!)
+    const shoulderTress = buildTaperedHairStrand([
+      new THREE.Vector3(-0.06, 0.24, side * 0.43),
+      new THREE.Vector3(-0.12, -0.06, side * 0.47),
+      new THREE.Vector3(-0.15, -0.38, side * 0.50),
+      new THREE.Vector3(-0.16, -0.68, side * 0.53),
+      new THREE.Vector3(-0.14, -0.92, side * 0.57),
+    ], 0.088, 0.118, hairM);
+    head.add(shoulderTress);
+  }
+
+  // 3. LUSH SILKY 3D BACK HAIR (v20 bell-flared Nendoroid silhouette, cleanly behind shoulders!)
+  const hairRoot = new THREE.Group();
+  hairRoot.position.set(-0.10, 0.06, 0);
+  head.add(hairRoot);
+
+  const hairBones = [];
+  let hParent = hairRoot;
+  const hSegDrop = 0.29;
+  for (let i = 0; i < 3; i++) {
+    const hb = new THREE.Bone();
+    hb.position.set(0, i === 0 ? 0 : -hSegDrop, 0);
+    hParent.add(hb);
+    addBoneVisual(hb, new THREE.Vector3(-0.04, -hSegDrop, 0), '#f472b6', boneVisuals);
+    hairBones.push(hb);
+    hParent = hb;
+  }
+
+  const hRows = 20;
+  const hCols = 28;
+  const hPos = [];
+  const hUvs = [];
+  const hSkinI = [];
+  const hSkinW = [];
+  const hIdx = [];
+  const totalHairDrop = hSegDrop * 3.0;
+
+  for (let r = 0; r <= hRows; r++) {
+    const v = r / hRows;
+    const hemTaper = v > 0.80 ? Math.sqrt(Math.max(0.001, 1 - Math.pow((v - 0.80) / 0.20, 2))) : 1.0;
+    const topTaper = v < 0.10 ? Math.sqrt(Math.max(0.001, 1 - Math.pow(1 - v / 0.10, 2))) : 1.0;
+    const y = -v * totalHairDrop;
+
+    // Lush Nendoroid bell-flared back hair (cleanly behind neck & shoulders, soft outward flare!)
+    const flare = 1.0 + Math.sin(v * Math.PI * 0.85) * 0.24;
+    const centerX = -0.24 - v * 0.08;
+    const thickX = (0.13 + Math.sin(v * Math.PI) * 0.04) * hemTaper * topTaper;
+    const widthZ = 0.48 * flare * (0.90 + hemTaper * 0.10);
+
+    const posF = v * 2;
+    const b0 = Math.min(2, Math.floor(posF));
+    const b1 = Math.min(2, b0 + 1);
+    const w1 = posF - b0;
+    const w0 = 1 - w1;
+
+    for (let s = 0; s <= hCols; s++) {
+      const u = s / hCols;
+      const th = u * Math.PI * 2;
+      const cx = Math.cos(th);
+      const sz = Math.sin(th);
+      const strandWave = Math.cos(sz * Math.PI * 5) * 0.024 * v * hemTaper;
+      // Gentle horseshoe wrap around back/sides (stays behind shoulders, never touches neck!)
+      const backCurve = (sz * sz) * 0.11;
+      const x = centerX + cx * thickX + backCurve - strandWave;
+      const z = sz * widthZ;
+      const yWave = y - Math.abs(Math.sin(sz * Math.PI * 3.5)) * 0.040 * v;
+
+      hPos.push(x, yWave, z);
+      hUvs.push(u * 2, 1 - v);
+      hSkinI.push(b0, b1, 0, 0);
+      hSkinW.push(w0, w1, 0, 0);
+    }
+  }
+
+  const hStride = hCols + 1;
+  for (let r = 0; r < hRows; r++) {
+    for (let s = 0; s < hCols; s++) {
+      const a = r * hStride + s;
+      const b = a + hStride;
+      const c = b + 1;
+      const d = a + 1;
+      hIdx.push(a, d, b);
+      hIdx.push(b, d, c);
+    }
+  }
+
+  const hairGeom = new THREE.BufferGeometry();
+  hairGeom.setAttribute('position', new THREE.Float32BufferAttribute(hPos, 3));
+  hairGeom.setAttribute('uv', new THREE.Float32BufferAttribute(hUvs, 2));
+  hairGeom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(hSkinI, 4));
+  hairGeom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(hSkinW, 4));
+  hairGeom.setIndex(hIdx);
+  hairGeom.computeVertexNormals();
+  const hairSheet = new THREE.SkinnedMesh(hairGeom, hairM);
+  hairRoot.add(hairSheet);
+  hairRoot.updateMatrixWorld(true);
+  hairSheet.bind(new THREE.Skeleton(hairBones));
+  bones.tail = hairBones;
+
+  function makeWitchArm(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.02, 0.0, side * 0.27 * torsoScale);
+    chest.add(upper);
+
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.10, 14, 12), robeM);
+    upper.add(shoulder);
+
+    const sleeveTop = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.18, 14), robeM);
+    sleeveTop.position.set(0, -0.09, 0);
+    upper.add(sleeveTop);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.17, 0);
+    upper.add(lower);
+
+    const sleeveBot = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.13, 0.16, 14), robeM);
+    sleeveBot.position.set(0, -0.07, 0);
+    lower.add(sleeveBot);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.02, -0.17, 0);
+    lower.add(paw);
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.076, 14, 12), skinM);
+    paw.add(hand);
+
+    if (side === 1) {
+      const wandGrp = new THREE.Group();
+      wandGrp.position.set(0.04, -0.02, 0);
+      wandGrp.rotation.z = -Math.PI * 0.42;
+      paw.add(wandGrp);
+
+      const wandWood = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.026, 0.46, 10),
+        new THREE.MeshStandardMaterial({ color: '#3b2416', roughness: 0.45, metalness: 0.15 })
+      );
+      wandWood.position.set(0, 0.22, 0);
+      wandGrp.add(wandWood);
+
+      const grip = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.029, 0.029, 0.06, 10),
+        new THREE.MeshStandardMaterial({ color: '#cfd6df', roughness: 0.3, metalness: 0.4 })
+      );
+      grip.position.set(0, 0.04, 0);
+      wandGrp.add(grip);
+
+      const wandTip = new THREE.Bone();
+      wandTip.position.set(0, 0.46, 0);
+      wandGrp.add(wandTip);
+      bones.wandTip = wandTip;
+
+      const tipOrb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.042, 12, 10),
+        new THREE.MeshBasicMaterial({ color: '#4ade80' })
+      );
+      tipOrb.visible = false;
+      wandTip.add(tipOrb);
+      bones.wandOrb = tipOrb;
+    }
+
+    addBoneVisual(upper, lower.position.clone(), '#4ade80', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#4ade80', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.fl = makeWitchArm(-1);
+  bones.fr = makeWitchArm(1);
+
+  function makeWitchLeg(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.0, -0.09, side * 0.125 * torsoScale);
+    pelvis.add(upper);
+
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.11, 8, 12), shoeM);
+    thigh.position.set(0, -0.09, 0);
+    upper.add(thigh);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.16, 0);
+    upper.add(lower);
+
+    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.10, 8, 12), shoeM);
+    shin.position.set(0, -0.07, 0);
+    lower.add(shin);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.04, -0.15, 0);
+    lower.add(paw);
+
+    const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.082, 14, 12), shoeM);
+    shoe.scale.set(1.28, 0.68, 0.92);
+    paw.add(shoe);
+
+    addBoneVisual(upper, lower.position.clone(), '#fb923c', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#fb923c', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.bl = makeWitchLeg(-1);
+  bones.br = makeWitchLeg(1);
+
+  // ---- 3D NIMBUS FLYING BROOMSTICK (visible when moving fast!) ----
+  const broom = new THREE.Group();
+  broom.position.set(-0.04, -0.12, 0);
+  pelvis.add(broom);
+
+  const woodM = new THREE.MeshStandardMaterial({ color: '#6b3e22', roughness: 0.48, metalness: 0.12 });
+  const goldBandM = new THREE.MeshStandardMaterial({ color: '#f0c030', emissive: '#785500', emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.35 });
+  const strawM = new THREE.MeshStandardMaterial({ color: '#d8ad50', emissive: '#594010', emissiveIntensity: 0.12, roughness: 0.85, metalness: 0.0 });
+
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 1.48, 14), woodM);
+  shaft.rotation.z = Math.PI / 2;
+  shaft.position.set(0.06, 0, 0);
+  broom.add(shaft);
+
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.07, 14), goldBandM);
+  band.rotation.z = Math.PI / 2;
+  band.position.set(-0.56, 0, 0);
+  broom.add(band);
+
+  const bristle = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.56, 16), strawM);
+  bristle.rotation.z = -Math.PI / 2;
+  bristle.position.set(-0.84, 0, 0);
+  broom.add(bristle);
+
+  const bristleBack = new THREE.Mesh(new THREE.SphereGeometry(0.175, 14, 12), strawM);
+  bristleBack.scale.set(0.55, 1.0, 1.0);
+  bristleBack.position.set(-1.10, 0, 0);
+  broom.add(bristleBack);
+
+  const broomTail = new THREE.Bone();
+  broomTail.position.set(-1.15, 0, 0);
+  broom.add(broomTail);
+  bones.broomTail = broomTail;
+
+  broom.visible = false;
+  bones.broom = broom;
+
+  bones.leftEar = new THREE.Bone();
+  bones.rightEar = new THREE.Bone();
+  bones.eyesOpenGroup = new THREE.Group();
+  bones.eyesClosedGroup = new THREE.Group();
+  bones.blushGroup = new THREE.Group();
+  bones.jaw = new THREE.Group();
+  bones.beanMat = faceMat;
+  bones.textures = faceTextures;
+  bones.currentExpr = 'normal';
+
+  return { root, bones, boneVisuals, species: 'draconia', variant: 'draconia', pelvisY };
+}
+
+// =========================================================================
+// Build Complete Plush Seamless 3D Rig
+// =========================================================================
+function createRiggedPet3D(palette, chubbiness = 1.25) {
+  if (palette.species === 'chiikawa-biped') {
+    return createChiikawaBipedRig(palette, chubbiness);
+  }
+  if (palette.species === 'dr-doom') {
+    return createDrDoomChibiRig(palette, chubbiness);
+  }
+  if (palette.species === 'spider-man') {
+    return createSpiderManChibiRig(palette, chubbiness);
+  }
+  if (palette.species === 'draconia') {
+    return createDraconiaChibiRig(palette, chubbiness);
+  }
+  const root = new THREE.Group();
+  const bones = {};
+  const boneVisuals = [];
+  const species = palette.species || 'cat';
+
+  const coatCol = new THREE.Color(palette.coat);
+  const accentCol = new THREE.Color(palette.accent);
+  const bellyCol = new THREE.Color(palette.belly);
+  const patch2Col = new THREE.Color(palette.patch2 || '#2e2b2b');
+  const pawCol = palette.whitePaws ? new THREE.Color('#ffffff') : bellyCol;
+
+  const chub = Math.max(0.9, Math.min(1.55, chubbiness || 1.25));
+
+  const bodyRoot = new THREE.Group();
+  root.add(bodyRoot);
+
+  // ---- SPINE BONE HIERARCHY ----
+  const pelvisY = species === 'rabbit' ? 0.46 : species === 'dog' ? 0.54 : 0.48;
+  const pelvis = new THREE.Bone();
+  pelvis.position.set(-0.32, pelvisY, 0);
+  bodyRoot.add(pelvis);
+  bones.pelvis = pelvis;
+
+  const spineLen = species === 'rabbit' ? 0.26 : 0.32;
+  const spine1 = new THREE.Bone();
+  spine1.position.set(spineLen, species === 'rabbit' ? 0.05 : 0.02, 0);
+  pelvis.add(spine1);
+  bones.spine1 = spine1;
+  addBoneVisual(pelvis, spine1.position.clone(), '#38bdf8', boneVisuals);
+
+  const chest = new THREE.Bone();
+  chest.position.set(spineLen, species === 'rabbit' ? 0.07 : 0.03, 0);
+  spine1.add(chest);
+  bones.chest = chest;
+  addBoneVisual(spine1, chest.position.clone(), '#38bdf8', boneVisuals);
+
+  const neck = new THREE.Bone();
+  neck.position.set(species === 'rabbit' ? 0.14 : 0.20, species === 'dog' ? 0.16 : 0.13, 0);
+  chest.add(neck);
+  bones.neck = neck;
+  addBoneVisual(chest, neck.position.clone(), '#38bdf8', boneVisuals);
+
+  // Head sits snugly into the plush neck/chest — ZERO skinny gap!
+  const head = new THREE.Bone();
+  head.position.set(0.11, species === 'dog' ? 0.16 : 0.13, 0);
+  neck.add(head);
+  bones.head = head;
+  addBoneVisual(neck, head.position.clone(), '#38bdf8', boneVisuals);
+  addBoneVisual(head, new THREE.Vector3(0.28, 0, 0), '#38bdf8', boneVisuals);
+
+  // ---- PLUSH ROUNDED ELLIPSOID TORSO SKINNED MESH (sqrt(1-u^2) = pillowy round ends!) ----
+  const xPelvis = pelvis.position.x;
+  const xSpine = xPelvis + spine1.position.x;
+  const xChest = xSpine + chest.position.x;
+  const xNeck = xChest + neck.position.x;
+
+  const yPelvis = pelvis.position.y;
+  const yChest = yPelvis + spine1.position.y + chest.position.y;
+  const yNeck = yChest + neck.position.y;
+
+  const xStart = xPelvis - 0.38;
+  const xEnd = xNeck + 0.18;
+  const numTorsoRings = 28;
+  const torsoProfiles = [];
+
+  for (let i = 0; i <= numTorsoRings; i++) {
+    const f = i / numTorsoRings; // 0 = rear rump, 1 = inside head/neck
+    // Cosine-spaced x gives dense, ultra-smooth rounded domes at BOTH ends!
+    const u = -Math.cos(f * Math.PI); // -1 -> +1
+    const x = THREE.MathUtils.lerp(xStart, xEnd, (u + 1) * 0.5);
+    const frac = (u + 1) * 0.5;
+
+    // Smooth pillowy ellipsoid envelope: sqrt(1 - u^2) — NEVER pointy!
+    const ellip = Math.sqrt(Math.max(0.0001, 1 - u * u));
+
+    let y;
+    if (frac < 0.72) {
+      y = THREE.MathUtils.lerp(yPelvis, yChest, frac / 0.72);
+    } else {
+      y = THREE.MathUtils.lerp(yChest, yNeck + 0.04, (frac - 0.72) / 0.28);
+    }
+
+    let ryTop, ryBot, rz;
+    if (species === 'rabbit') {
+      const pear = 1.18 - frac * 0.34;
+      ryTop = 0.36 * ellip * pear * (0.85 + chub * 0.16);
+      ryBot = 0.40 * ellip * pear * (0.85 + chub * 0.20);
+      rz = 0.40 * ellip * pear * (0.84 + chub * 0.22);
+    } else if (species === 'dog') {
+      const ruff = frac > 0.62 && frac < 0.95 ? 0.08 * Math.sin(((frac - 0.62) / 0.33) * Math.PI) : 0;
+      ryTop = (0.35 * ellip + ruff) * (0.88 + chub * 0.14);
+      ryBot = (0.38 * ellip + ruff * 0.7) * (0.86 + chub * 0.18);
+      rz = (0.38 * ellip + ruff * 1.1) * (0.86 + chub * 0.20);
+    } else {
+      // Plush chubby mochi-loaf cat & red panda!
+      const bellySag = ellip * 0.10 * chub;
+      ryTop = 0.36 * ellip * (0.88 + chub * 0.16);
+      ryBot = (0.37 * ellip + bellySag) * (0.88 + chub * 0.19);
+      rz = 0.42 * ellip * (0.84 + chub * 0.24);
+    }
+
+    let b0 = 0, b1 = 1, w0 = 1, w1 = 0;
+    if (frac < 0.34) {
+      const t = frac / 0.34;
+      b0 = 0; b1 = 1; w0 = 1 - t * 0.5; w1 = t * 0.5;
+    } else if (frac < 0.64) {
+      const t = (frac - 0.34) / 0.30;
+      b0 = 1; b1 = 2; w0 = 1 - t; w1 = t;
+    } else if (frac < 0.85) {
+      const t = (frac - 0.64) / 0.21;
+      b0 = 2; b1 = 3; w0 = 1 - t; w1 = t;
+    } else {
+      b0 = 3; b1 = 2; w0 = 0.92; w1 = 0.08;
+    }
+
+    const colorFn = (_px, _py, pz, theta, ringF) => {
+      const cy = Math.cos(theta);
+      if (cy < -0.25 && ringF > 0.12 && ringF < 0.94) {
+        return blendColor(coatCol, bellyCol, smoothstep(-0.25, -0.58, cy));
+      }
+      if (species === 'red-panda' && cy < 0.05) {
+        return blendColor(coatCol, bellyCol, smoothstep(0.05, -0.3, cy));
+      }
+      if (palette.stripes && cy > 0.15 && ringF > 0.18 && ringF < 0.78) {
+        const s = smoothstep(0.35, 0.65, Math.sin(ringF * Math.PI * 11));
+        return blendColor(coatCol, accentCol, s * 0.82);
+      }
+      if (palette.calico && cy > -0.1) {
+        if (ringF > 0.14 && ringF < 0.45 && pz > -0.05) {
+          return blendColor(coatCol, patch2Col, smoothstep(-0.05, 0.12, pz));
+        }
+        if (ringF > 0.46 && ringF < 0.78 && pz < 0.08) {
+          return blendColor(coatCol, accentCol, smoothstep(0.08, -0.1, pz));
+        }
+      }
+      return coatCol;
+    };
+
+    torsoProfiles.push({ x, y, z: 0, ryTop, ryBot, rz, b0, b1, w0, w1, colorFn });
+  }
+
+  const torsoGeom = buildSeamlessLoftGeometry(torsoProfiles, 28);
+  const torsoMesh = new THREE.SkinnedMesh(torsoGeom, mat('#ffffff', 0.78, true));
+  bodyRoot.add(torsoMesh);
+  bodyRoot.updateMatrixWorld(true);
+  torsoMesh.bind(new THREE.Skeleton([pelvis, spine1, chest, neck]));
+
+  // ---- SCULPTED SINGLE-MESH HEAD ----
+  buildSculptedSingleMeshHead(head, species, palette, chub, bones, boneVisuals);
+
+  // ---- 4 DEEPLY TUCKED PLUSH LEGS (top dome hidden inside torso!) ----
+  const legZ = (species === 'rabbit' ? 0.19 : 0.19) * (0.9 + chub * 0.10);
+  const legCoat = species === 'red-panda' ? accentCol : coatCol;
+
+  if (species === 'rabbit') {
+    bones.fl = buildPlushLeg(chest, new THREE.Vector3(0.12, -0.06, -legZ * 0.8), {
+      upperLen: 0.18, lowerLen: 0.15, radius: 0.105, pawLen: 0.05, coatCol: legCoat, pawCol,
+    }, '#4ade80', boneVisuals);
+    bones.fr = buildPlushLeg(chest, new THREE.Vector3(0.12, -0.06, legZ * 0.8), {
+      upperLen: 0.18, lowerLen: 0.15, radius: 0.105, pawLen: 0.05, coatCol: legCoat, pawCol,
+    }, '#4ade80', boneVisuals);
+    bones.bl = buildPlushLeg(pelvis, new THREE.Vector3(-0.02, -0.04, -legZ * 1.05), {
+      upperLen: 0.21, lowerLen: 0.18, radius: 0.145, pawLen: 0.13, coatCol: legCoat, pawCol, isHindRabbit: true,
+    }, '#fb923c', boneVisuals);
+    bones.br = buildPlushLeg(pelvis, new THREE.Vector3(-0.02, -0.04, legZ * 1.05), {
+      upperLen: 0.21, lowerLen: 0.18, radius: 0.145, pawLen: 0.13, coatCol: legCoat, pawCol, isHindRabbit: true,
+    }, '#fb923c', boneVisuals);
+  } else {
+    const legLen = species === 'dog' ? 0.22 : 0.19;
+    const rad = (species === 'red-panda' ? 0.135 : 0.12) * (0.92 + chub * 0.08);
+    bones.fl = buildPlushLeg(chest, new THREE.Vector3(0.12, -0.06, -legZ), {
+      upperLen: legLen, lowerLen: legLen * 0.82, radius: rad, pawLen: 0.045, coatCol: legCoat, pawCol,
+    }, '#4ade80', boneVisuals);
+    bones.fr = buildPlushLeg(chest, new THREE.Vector3(0.12, -0.06, legZ), {
+      upperLen: legLen, lowerLen: legLen * 0.82, radius: rad, pawLen: 0.045, coatCol: legCoat, pawCol,
+    }, '#4ade80', boneVisuals);
+    bones.bl = buildPlushLeg(pelvis, new THREE.Vector3(-0.05, -0.05, -legZ), {
+      upperLen: legLen, lowerLen: legLen * 0.82, radius: rad * 1.05, pawLen: 0.045, coatCol: legCoat, pawCol,
+    }, '#fb923c', boneVisuals);
+    bones.br = buildPlushLeg(pelvis, new THREE.Vector3(-0.05, -0.05, legZ), {
+      upperLen: legLen, lowerLen: legLen * 0.82, radius: rad * 1.05, pawLen: 0.045, coatCol: legCoat, pawCol,
+    }, '#fb923c', boneVisuals);
+  }
+
+  // ---- SEAMLESS TUCKED TAIL ----
+  bones.tail = buildSeamlessTail(pelvis, species, palette, boneVisuals);
+
+  return { root, bones, boneVisuals, species, pelvisY };
+}
+
+// =========================================================================
+// Smooth Damped Bone Pose Animator
+// =========================================================================
+function damp(current, target, lambda, dt) {
+  return THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * dt));
+}
+
+function dampRot(obj, tx, ty, tz, lambda, dt) {
+  obj.rotation.x = damp(obj.rotation.x, tx, lambda, dt);
+  obj.rotation.y = damp(obj.rotation.y, ty, lambda, dt);
+  obj.rotation.z = damp(obj.rotation.z, tz, lambda, dt);
+}
+
+function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
+  const { root, bones, species, pelvisY } = rig;
+  const isSleep = state === 'sleep';
+  const isLieDown = state === 'lie-down';
+  const isSit = state === 'sit';
+  const isWakeUp = state === 'wake-up';
+  const isWalk = state === 'walk';
+  const isRun = state === 'run';
+  const isMoving = isWalk || isRun;
+  const isDizzy = state === 'dizzy';
+  const isPurr = state === 'purr';
+  const isMeow = state === 'volume';
+  const isScroll = state === 'scroll';
+  const isLeftClick = state === 'left-click';
+  const isRightClick = state === 'right-click';
+  const isMiddleClick = state === 'middle-click';
+
+  const blend = isLieDown || isSleep || isSit || isWakeUp ? 4.2 : 14.0;
+  const gaitSpeed = isRun ? 16.5 : 10.5;
+  const phase = t * gaitSpeed;
+  const breathe = Math.sin(t * (isSleep ? 2.0 : 3.0));
+  const blinkOffset = rig.variant === 'hachiware' ? 1.5 : rig.variant === 'usagi' ? 2.9 : 0;
+  const blink = !isSleep && !isLieDown && !isDizzy && !isPurr && ((t + blinkOffset) % 5.2 > 5.06);
+
+  let rootY = 0;
+  let rootRx = 0, rootRy = yaw, rootRz = 0;
+  let pelY = pelvisY;
+  let pelRx = 0, pelRy = 0, pelRz = 0;
+  let spRx = 0, spRy = 0, spRz = 0;
+  let chRx = 0, chRy = 0, chRz = 0;
+  let nkRx = 0, nkRy = 0, nkRz = 0;
+  let hdRx = 0, hdRy = 0, hdRz = 0;
+
+  const legT = {
+    fl: { u: [0, 0, 0], l: [0, 0, 0] },
+    fr: { u: [0, 0, 0], l: [0, 0, 0] },
+    bl: { u: [0, 0, 0], l: [0, 0, 0] },
+    br: { u: [0, 0, 0], l: [0, 0, 0] },
+  };
+
+  if (species === 'draconia') {
+    // ---- CHIBI DRACONIA MALFOY ANIMATIONS (Walk slow, Broomstick Fly fast, Serious Wand Blast on Click!) ----
+    legT.fl.u[0] = -0.36;
+    legT.fr.u[0] = 0.36;
+    legT.fl.l[2] = 0.20;
+    legT.fr.l[2] = 0.25;
+    if (bones.broom) bones.broom.visible = isRun;
+    if (bones.wandOrb) bones.wandOrb.visible = isLeftClick || isRightClick || isMiddleClick || isMeow;
+
+    if (isMoving) {
+      if (isRun) {
+        // FLYING ON NIMBUS BROOMSTICK!
+        const hover = Math.sin(t * 7.5);
+        rootY = 0.44 + hover * 0.10;
+        pelRz = -0.26 + hover * 0.05;
+        hdRz = 0.24;
+        legT.fl.u[2] = 0.95;
+        legT.fl.u[0] = 0.20;
+        legT.fr.u[2] = 0.72;
+        legT.fr.u[0] = 0.18;
+        legT.bl.u[2] = 0.75;
+        legT.bl.l[2] = -1.15;
+        legT.br.u[2] = 0.65;
+        legT.br.l[2] = -1.10;
+      } else {
+        const step = Math.sin(phase);
+        rootY = Math.abs(step) * 0.07;
+        pelRx = step * 0.05;
+        legT.bl.u[2] = step * 0.50;
+        legT.br.u[2] = -step * 0.50;
+        legT.fl.u[2] = -step * 0.36;
+        legT.fr.u[2] = step * 0.36;
+      }
+    } else if (isSit) {
+      pelY = pelvisY - 0.16;
+      legT.bl.u[2] = 1.15;
+      legT.br.u[2] = 1.15;
+      legT.fl.u[2] = 0.28;
+      legT.fr.u[2] = 0.38;
+    } else if (isLieDown) {
+      pelY = 0.38;
+      pelRz = 0.95;
+      hdRz = -0.22;
+      legT.fl.u[0] = -0.55;
+      legT.fr.u[0] = 0.55;
+    } else if (isSleep) {
+      pelY = 0.42 + breathe * 0.012;
+      pelRz = 1.38;
+      hdRz = -0.18;
+      legT.fl.u[0] = -0.45;
+      legT.fr.u[0] = 0.45;
+    } else if (isWakeUp) {
+      pelY = THREE.MathUtils.lerp(0.42, pelvisY, animProgress);
+      pelRz = (1 - animProgress) * 1.15;
+    } else if (isDizzy) {
+      if (animProgress < 0.35) {
+        const p = animProgress / 0.35;
+        rootY = Math.sin(p * Math.PI) * 0.46;
+        rootRy = yaw + p * Math.PI * 2;
+        pelY = THREE.MathUtils.lerp(pelvisY, 0.44, p);
+        pelRz = p * 1.44;
+      } else {
+        rootY = 0;
+        pelY = 0.44;
+        pelRz = 1.46;
+        hdRz = -0.12;
+        const kick = Math.sin(t * 20) * 0.48;
+        legT.bl.u[2] = 0.40 + kick;
+        legT.br.u[2] = 0.40 - kick;
+        legT.fl.u[0] = -1.05;
+        legT.fr.u[0] = 1.05;
+      }
+    } else if (isPurr) {
+      pelRx = Math.sin(t * 14) * 0.12;
+      legT.fr.u[2] = 0.85;
+    } else if (isMeow || isLeftClick || isRightClick || isMiddleClick) {
+      // SERIOUS FACE + THRUSTS WAND CLEANLY FORWARD AWAY FROM FACE CASTING EMERALD SPELL BLAST!
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      const thrust = Math.max(0.65, p);
+      if (isMiddleClick) rootY = p * 0.24;
+      chRy = 0.16 * thrust;
+      pelRz = -0.06 * thrust;
+      hdRz = 0.04 * thrust;
+      legT.fr.u[2] = 1.42 * thrust;
+      legT.fr.u[0] = 0.42;
+      legT.fr.l[2] = 0.08;
+      legT.fl.u[2] = -0.35 * thrust;
+      legT.fl.u[0] = -0.55;
+    } else if (isScroll) {
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI * 2);
+      rootY = Math.abs(p) * 0.28;
+      pelRx = p * 0.16;
+    } else {
+      pelY = pelvisY + breathe * 0.012;
+      hdRy = Math.sin(t * 1.1) * 0.12;
+      legT.fr.u[2] = 0.28 + breathe * 0.04;
+      legT.fl.u[2] = 0.08 - breathe * 0.03;
+    }
+  } else if (species === 'spider-man') {
+    // ---- CHIBI SPIDER-MAN ANIMATIONS (Walk slow, Web-Swing fast, Raise Arm + Web-Shoot on Click!) ----
+    legT.fl.u[0] = -0.40;
+    legT.fr.u[0] = 0.40;
+    legT.fl.l[2] = 0.25;
+    legT.fr.l[2] = 0.25;
+
+    if (isMoving) {
+      if (isRun) {
+        // ICONIC ACROBATIC WEB-SWINGING POSE! Leaps into the air holding a silk web-line overhead!
+        const swing = Math.sin(t * 7.5);
+        rootY = 0.38 + Math.abs(swing) * 0.14;
+        pelRz = -0.32 + swing * 0.14; // dynamic pendulum tilt!
+        pelRx = swing * 0.16;
+        hdRz = 0.28;
+        // Right arm reaches HIGH UP-AND-FORWARD holding the taut silk swing web!
+        legT.fr.u[2] = 2.45 + swing * 0.12;
+        legT.fr.u[0] = 0.18;
+        legT.fr.l[2] = 0.10;
+        // Left arm sweeps back heroically for mid-air balance
+        legT.fl.u[2] = -0.85;
+        legT.fl.u[0] = -0.65;
+        // Iconic tucked Spider-Man mid-air knee + trailing back leg!
+        legT.bl.u[2] = 1.15;
+        legT.bl.l[2] = -1.25;
+        legT.br.u[2] = -0.58;
+        legT.br.l[2] = -0.45;
+      } else {
+        // Normal confident chibi walk when moving mouse slowly!
+        const step = Math.sin(phase);
+        rootY = Math.abs(step) * 0.08;
+        pelRx = step * 0.06;
+        legT.bl.u[2] = step * 0.56;
+        legT.br.u[2] = -step * 0.56;
+        legT.bl.l[2] = -Math.max(0, -step) * 0.45;
+        legT.br.l[2] = -Math.max(0, step) * 0.45;
+        legT.fl.u[2] = -step * 0.45;
+        legT.fr.u[2] = step * 0.45;
+      }
+    } else if (isSit) {
+      // Classic Spider-Man crouched perch pose!
+      pelY = pelvisY - 0.16;
+      pelRz = -0.25;
+      hdRz = 0.22;
+      legT.bl.u[2] = 1.25;
+      legT.bl.l[2] = -1.3;
+      legT.br.u[2] = 1.25;
+      legT.br.l[2] = -1.3;
+      legT.fl.u[2] = 0.55;
+      legT.fr.u[2] = 0.55;
+    } else if (isLieDown) {
+      pelY = 0.38;
+      pelRz = 0.95;
+      hdRz = -0.22;
+      legT.fl.u[0] = -0.6;
+      legT.fr.u[0] = 0.6;
+    } else if (isSleep) {
+      pelY = 0.42 + breathe * 0.012;
+      pelRz = 1.38;
+      hdRz = -0.18;
+      legT.fl.u[0] = -0.45;
+      legT.fr.u[0] = 0.45;
+      legT.fl.u[2] = 0.45;
+      legT.fr.u[2] = 0.45;
+    } else if (isWakeUp) {
+      pelY = THREE.MathUtils.lerp(0.42, pelvisY, animProgress);
+      pelRz = (1 - animProgress) * 1.15;
+    } else if (isDizzy) {
+      if (animProgress < 0.35) {
+        const p = animProgress / 0.35;
+        rootY = Math.sin(p * Math.PI) * 0.48;
+        rootRy = yaw + p * Math.PI * 2;
+        pelY = THREE.MathUtils.lerp(pelvisY, 0.44, p);
+        pelRz = p * 1.44;
+      } else {
+        rootY = 0;
+        pelY = 0.44;
+        pelRz = 1.46;
+        hdRz = -0.12;
+        const kick = Math.sin(t * 20) * 0.52;
+        legT.bl.u[2] = 0.42 + kick;
+        legT.br.u[2] = 0.42 - kick;
+        legT.fl.u[0] = -1.1;
+        legT.fr.u[0] = 1.1;
+      }
+    } else if (isPurr) {
+      pelRx = Math.sin(t * 14) * 0.14;
+      legT.fl.u[2] = 0.85;
+      legT.fr.u[2] = 0.85;
+    } else if (isMeow) {
+      // Double web-shooter heroic pose ("THWIP!")
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      rootY = p * 0.22;
+      legT.fl.u[2] = p * 1.95;
+      legT.fr.u[2] = p * 1.95;
+      legT.fl.l[2] = 0.05;
+      legT.fr.l[2] = 0.05;
+    } else if (isScroll) {
+      // Acrobatic mid-air somersault bounce!
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI * 2);
+      rootY = Math.abs(p) * 0.34;
+      pelRz = p * 0.28;
+    } else if (isLeftClick || isRightClick || isMiddleClick) {
+      // ICONIC RAISE-ARM + WEB-SHOOTING POSE ON EVERY CLICK!
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      const lift = Math.max(0.55, p); // stays raised cleanly through the web-shoot burst!
+      if (isMiddleClick) {
+        rootY = p * 0.32;
+        pelRz = -0.14 * lift;
+        legT.fl.u[2] = 1.95 * lift;
+        legT.fr.u[2] = 1.95 * lift;
+        legT.fl.l[2] = 0.05;
+        legT.fr.l[2] = 0.05;
+      } else if (isLeftClick) {
+        chRy = -0.22 * lift;
+        pelRz = -0.10 * lift;
+        legT.fl.u[2] = 1.95 * lift;
+        legT.fl.l[2] = 0.05;
+        legT.fr.u[2] = -0.35 * lift;
+      } else if (isRightClick) {
+        chRy = 0.22 * lift;
+        pelRz = -0.10 * lift;
+        legT.fr.u[2] = 1.95 * lift;
+        legT.fr.l[2] = 0.05;
+        legT.fl.u[2] = -0.35 * lift;
+      }
+    } else {
+      // Heroic Spider-Man chibi idle stance (matches reference photo!)
+      pelY = pelvisY + breathe * 0.012;
+      hdRy = Math.sin(t * 1.2) * 0.14;
+      legT.fl.u[2] = 0.10 + breathe * 0.03;
+      legT.fr.u[2] = 0.18 - breathe * 0.03;
+    }
+  } else if (species === 'dr-doom') {
+    // ---- HEROIC CHIBI DR. DOOM ANIMATIONS ----
+    legT.fl.u[0] = -0.35;
+    legT.fr.u[0] = 0.35;
+    legT.fl.l[2] = 0.45; // heroic bent gauntlets!
+    legT.fr.l[2] = 0.45;
+
+    if (isMoving) {
+      if (isRun) {
+        // Dramatic forward hover-dash with cape streaming behind!
+        rootY = 0.20 + Math.sin(t * 7) * 0.06;
+        pelRz = -0.26;
+        hdRz = 0.20;
+        legT.bl.u[2] = -0.35;
+        legT.br.u[2] = 0.25;
+        legT.fl.u[2] = -0.35;
+        legT.fr.u[2] = 0.85; // leading fist forward!
+      } else {
+        // Commanding armored march!
+        const march = Math.sin(phase);
+        rootY = Math.abs(march) * 0.08;
+        pelRx = march * 0.06;
+        legT.bl.u[2] = march * 0.55;
+        legT.br.u[2] = -march * 0.55;
+        legT.fl.u[2] = -march * 0.42;
+        legT.fr.u[2] = march * 0.42;
+      }
+    } else if (isSit) {
+      pelY = pelvisY - 0.16;
+      legT.bl.u[2] = 1.15;
+      legT.br.u[2] = 1.15;
+      legT.fl.u[2] = 0.35;
+      legT.fr.u[2] = 0.35;
+    } else if (isLieDown) {
+      pelY = 0.38;
+      pelRz = 0.95;
+      hdRz = -0.25;
+      legT.fl.u[0] = -0.65;
+      legT.fr.u[0] = 0.65;
+    } else if (isSleep) {
+      // Resting flat on his cloak ON the floor, arms crossed/relaxed!
+      pelY = 0.42 + breathe * 0.012;
+      pelRz = 1.38;
+      hdRz = -0.18;
+      legT.fl.u[0] = -0.5;
+      legT.fr.u[0] = 0.5;
+      legT.fl.u[2] = 0.5;
+      legT.fr.u[2] = 0.5;
+    } else if (isWakeUp) {
+      pelY = THREE.MathUtils.lerp(0.42, pelvisY, animProgress);
+      pelRz = (1 - animProgress) * 1.15;
+    } else if (isDizzy) {
+      if (animProgress < 0.35) {
+        const p = animProgress / 0.35;
+        rootY = Math.sin(p * Math.PI) * 0.46;
+        rootRy = yaw + p * Math.PI * 2;
+        pelY = THREE.MathUtils.lerp(pelvisY, 0.44, p);
+        pelRz = p * 1.44;
+      } else {
+        // Knocked flat onto his cape ON the floor (y >= 0), boots kicking!
+        rootY = 0;
+        pelY = 0.44;
+        pelRz = 1.46;
+        hdRz = -0.12;
+        const kick = Math.sin(t * 20) * 0.50;
+        legT.bl.u[2] = 0.40 + kick;
+        legT.br.u[2] = 0.40 - kick;
+        legT.fl.u[0] = -1.1;
+        legT.fr.u[0] = 1.1;
+      }
+    } else if (isPurr) {
+      // Proud armored chuckle wiggle!
+      pelRx = Math.sin(t * 14) * 0.12;
+      legT.fl.u[2] = 0.65;
+      legT.fr.u[2] = 0.65;
+    } else if (isMeow) {
+      // Raises both gauntlets triumphantly ("DOOM!")
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      rootY = p * 0.18;
+      legT.fl.u[2] = p * 1.85;
+      legT.fr.u[2] = p * 1.85;
+      legT.fl.u[0] = -0.65;
+      legT.fr.u[0] = 0.65;
+    } else if (isScroll) {
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI * 2);
+      rootY = Math.abs(p) * 0.28;
+      pelRx = p * 0.16;
+    } else if (isLeftClick || isRightClick || isMiddleClick) {
+      // Arcane gauntlet blast pose!
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      if (isMiddleClick) {
+        rootY = p * 0.36;
+        legT.fl.u[2] = p * 1.65;
+        legT.fr.u[2] = p * 1.65;
+      } else if (isLeftClick) {
+        chRy = -p * 0.25;
+        legT.fl.u[2] = p * 1.65;
+      } else if (isRightClick) {
+        chRy = p * 0.25;
+        legT.fr.u[2] = p * 1.65;
+      }
+    } else {
+      // Iconic commanding Chibi Dr. Doom idle pose (left fist raised like the reference photo!)
+      pelY = pelvisY + breathe * 0.012;
+      hdRy = Math.sin(t * 1.1) * 0.12;
+      legT.fl.u[2] = 0.55 + breathe * 0.05;
+      legT.fl.l[2] = 0.75;
+      legT.fr.u[2] = -0.10;
+    }
+  } else if (species === 'chiikawa-biped') {
+    // ---- ADORABLE BIPEDAL CHIIKAWA / HACHIWARE / USAGI ANIMATIONS ----
+    const isUsagi = rig.variant === 'usagi';
+    // Rest arms angled clearly outward-downward (~55°) right under the wide cheeks (matches all 3 reference photos!)
+    legT.fl.u[0] = -1.05;
+    legT.fr.u[0] = 1.05;
+
+    if (isMoving) {
+      const waddle = Math.sin(phase);
+      const bounce = Math.abs(Math.sin(phase));
+      rootY = bounce * (isUsagi ? (isRun ? 0.34 : 0.22) : (isRun ? 0.22 : 0.12));
+      pelRx = waddle * (isRun ? 0.16 : 0.11); // Cute side-to-side waddle!
+      pelRz = isRun ? -0.14 : -0.06; // Lean forward happily
+
+      // Little feet marching!
+      legT.bl.u[2] = waddle * (isRun ? 0.85 : 0.58);
+      legT.br.u[2] = -waddle * (isRun ? 0.85 : 0.58);
+
+      // Little arms swinging / raised happily when running!
+      if (isRun) {
+        legT.fl.u[0] = -1.15;
+        legT.fr.u[0] = 1.15;
+        legT.fl.u[2] = -waddle * 0.55;
+        legT.fr.u[2] = waddle * 0.55;
+      } else {
+        legT.fl.u[2] = -waddle * 0.45;
+        legT.fr.u[2] = waddle * 0.45;
+      }
+    } else if (isSit) {
+      // Sits down plumply on floor with little feet sticking forward!
+      pelY = pelvisY - 0.12;
+      pelRz = 0.12;
+      legT.bl.u[2] = 1.15;
+      legT.br.u[2] = 1.15;
+      legT.fl.u[0] = -0.35;
+      legT.fr.u[0] = 0.35;
+      hdRz = -0.08 + breathe * 0.03;
+    } else if (isLieDown) {
+      // Smoothly leans forward onto tummy ON the floor (y >= 0, never sinking under floor!)
+      pelY = 0.42;
+      pelRz = -1.05;
+      hdRz = 0.30;
+      legT.fl.u[2] = 0.65;
+      legT.fr.u[2] = 0.65;
+      legT.bl.u[2] = -0.45;
+      legT.br.u[2] = -0.45;
+    } else if (isSleep) {
+      // Lying flat & cozy on tummy ON the floor (y >= 0), gentle breathing!
+      pelY = 0.46 + breathe * 0.012;
+      pelRz = -1.36;
+      hdRz = 0.22;
+      legT.fl.u[2] = 0.85;
+      legT.fr.u[2] = 0.85;
+      legT.bl.u[2] = -0.65;
+      legT.br.u[2] = -0.65;
+    } else if (isWakeUp) {
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      pelY = THREE.MathUtils.lerp(0.46, pelvisY, animProgress);
+      pelRz = -(1 - animProgress) * 1.1;
+      legT.fl.u[0] = -1.05 - p * 0.8;
+      legT.fr.u[0] = 1.05 + p * 0.8;
+    } else if (isDizzy) {
+      if (animProgress < 0.35) {
+        const p = animProgress / 0.35;
+        rootY = Math.sin(p * Math.PI) * 0.48;
+        rootRy = yaw + p * Math.PI * 2;
+        pelY = THREE.MathUtils.lerp(pelvisY, 0.48, p);
+        pelRz = p * 1.42; // tips backward onto its back ON the floor!
+      } else {
+        // Fallen flat on its back ON the floor (y >= 0), face up, little feet kicking in the air!
+        rootY = 0;
+        pelY = 0.48;
+        pelRz = 1.44;
+        hdRz = -0.15;
+        const kick = Math.sin(t * 20) * 0.55;
+        legT.bl.u[2] = 0.45 + kick;
+        legT.br.u[2] = 0.45 - kick;
+        legT.fl.u[0] = -1.25;
+        legT.fr.u[0] = 1.25;
+        legT.fl.u[2] = -kick * 0.5;
+        legT.fr.u[2] = kick * 0.5;
+      }
+    } else if (isPurr) {
+      pelRx = Math.sin(t * 14) * 0.16;
+      legT.fl.u[0] = -1.1;
+      legT.fr.u[0] = 1.1;
+    } else if (isMeow) {
+      // Cheerful "Yaha!" / "Wa!" jump with both arms up!
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      rootY = p * 0.25;
+      hdRz = p * 0.16;
+      legT.fl.u[0] = -0.45 - p * 1.4;
+      legT.fr.u[0] = 0.45 + p * 1.4;
+    } else if (isScroll) {
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI * 2);
+      rootY = Math.abs(p) * 0.32;
+      pelRx = p * 0.22;
+    } else if (isLeftClick || isRightClick || isMiddleClick) {
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      if (isMiddleClick) {
+        rootY = p * 0.42;
+        legT.fl.u[0] = -0.45 - p * 1.5;
+        legT.fr.u[0] = 0.45 + p * 1.5;
+      } else if (isLeftClick) {
+        legT.fl.u[2] = p * 1.5;
+        legT.fl.u[0] = -0.45 - p * 0.7;
+      } else if (isRightClick) {
+        legT.fr.u[2] = p * 1.5;
+        legT.fr.u[0] = 0.45 + p * 0.7;
+      }
+    } else {
+      // Cute alive idle breathing & subtle head sway
+      pelY = pelvisY + breathe * 0.015;
+      hdRx = Math.sin(t * 1.6) * 0.07;
+      hdRy = Math.sin(t * 1.1) * 0.12;
+      legT.fl.u[0] = -0.45 - breathe * 0.06;
+      legT.fr.u[0] = 0.45 + breathe * 0.06;
+    }
+  } else if (isMoving) {
+    if (species === 'rabbit') {
+      const hop = Math.sin(phase);
+      const hopUp = Math.max(0, hop);
+      rootY = hopUp * 0.44;
+      pelRz = Math.cos(phase) * 0.22;
+      spRz = -Math.cos(phase) * 0.14;
+      legT.fl.u[2] = hop * 0.58;
+      legT.fr.u[2] = hop * 0.58;
+      legT.bl.u[2] = -hop * 0.78;
+      legT.br.u[2] = -hop * 0.78;
+      legT.bl.l[2] = hopUp * 0.65;
+      legT.br.l[2] = hopUp * 0.65;
+    } else {
+      const amp = isRun ? 0.65 : 0.44;
+      rootY = Math.abs(Math.sin(phase)) * (isRun ? 0.15 : 0.065);
+      const s1 = Math.sin(phase);
+      const s2 = Math.sin(phase + Math.PI);
+      const c1 = Math.max(0, Math.cos(phase));
+      const c2 = Math.max(0, Math.cos(phase + Math.PI));
+
+      legT.fl.u[2] = s1 * amp;
+      legT.fl.l[2] = -c1 * 0.45;
+      legT.br.u[2] = s1 * amp;
+      legT.br.l[2] = c1 * 0.4;
+
+      legT.fr.u[2] = s2 * amp;
+      legT.fr.l[2] = -c2 * 0.45;
+      legT.bl.u[2] = s2 * amp;
+      legT.bl.l[2] = c2 * 0.4;
+
+      spRz = Math.cos(phase) * (isRun ? 0.12 : 0.05);
+      spRy = Math.sin(phase) * 0.07;
+      hdRz = -spRz * 0.6;
+    }
+  } else if (isSit) {
+    pelY = pelvisY - 0.13;
+    pelRz = 0.38;
+    spRz = -0.10;
+    chRz = -0.16;
+    hdRz = -0.10 + breathe * 0.03;
+    hdRy = Math.sin(t * 1.1) * 0.14;
+    legT.bl.u[2] = -0.85;
+    legT.br.u[2] = -0.85;
+    legT.bl.l[2] = 0.68;
+    legT.br.l[2] = 0.68;
+    legT.fl.u[2] = -0.28;
+    legT.fr.u[2] = -0.28;
+  } else if (isLieDown) {
+    pelY = 0.38;
+    pelRz = 0.02;
+    spRy = 0.34;
+    chRy = 0.34;
+    nkRy = 0.20;
+    hdRz = -0.16;
+    hdRy = 0.16;
+    legT.fl.u[2] = 0.80;
+    legT.fr.u[2] = 0.80;
+    legT.bl.u[2] = -0.85;
+    legT.br.u[2] = -0.85;
+  } else if (isSleep) {
+    pelY = 0.34 + breathe * 0.012;
+    spRy = 0.58;
+    chRy = 0.56;
+    nkRy = 0.34;
+    hdRz = -0.24;
+    hdRy = 0.22;
+    legT.fl.u[2] = 1.05;
+    legT.fr.u[2] = 1.0;
+    legT.bl.u[2] = -1.0;
+    legT.br.u[2] = -1.0;
+  } else if (isWakeUp) {
+    const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+    pelY = THREE.MathUtils.lerp(0.36, pelvisY, animProgress);
+    spRz = -p * 0.22;
+    chRz = p * 0.16;
+    hdRz = p * 0.18;
+    legT.fl.u[2] = p * 0.5;
+    legT.fr.u[2] = p * 0.5;
+  } else if (isDizzy) {
+    if (animProgress < 0.35) {
+      const p = animProgress / 0.35;
+      rootY = Math.sin(p * Math.PI) * 0.45;
+      rootRy = yaw + p * Math.PI * 2;
+      pelRx = p * Math.PI * 0.88; // barrel-roll onto back ON the floor!
+    } else {
+      // Rolled belly-up ON the floor (universal floor clamp keeps back/head strictly at y >= 0!)
+      rootY = 0;
+      pelY = 0.44;
+      pelRx = Math.PI * 0.88;
+      hdRz = -0.16;
+      hdRx = -0.20;
+      const kick = Math.sin(t * 20) * 0.45;
+      legT.fl.u[2] = 0.48 + kick;
+      legT.fr.u[2] = 0.48 - kick;
+      legT.bl.u[2] = -0.40 - kick;
+      legT.br.u[2] = -0.40 + kick;
+    }
+  } else if (isPurr) {
+    spRy = Math.sin(t * 14) * 0.16;
+    hdRx = Math.sin(t * 14) * 0.20;
+    hdRz = 0.10;
+  } else if (isMeow) {
+    const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+    nkRz = p * 0.22;
+    hdRz = p * 0.20;
+  } else if (isScroll) {
+    const p = Math.sin(Math.min(1, animProgress) * Math.PI * 2);
+    rootY = Math.abs(p) * 0.32;
+    rootRz = p * 0.22;
+  } else if (isLeftClick || isRightClick || isMiddleClick) {
+    const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+    if (isMiddleClick) {
+      rootY = p * 0.46;
+      pelRz = p * 0.22;
+      legT.fl.u[2] = p * 1.35;
+      legT.fr.u[2] = p * 1.35;
+      legT.fl.l[2] = -p * 0.35;
+      legT.fr.l[2] = -p * 0.35;
+    } else if (isLeftClick) {
+      chRy = -p * 0.20;
+      legT.fl.u[2] = p * 1.45;
+      legT.fl.l[2] = -p * 0.3;
+    } else if (isRightClick) {
+      chRy = p * 0.20;
+      legT.fr.u[2] = p * 1.45;
+      legT.fr.l[2] = -p * 0.3;
+    }
+  } else {
+    pelY = pelvisY + breathe * 0.014;
+    hdRz = breathe * 0.035;
+    hdRy = Math.sin(t * 1.3) * 0.14;
+  }
+
+  root.position.y = damp(root.position.y, rootY, 14, dt);
+  root.rotation.x = damp(root.rotation.x, rootRx, 12, dt);
+  root.rotation.y = rootRy;
+  root.rotation.z = damp(root.rotation.z, rootRz, 12, dt);
+
+  bones.pelvis.position.y = damp(bones.pelvis.position.y, pelY, blend, dt);
+  dampRot(bones.pelvis, pelRx, pelRy, pelRz, blend, dt);
+  dampRot(bones.spine1, spRx, spRy, spRz, blend, dt);
+  dampRot(bones.chest, chRx, chRy, chRz, blend, dt);
+  dampRot(bones.neck, nkRx, nkRy, nkRz, blend, dt);
+  dampRot(bones.head, hdRx, hdRy, hdRz, blend, dt);
+
+  for (const k of ['fl', 'fr', 'bl', 'br']) {
+    dampRot(bones[k].upper, legT[k].u[0], legT[k].u[1], legT[k].u[2], blend, dt);
+    dampRot(bones[k].lower, legT[k].l[0], legT[k].l[1], legT[k].l[2], blend, dt);
+  }
+
+  const closedEyes = isSleep || isPurr || blink || isDizzy || (isLieDown && Math.sin(t * 3) > 0);
+  if (bones.beanMat && bones.textures) {
+    let expr = 'normal';
+    if (isDizzy) expr = 'dizzy';
+    else if (isPurr) expr = 'purr';
+    else if (isMeow) expr = 'meow';
+    else if ((isLeftClick || isRightClick || isMiddleClick) && bones.textures.click) expr = 'click';
+    else if (isRun && bones.textures.run) expr = 'run';
+    else if (isSleep || blink || (isLieDown && Math.sin(t * 3) > 0)) expr = 'sleep';
+    if (bones.currentExpr !== expr) {
+      bones.beanMat.map = bones.textures[expr];
+      bones.beanMat.needsUpdate = true;
+      bones.currentExpr = expr;
+    }
+  } else {
+    bones.eyesOpenGroup.visible = !closedEyes;
+    bones.eyesClosedGroup.visible = closedEyes;
+    bones.blushGroup.visible = isPurr;
+    if (species !== 'dog') {
+      bones.jaw.visible = isMeow;
+      if (isMeow) bones.jaw.rotation.z = -Math.sin(Math.min(1, animProgress) * Math.PI) * 0.4;
+    }
+  }
+
+  const twitch = !isSleep && !isLieDown && !isDizzy && Math.sin(t * 5.7) > 0.96 ? 0.28 : 0;
+  const rightBunnyFlop = species === 'rabbit' ? 0.24 : 0;
+  const usagiBounce = rig.variant === 'usagi' && isMoving ? Math.sin(phase) * 0.16 : 0;
+  // When dizzy/upside-down on floor, fold long rabbit ears back along the floor so they never poke through the ground!
+  const earFoldZ = isDizzy && species === 'rabbit' ? -1.35 : isSleep ? -0.25 : 0;
+  dampRot(bones.leftEar, -0.08 - twitch, 0, earFoldZ + usagiBounce, 10, dt);
+  dampRot(bones.rightEar, 0.08 + twitch * 0.5, 0, (isDizzy && species === 'rabbit' ? -1.35 : (isSleep ? -0.25 : -rightBunnyFlop)) - usagiBounce, 10, dt);
+
+  if (species === 'draconia') {
+    // Long blonde hair streaming smoothly back in the wind (dramatic when riding broomstick!)
+    for (let i = 0; i < bones.tail.length; i++) {
+      const seg = bones.tail[i];
+      const wind = isRun ? 0.48 : isMoving ? 0.22 : 0.05;
+      const wave = Math.sin(t * (isRun ? 13 : isMoving ? 8 : 2.4) - i * 0.7) * (isRun ? 0.14 : 0.05);
+      const tz = isSleep || isDizzy ? -0.05 : -(wind + wave);
+      dampRot(seg, 0, wave * 0.45, tz, blend, dt);
+    }
+  } else if (species === 'dr-doom') {
+    // Flowing green cape billowing behind Dr. Doom!
+    for (let i = 0; i < bones.tail.length; i++) {
+      const seg = bones.tail[i];
+      const billow = isRun ? 0.42 : isMoving ? 0.24 : 0.08;
+      const wave = Math.sin(t * (isMoving ? 9 : 2.6) - i * 0.7) * (isMoving ? 0.14 : 0.05);
+      const tz = isSleep || isDizzy ? -0.05 : -(billow + wave);
+      dampRot(seg, 0, wave * 0.5, tz, blend, dt);
+    }
+  } else if (species !== 'rabbit' && !(species === 'chiikawa-biped' && rig.variant !== 'hachiware')) {
+    for (let i = 0; i < bones.tail.length; i++) {
+      const seg = bones.tail[i];
+      let tz, ty;
+      if (isSleep || isLieDown) {
+        ty = isSleep ? -0.62 : -0.35;
+        tz = -0.1;
+      } else if (species === 'dog') {
+        tz = i === 0 ? -1.05 : -0.78;
+        ty = Math.sin(t * (isMoving ? 14 : 6) - i * 0.4) * 0.22;
+      } else if (species === 'red-panda') {
+        tz = i === 0 ? -0.15 : 0.05;
+        ty = Math.sin(t * (isMoving ? 8 : 2.6) - i * 0.6) * 0.18;
+      } else {
+        const wave = Math.sin(t * (isMoving ? 10 : 3.4) - i * 0.75);
+        tz = i === 0 ? -0.58 + Math.cos(t * 2.5) * 0.12 : -0.22;
+        ty = wave * (0.28 + i * 0.08);
+      }
+      dampRot(seg, 0, ty, tz, blend, dt);
+    }
+  }
+}
+
+export class StickerPet3DRenderer {
+  constructor(bufSize = 220) {
+    this.bufSize = bufSize;
+    this.lastRenderTime = performance.now();
+
+    this.webglCanvas = document.createElement('canvas');
+    this.webglCanvas.width = bufSize;
+    this.webglCanvas.height = bufSize;
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.webglCanvas,
+      alpha: true,
+      antialias: true,
+      preserveDrawingBuffer: true,
+    });
+    this.renderer.setSize(bufSize, bufSize, false);
+    this.renderer.setClearColor(0x000000, 0);
+
+    this.scene = new THREE.Scene();
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xd4cfc7, 1.45);
+    this.scene.add(hemi);
+
+    const key = new THREE.DirectionalLight(0xfffaf0, 1.1);
+    key.position.set(4, 8, 6);
+    this.scene.add(key);
+
+    const rim = new THREE.DirectionalLight(0xdbeafe, 0.55);
+    rim.position.set(-5, 4, -4);
+    this.scene.add(rim);
+
+    const frustum = 1.72;
+    this.camera = new THREE.OrthographicCamera(-frustum, frustum, frustum, -frustum, 0.1, 30);
+    this.camera.position.set(0, 3.2, 4.4);
+    this.camera.lookAt(0, 0.5, 0);
+
+    this.maskCanvas = document.createElement('canvas');
+    this.maskCanvas.width = bufSize;
+    this.maskCanvas.height = bufSize;
+    this.maskCtx = this.maskCanvas.getContext('2d');
+
+    this.currentKey = '';
+    this.rig = null;
+  }
+
+  _ensureRig(settings) {
+    const base = PET_PRESETS[settings.pet] || PET_PRESETS['orange-tabby'];
+    const palette = {
+      ...base,
+      coat: settings.coatColor ? settings.coatColor : base.coat,
+      accent: settings.accentColor ? settings.accentColor : base.accent,
+    };
+    const chub = Math.round((settings.chubbiness || 1.25) * 20) / 20;
+    const key = `${palette.id}|${palette.coat}|${palette.accent}|${chub}`;
+    if (key !== this.currentKey || !this.rig) {
+      if (this.rig) this.scene.remove(this.rig.root);
+      this.rig = createRiggedPet3D(palette, chub);
+      this.scene.add(this.rig.root);
+      this.currentKey = key;
+    }
+    const showBones = Boolean(settings.showBones);
+    for (const bv of this.rig.boneVisuals) {
+      bv.visible = showBones;
+    }
+  }
+
+  render(targetCtx, x, y, settings, state, t, animProgress, yaw) {
+    const now = performance.now();
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastRenderTime) / 1000));
+    this.lastRenderTime = now;
+
+    this._ensureRig(settings);
+    animateRigSmooth(this.rig, state, t, animProgress, yaw, dt);
+    this.rig.root.updateMatrixWorld(true);
+
+    // ---- UNIVERSAL 3D FLOOR-CONTACT RULE (applies to ALL 11 characters & ALL poses!) ----
+    // Measure lowest world Y across torso, head, and paws; lift root so NOTHING ever sinks below y = 0!
+    const tmpV = new THREE.Vector3();
+    const { bones } = this.rig;
+    const isBiped =
+      this.rig.species === 'chiikawa-biped' ||
+      this.rig.species === 'dr-doom' ||
+      this.rig.species === 'spider-man' ||
+      this.rig.species === 'draconia';
+    const bodySamples = isBiped
+      ? [
+          { b: bones.pelvis, r: 0.34 },
+          { b: bones.spine1, r: 0.34 },
+          { b: bones.chest, r: 0.36 },
+          { b: bones.head, r: 0.46 },
+          { b: bones.bl.paw, r: 0.08 },
+          { b: bones.br.paw, r: 0.08 },
+        ]
+      : [
+          { b: bones.pelvis, r: 0.36 },
+          { b: bones.spine1, r: 0.38 },
+          { b: bones.chest, r: 0.36 },
+          { b: bones.head, r: 0.40 },
+          { b: bones.fl.paw, r: 0.09 },
+          { b: bones.fr.paw, r: 0.09 },
+          { b: bones.bl.paw, r: 0.09 },
+          { b: bones.br.paw, r: 0.09 },
+        ];
+
+    let lowestY = Infinity;
+    for (const s of bodySamples) {
+      s.b.getWorldPosition(tmpV);
+      if (tmpV.y - s.r < lowestY) lowestY = tmpV.y - s.r;
+    }
+    if (lowestY < 0) {
+      this.rig.root.position.y += -lowestY;
+      this.rig.root.updateMatrixWorld(true);
+    }
+
+    this.renderer.render(this.scene, this.camera);
+
+    const size = settings.size || 1.0;
+    const drawSize = 152 * size;
+    const half = drawSize / 2;
+
+    const projectLocal = (wx, wy, wz) => {
+      tmpV.set(wx, wy, wz).project(this.camera);
+      return {
+        x: tmpV.x * half,
+        y: -tmpV.y * half,
+      };
+    };
+
+    // Compute true animated 3D footprint on the floor (y = 0) after floor-contact clamping!
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, minY = Infinity;
+    const headWorld = new THREE.Vector3();
+    const pelvisWorld = new THREE.Vector3();
+    for (const s of bodySamples) {
+      s.b.getWorldPosition(tmpV);
+      if (s.b === bones.head) headWorld.copy(tmpV);
+      if (s.b === bones.pelvis) pelvisWorld.copy(tmpV);
+      if (tmpV.x - s.r < minX) minX = tmpV.x - s.r;
+      if (tmpV.x + s.r > maxX) maxX = tmpV.x + s.r;
+      if (tmpV.z - s.r < minZ) minZ = tmpV.z - s.r;
+      if (tmpV.z + s.r > maxZ) maxZ = tmpV.z + s.r;
+      if (tmpV.y - s.r < minY) minY = tmpV.y - s.r;
+    }
+    const floorCx = (minX + maxX) * 0.5;
+    const floorCz = (minZ + maxZ) * 0.5;
+    const floorCenter = projectLocal(floorCx, 0.0, floorCz);
+    const pLeft = projectLocal(minX, 0.0, floorCz);
+    const pRight = projectLocal(maxX, 0.0, floorCz);
+    const pBack = projectLocal(floorCx, 0.0, minZ);
+    const pFront = projectLocal(floorCx, 0.0, maxZ);
+
+    // Shadow shrinks & softens gently when jumping in the air
+    const airLift = Math.max(0, minY);
+    const airScale = Math.max(0.65, 1 - airLift * 0.35);
+    const shadowRx = Math.max(22 * size, Math.abs(pRight.x - pLeft.x) * 0.50 * airScale);
+    const shadowRy = Math.max(9.0 * size, Math.abs(pFront.y - pBack.y) * 0.50 * airScale);
+
+    // Project live 3D head top for dizzy stars / Zzz / speech bubble!
+    const headTopOffset = state === 'dizzy' && !isBiped ? 0.72 : 0.45;
+    const headPt = projectLocal(headWorld.x, headWorld.y + headTopOffset, headWorld.z);
+
+    targetCtx.save();
+    targetCtx.translate(x, y);
+
+    // 1. Dynamic floor shadow strictly matching the character's real 3D footprint on the floor!
+    if (settings.showShadow !== false) {
+      targetCtx.fillStyle = `rgba(0, 0, 0, ${(0.18 * airScale).toFixed(3)})`;
+      targetCtx.beginPath();
+      targetCtx.ellipse(floorCenter.x, floorCenter.y, shadowRx, shadowRy, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+
+    // 2. Crisp white vinyl sticker outline
+    if (settings.stickerOutline !== false) {
+      const ow = Math.max(2, Math.min(10, settings.outlineWidth || 5)) * size;
+      const mCtx = this.maskCtx;
+      mCtx.clearRect(0, 0, this.bufSize, this.bufSize);
+      mCtx.globalCompositeOperation = 'source-over';
+      mCtx.drawImage(this.webglCanvas, 0, 0);
+      mCtx.globalCompositeOperation = 'source-in';
+      mCtx.fillStyle = '#ffffff';
+      mCtx.fillRect(0, 0, this.bufSize, this.bufSize);
+      mCtx.globalCompositeOperation = 'source-over';
+
+      const steps = 12;
+      for (let i = 0; i < steps; i++) {
+        const ang = (i / steps) * Math.PI * 2;
+        targetCtx.drawImage(
+          this.maskCanvas,
+          -half + Math.cos(ang) * ow,
+          -half + Math.sin(ang) * ow,
+          drawSize,
+          drawSize
+        );
+      }
+    }
+
+    // 3. Draw crisp 3D WebGL pet on top
+    targetCtx.drawImage(this.webglCanvas, -half, -half, drawSize, drawSize);
+
+    // 3.5 Spider-Man LIVE SILK WEB VFX (Web-Swing overhead line when running fast, Web-Shoot strand + web-splat on every click!)
+    if (this.rig.species === 'spider-man') {
+      const facing = Math.cos(yaw) >= 0 ? 1 : -1;
+      const aimX = Math.cos(yaw);
+      const aimY = -Math.sin(yaw);
+
+      if (state === 'run') {
+        // Draw taut glowing silk SWING WEB from raised right hand UP-AND-FORWARD into the sky!
+        const handW = new THREE.Vector3();
+        bones.fr.paw.getWorldPosition(handW);
+        const hPt = projectLocal(handW.x, handW.y, handW.z);
+        const anchorX = hPt.x + aimX * 72 * size;
+        const anchorY = hPt.y - 125 * size;
+        drawSpiderWebLine(targetCtx, hPt.x, hPt.y, anchorX, anchorY, 1.0, size, false);
+      } else if (state === 'left-click' || state === 'right-click' || state === 'middle-click' || state === 'volume') {
+        // Fire live animated white silk WEB-SHOOT strand + web splatter burst from raised wrist(s)!
+        const p = Math.min(1, animProgress);
+        const shootLen = (25 + Math.sin(Math.min(1, p * 1.3) * Math.PI * 0.5) * 82) * size;
+        const alpha = p > 0.75 ? (1 - p) / 0.25 : 1.0;
+        const dirLen = Math.hypot(aimX, aimY) || 1;
+        const dx = (aimX / dirLen) * shootLen;
+        const dy = (aimY / dirLen) * shootLen - 16 * size;
+
+        const hands = [];
+        if (state === 'left-click' || state === 'middle-click' || state === 'volume') hands.push(bones.fl.paw);
+        if (state === 'right-click' || state === 'middle-click' || state === 'volume') hands.push(bones.fr.paw);
+        for (const hBone of hands) {
+          const hw = new THREE.Vector3();
+          hBone.getWorldPosition(hw);
+          const hp = projectLocal(hw.x, hw.y, hw.z);
+          drawSpiderWebLine(targetCtx, hp.x, hp.y, hp.x + dx, hp.y + dy, alpha, size, true);
+        }
+      }
+    }
+
+    // 3.6 Draconia Malfoy LIVE SLYTHERIN WAND SPELL BLAST (on click) & BROOMSTICK STARDUST TRAIL (on fast run!)
+    if (this.rig.species === 'draconia') {
+      const aimX = Math.cos(yaw);
+      const aimY = -Math.sin(yaw);
+      const dirLen = Math.hypot(aimX, aimY) || 1;
+
+      if (state === 'run' && bones.broomTail) {
+        const bt = new THREE.Vector3();
+        bones.broomTail.getWorldPosition(bt);
+        const bp = projectLocal(bt.x, bt.y, bt.z);
+        drawBroomSparkleTrail(targetCtx, bp.x, bp.y, -aimX / dirLen, -aimY / dirLen, t, size);
+      } else if (
+        (state === 'left-click' || state === 'right-click' || state === 'middle-click' || state === 'volume') &&
+        bones.wandTip
+      ) {
+        const wt = new THREE.Vector3();
+        bones.wandTip.getWorldPosition(wt);
+        const wp = projectLocal(wt.x, wt.y, wt.z);
+        const p = Math.min(1, animProgress);
+        const alpha = p > 0.78 ? (1 - p) / 0.22 : 1.0;
+        const beamLen = (28 + Math.sin(Math.min(1, p * 1.3) * Math.PI * 0.5) * 92) * size;
+        const tx = wp.x + (aimX / dirLen) * beamLen;
+        const ty = wp.y + (aimY / dirLen) * beamLen - 8 * size;
+        drawMagicSpellBlast(targetCtx, wp.x, wp.y, tx, ty, alpha, t, size);
+      }
+    }
+
+    // 4. FX overlays anchored to the live projected 3D head position!
+    const facing = Math.cos(yaw) >= 0 ? 1 : -1;
+    const shoutText =
+      this.rig.variant === 'draconia'
+        ? 'STUPEFY!'
+        : this.rig.variant === 'spider-man'
+        ? 'THWIP!'
+        : this.rig.variant === 'dr-doom'
+        ? 'DOOM!'
+        : this.rig.variant === 'usagi'
+        ? 'YAHA!'
+        : this.rig.variant === 'chiikawa'
+        ? 'WA!!'
+        : this.rig.variant === 'hachiware'
+        ? 'NAA!'
+        : 'MEOW!';
+    targetCtx.save();
+    targetCtx.translate(headPt.x, headPt.y);
+    targetCtx.scale(size, size);
+    drawStateFX(
+      targetCtx,
+      state,
+      t,
+      animProgress,
+      facing,
+      shoutText,
+      this.rig.variant === 'dr-doom',
+      this.rig.variant === 'spider-man' || this.rig.variant === 'draconia'
+    );
+    targetCtx.restore();
+
+    targetCtx.restore();
+  }
+}
+
+function drawMagicSpellBlast(ctx, x0, y0, x1, y1, alpha, t, size) {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+
+  const segs = 6;
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    const jitter = i === 0 || i === segs ? 0 : Math.sin(t * 42 + i * 2.3) * 5.5 * size;
+    pts.push({ x: x0 + dx * f + nx * jitter, y: y0 + dy * f + ny * jitter });
+  }
+
+  ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+  ctx.lineWidth = 11 * size;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#34d399';
+  ctx.lineWidth = 5.5 * size;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#ecfdf5';
+  ctx.lineWidth = 2.4 * size;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+
+  ctx.fillStyle = '#a7f3d0';
+  ctx.beginPath();
+  ctx.arc(x0, y0, 6.5 * size, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawStar(ctx, x1, y1, 4, 14 * size, 5.5 * size, '#ecfdf5', '#10b981');
+  for (let i = 0; i < 4; i++) {
+    const ang = t * 8 + (i * Math.PI) / 2;
+    const sx = x1 + Math.cos(ang) * 16 * size;
+    const sy = y1 + Math.sin(ang) * 16 * size;
+    drawStar(ctx, sx, sy, 4, 4.5 * size, 1.8 * size, '#6ee7b7', '#065f46');
+  }
+  ctx.restore();
+}
+
+function drawBroomSparkleTrail(ctx, x0, y0, backDx, backDy, t, size) {
+  ctx.save();
+  for (let i = 0; i < 5; i++) {
+    const phase = (t * 2.8 + i * 0.2) % 1;
+    const dist = (10 + phase * 48) * size;
+    const spread = Math.sin(t * 9 + i * 2.1) * 9 * size;
+    const sx = x0 + backDx * dist - backDy * spread;
+    const sy = y0 + backDy * dist + backDx * spread;
+    const alpha = (1 - phase) * 0.9;
+    ctx.globalAlpha = alpha;
+    const col = i % 2 === 0 ? '#6ee7b7' : '#fde047';
+    drawStar(ctx, sx, sy, 4, (5.5 - phase * 2.5) * size, (2.2 - phase) * size, col, '#ffffff');
+  }
+  ctx.restore();
+}
+
+function drawSpiderWebLine(ctx, x0, y0, x1, y1, alpha, size, withSplat) {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.lineCap = 'round';
+
+  // Soft dark outer shadow so white silk web is crystal clear even on bright white pages!
+  ctx.strokeStyle = 'rgba(20, 24, 34, 0.45)';
+  ctx.lineWidth = 4.6 * size;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+
+  // Crisp bright white silk core strand
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.4 * size;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+
+  // Subtle braided silk cross-threads along the shooting web
+  if (withSplat) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 1.4 * size;
+    for (let f = 0.25; f <= 0.85; f += 0.2) {
+      const mx = x0 + dx * f;
+      const my = y0 + dy * f;
+      const w = (3.5 + f * 3.5) * size;
+      ctx.beginPath();
+      ctx.moveTo(mx - nx * w, my - ny * w);
+      ctx.lineTo(mx + nx * w, my + ny * w);
+      ctx.stroke();
+    }
+
+    // Iconic mini spider-web splat burst at the tip!
+    const r = 13 * size;
+    ctx.save();
+    ctx.translate(x1, y1);
+    ctx.strokeStyle = 'rgba(20, 24, 34, 0.45)';
+    ctx.lineWidth = 3.2 * size;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6 * size;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawStateFX(ctx, state, t, animProgress, facing, shoutText = 'MEOW!', isDoom = false, isSpidey = false) {
+  // Origin (0,0) is already anchored right above the live projected 3D head!
+  if (state === 'sleep') {
+    ctx.save();
+    ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    for (let i = 0; i < 3; i++) {
+      const phase = (t * 0.65 + i * 0.33) % 1;
+      const zx = 10 * facing + Math.sin(phase * 5) * 4 + i * 6 * facing;
+      const zy = -4 - phase * 28;
+      const alpha = Math.sin(phase * Math.PI);
+      ctx.fillStyle = `rgba(45, 50, 62, ${alpha * 0.9})`;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+      ctx.lineWidth = 3.5;
+      const label = i === 0 ? 'z' : 'Z';
+      ctx.strokeText(label, zx, zy);
+      ctx.fillText(label, zx, zy);
+    }
+    ctx.restore();
+  } else if (state === 'volume') {
+    const pop = Math.min(1, animProgress * 5);
+    const fade = animProgress > 0.78 ? (1 - animProgress) / 0.22 : 1;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, fade);
+    ctx.translate(14 * facing, -16);
+    ctx.scale(pop, pop);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#1e1e24';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(-30, -16, 60, 26, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#1e1e24';
+    ctx.font = '800 12px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(shoutText, 0, -2.5);
+    ctx.restore();
+  } else if (state === 'dizzy') {
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const ang = t * 6 + (i * Math.PI * 2) / 3;
+      const sx = Math.cos(ang) * 24;
+      const sy = -6 + Math.sin(ang) * 8;
+      drawStar(ctx, sx, sy, 5, 5.5, 2.5, '#facc15', '#ffffff');
+    }
+    ctx.restore();
+  } else if (state === 'purr') {
+    ctx.save();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(side * 32, 10, 6, side === -1 ? 2.4 : -0.7, side === -1 ? 3.8 : 0.7);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if ((state === 'left-click' || state === 'right-click' || state === 'middle-click') && !isSpidey) {
+    const p = Math.min(1, animProgress);
+    const alpha = 1 - p;
+    ctx.save();
+    ctx.translate(28 * facing, 14);
+    ctx.strokeStyle = isDoom ? `rgba(34, 197, 94, ${alpha})` : `rgba(250, 204, 21, ${alpha})`;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const ang = -1.1 + i * 0.55;
+      const r1 = 5 + p * 6;
+      const r2 = 11 + p * 12;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+      ctx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawStar(ctx, cx, cy, spikes, outerR, innerR, fill, stroke) {
+  let rot = (Math.PI / 2) * 3;
+  const step = Math.PI / spikes;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - outerR);
+  for (let i = 0; i < spikes; i++) {
+    ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+    rot += step;
+    ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+    rot += step;
+  }
+  ctx.closePath();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+export function drawPointerIndicator(ctx, x, y, style, clickPulse) {
+  if (style === 'none') return;
+  ctx.save();
+  ctx.translate(x, y);
+  const scale = 1 + clickPulse * 0.35;
+  ctx.scale(scale, scale);
+
+  if (style === 'dot') {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#18181b';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (style === 'paw') {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 2, 6.2, 0, Math.PI * 2);
+    ctx.arc(-5, -3.5, 3.2, 0, Math.PI * 2);
+    ctx.arc(0, -5.5, 3.2, 0, Math.PI * 2);
+    ctx.arc(5, -3.5, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f472b6';
+    ctx.beginPath();
+    ctx.arc(0, 2, 3.8, 0, Math.PI * 2);
+    ctx.arc(-4.8, -3.5, 1.8, 0, Math.PI * 2);
+    ctx.arc(0, -5.3, 1.8, 0, Math.PI * 2);
+    ctx.arc(4.8, -3.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}

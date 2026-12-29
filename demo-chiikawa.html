@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chiikawa, Hachiware & Usagi — 3D Demo Preview</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: #f4f4f2;
+      color: #18181b;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .sub { color: #666; font-size: 13px; margin-bottom: 18px; }
+    .controls { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    button {
+      border: 1px solid #d4d4d8;
+      background: #fff;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.active { background: #18181b; color: #fff; border-color: #18181b; }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+      text-align: center;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 18px; }
+    .views {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .view-box {
+      background: #efefef;
+      border-radius: 12px;
+      padding: 6px;
+    }
+    .view-label { font-size: 11px; color: #666; font-weight: 600; margin-top: 2px; }
+    canvas { width: 150px; height: 150px; display: block; margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <h1>Chiikawa • Hachiware • Usagi — 3D Demo</h1>
+  <div class="sub">Kiểm tra góc Chính diện, Góc 3/4, Góc ngang và Góc sau (kèm viền sticker & chuyển động)</div>
+
+  <div class="controls" id="stateControls">
+    <button data-state="idle" class="active">Đứng (Idle)</button>
+    <button data-state="walk">Đi bộ (Walk)</button>
+    <button data-state="run">Chạy (Run)</button>
+    <button data-state="purr">Gừ gừ (^ ^)</button>
+    <button data-state="volume">Kêu (WA / NAA / YAHA)</button>
+    <button data-state="dizzy">Chóng mặt (Dizzy)</button>
+    <button data-state="sleep">Ngủ (Sleep)</button>
+    <button id="btnBones">Khung xương: TẮT</button>
+  </div>
+
+  <div class="row" id="grid"></div>
+
+  <script type="module">
+    import { StickerPet3DRenderer } from './cat-3d-engine.js?v=6';
+
+    const chars = [
+      { id: 'chiikawa', title: 'Chiikawa' },
+      { id: 'hachiware', title: 'Hachiware' },
+      { id: 'usagi', title: 'Usagi' },
+    ];
+
+    const views = [
+      { label: 'Chính diện (Front)', yaw: -Math.PI / 2 },
+      { label: 'Góc 3/4 (3/4 View)', yaw: -Math.PI / 4 },
+      { label: 'Góc ngang (Side)', yaw: 0 },
+      { label: 'Góc sau (Back)', yaw: Math.PI / 2 },
+    ];
+
+    let curState = 'idle';
+    let showBones = false;
+    const items = [];
+    const grid = document.getElementById('grid');
+
+    for (const ch of chars) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<h2>${ch.title}</h2>`;
+      const vGrid = document.createElement('div');
+      vGrid.className = 'views';
+
+      for (const v of views) {
+        const box = document.createElement('div');
+        box.className = 'view-box';
+        const c = document.createElement('canvas');
+        c.width = 240;
+        c.height = 240;
+        const lbl = document.createElement('div');
+        lbl.className = 'view-label';
+        lbl.textContent = v.label;
+        box.appendChild(c);
+        box.appendChild(lbl);
+        vGrid.appendChild(box);
+
+        items.push({
+          pet: ch.id,
+          yaw: v.yaw,
+          ctx: c.getContext('2d'),
+          renderer: new StickerPet3DRenderer(220),
+        });
+      }
+      card.appendChild(vGrid);
+      grid.appendChild(card);
+    }
+
+    document.querySelectorAll('[data-state]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        curState = btn.dataset.state;
+        document.querySelectorAll('[data-state]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('btnBones').addEventListener('click', (e) => {
+      showBones = !showBones;
+      e.target.textContent = showBones ? 'Khung xương: BẬT' : 'Khung xương: TẮT';
+      e.target.classList.toggle('active', showBones);
+    });
+
+    function loop(now) {
+      const t = now / 1000;
+      const animP = curState === 'dizzy' ? 0.65 : (t % 1.2) / 1.2;
+      for (const it of items) {
+        it.ctx.clearRect(0, 0, 240, 240);
+        it.renderer.render(
+          it.ctx,
+          120,
+          132,
+          {
+            pet: it.pet,
+            size: 1.55,
+            chubbiness: 1.25,
+            stickerOutline: true,
+            outlineWidth: 4,
+            showShadow: true,
+            showBones,
+          },
+          curState,
+          t,
+          animP,
+          it.yaw
+        );
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

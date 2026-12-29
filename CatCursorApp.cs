@@ -1,0 +1,971 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+using Microsoft.Win32;
+
+namespace CatCursor3D
+{
+    public class AppSettings
+    {
+        public string pet = "orange-tabby";
+        public string coatColor = "";
+        public string accentColor = "";
+        public double size = 0.75;
+        public double chubbiness = 1.25;
+        public double opacity = 1.0;
+        public double followDistance = 72.0;
+        public bool autoFadeNearCursor = true;
+        public bool stickerOutline = true;
+        public int outlineWidth = 5;
+        public bool showShadow = true;
+        public bool showBones = false;
+        public string pointerStyle = "none";
+        public bool soundEnabled = true;
+        public double soundVolume = 0.45;
+        public int fps = 60;
+        public bool paused = false;
+        public bool excludeFromCapture = false;
+        public string followMode = "chase"; // "chase" | "bottom" | "attached"
+    }
+
+    internal static class Native
+    {
+        public const int WH_MOUSE_LL = 14;
+        public const int WM_LBUTTONDOWN = 0x0201;
+        public const int WM_RBUTTONDOWN = 0x0204;
+        public const int WM_MBUTTONDOWN = 0x0207;
+        public const int WM_MOUSEWHEEL = 0x020A;
+        public const int WM_HOTKEY = 0x0312;
+
+        public const uint MOD_CONTROL = 0x0002;
+        public const uint MOD_SHIFT = 0x0004;
+        public const uint VK_C = 0x43;
+
+        public const int WS_EX_LAYERED = 0x80000;
+        public const int WS_EX_TRANSPARENT = 0x20;
+        public const int WS_EX_TOOLWINDOW = 0x80;
+        public const int WS_EX_TOPMOST = 0x08;
+        public const int WS_EX_NOACTIVATE = 0x08000000;
+
+        public const uint WDA_NONE = 0x00000000;
+        public const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
+
+        public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        public const uint SWP_NOACTIVATE = 0x0010;
+        public const uint SWP_SHOWWINDOW = 0x0040;
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct POINT { public int X; public int Y; }
+
+        public delegate IntPtr LowLevelProc(int nCode, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+
+        [DllImport("user32.dll")]
+        public static extern bool GetCursorPos(out POINT lpPoint);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        public static extern IntPtr SetWindowsHookEx(int idHook, LowLevelProc lpfn, IntPtr hMod, uint dwThreadId);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool UnhookWindowsHookEx(IntPtr hhk);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        public static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        public static extern IntPtr GetModuleHandle(string lpModuleName);
+
+        [DllImport("user32.dll")]
+        public static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
+
+        [DllImport("user32.dll")]
+        public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+    }
+
+    internal sealed class HotkeyWindow : NativeWindow, IDisposable
+    {
+        private const int HOTKEY_ID = 9001;
+        private readonly Action _onToggle;
+
+        public HotkeyWindow(Action onToggle)
+        {
+            _onToggle = onToggle;
+            CreateHandle(new CreateParams());
+            Native.RegisterHotKey(Handle, HOTKEY_ID, Native.MOD_CONTROL | Native.MOD_SHIFT, Native.VK_C);
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == Native.WM_HOTKEY && m.WParam.ToInt32() == HOTKEY_ID)
+            {
+                if (_onToggle != null) _onToggle();
+            }
+            base.WndProc(ref m);
+        }
+
+        public void Dispose()
+        {
+            if (Handle != IntPtr.Zero)
+            {
+                Native.UnregisterHotKey(Handle, HOTKEY_ID);
+                DestroyHandle();
+            }
+        }
+    }
+
+    public class OverlayForm : Form
+    {
+        public Screen TargetScreen;
+        public WebView2 WebView;
+        public bool IsReady = false;
+        private readonly Color _keyColor = Color.FromArgb(2, 3, 4);
+
+        public OverlayForm(Screen screen)
+        {
+            TargetScreen = screen;
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.Manual;
+            ShowInTaskbar = false;
+            TopMost = true;
+            BackColor = _keyColor;
+            TransparencyKey = _keyColor;
+            Bounds = screen.Bounds;
+
+            WebView = new WebView2();
+            WebView.Dock = DockStyle.Fill;
+            WebView.DefaultBackgroundColor = Color.Transparent;
+            Controls.Add(WebView);
+        }
+
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= Native.WS_EX_LAYERED | Native.WS_EX_TRANSPARENT | Native.WS_EX_TOOLWINDOW | Native.WS_EX_TOPMOST | Native.WS_EX_NOACTIVATE;
+                return cp;
+            }
+        }
+
+        public void ApplyBoundsAndTopMost()
+        {
+            Rectangle b = TargetScreen.Bounds;
+            Native.SetWindowPos(Handle, Native.HWND_TOPMOST, b.X, b.Y, b.Width, b.Height, Native.SWP_NOACTIVATE | Native.SWP_SHOWWINDOW);
+        }
+    }
+
+    public class CatAppContext : ApplicationContext
+    {
+        private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
+        private readonly string _appDir = AppDomain.CurrentDomain.BaseDirectory;
+        private readonly string _dataDir;
+        private readonly string _settingsPath;
+
+        private AppSettings _settings = new AppSettings();
+        private CoreWebView2Environment _wvEnv;
+        private readonly List<OverlayForm> _overlays = new List<OverlayForm>();
+        private Form _settingsForm;
+        private WebView2 _settingsWebView;
+        private bool _settingsReady = false;
+        private NotifyIcon _tray;
+        private Icon _trayIcon;
+        private System.Windows.Forms.Timer _simTimer;
+
+        private IntPtr _mouseHook = IntPtr.Zero;
+        private Native.LowLevelProc _mouseProc;
+        private HotkeyWindow _hotkeyWin;
+
+        // World-space simulation in physical pixels (unified across mixed-DPI monitors)
+        private double _cursorX = 400, _cursorY = 400;
+        private double _petX = 350, _petY = 420;
+        private double _yaw = 0.45;
+        private double _speed = 0;
+        private string _state = "idle";
+        private double _actionTimer = 0;
+        private double _actionDuration = 0;
+        private double _idleSeconds = 0;
+        private double _clickPulse = 0;
+        private double _elapsed = 0;
+        private long _lastTickMs;
+        private int _lastShakeDir = 0;
+        private readonly List<long> _shakeReversals = new List<long>();
+        private Screen _activeScreen = Screen.PrimaryScreen;
+        private bool _isQuitting = false;
+        private EventWaitHandle _showEvent;
+        private RegisteredWaitHandle _showWaitReg;
+
+        private const string BRIDGE_JS = @"
+(function() {
+  const listeners = { frame: [], sound: [], settings: [] };
+  const pending = {};
+  let reqId = 1;
+
+  window.chrome.webview.addEventListener('message', function(ev) {
+    const msg = ev.data;
+    if (!msg || !msg.type) return;
+    if (msg.type === 'frame') {
+      const f = msg.payload;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const mapped = {
+        visible: f.visible,
+        petOnScreen: f.petOnScreen,
+        curOnScreen: f.curOnScreen,
+        petX: f.petNx * w,
+        petY: f.petNy * h,
+        cursorX: f.curNx * w,
+        cursorY: f.curNy * h,
+        yaw: f.yaw,
+        speed: f.speed,
+        state: f.state,
+        animProgress: f.animProgress,
+        clickPulse: f.clickPulse,
+        elapsed: f.elapsed
+      };
+      for (let i = 0; i < listeners.frame.length; i++) listeners.frame[i](mapped);
+    } else if (msg.type === 'sound') {
+      for (let i = 0; i < listeners.sound.length; i++) listeners.sound[i](msg.payload);
+    } else if (msg.type === 'settings') {
+      for (let i = 0; i < listeners.settings.length; i++) listeners.settings[i](msg.payload);
+    } else if (msg.type === 'reply' && pending[msg.id]) {
+      pending[msg.id](msg.payload);
+      delete pending[msg.id];
+    }
+  });
+
+  function invoke(cmd, payload) {
+    return new Promise(function(resolve) {
+      const id = reqId++;
+      pending[id] = resolve;
+      window.chrome.webview.postMessage({ cmd: cmd, id: id, payload: payload || {} });
+    });
+  }
+
+  window.catAPI = {
+    onFrameState: function(cb) { listeners.frame.push(cb); },
+    onPlaySound: function(cb) { listeners.sound.push(cb); },
+    onSettingsUpdated: function(cb) { listeners.settings.push(cb); },
+    getSettings: function() { return invoke('get-settings'); },
+    updateSettings: function(partial) { return invoke('update-settings', partial); },
+    triggerAction: function(action) { return invoke('trigger-action', { action: action }); },
+    hideSettings: function() { return invoke('hide-settings'); },
+    quitApp: function() { return invoke('quit-app'); }
+  };
+})();
+";
+
+        public CatAppContext()
+        {
+            _dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CatCursor3D");
+            Directory.CreateDirectory(_dataDir);
+            _settingsPath = Path.Combine(_dataDir, "settings.json");
+
+            LoadSettings();
+            _trayIcon = CreateCatIcon();
+            SetupTray();
+            InstallHooks();
+
+            // Allow a second launch to bring the Settings window to the front instead of silently exiting
+            try
+            {
+                _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\CatCursor3D_ShowSettings_Event");
+                _showWaitReg = ThreadPool.RegisterWaitForSingleObject(_showEvent, delegate
+                {
+                    if (!_isQuitting && _settingsForm != null && !_settingsForm.IsDisposed)
+                    {
+                        try { _settingsForm.BeginInvoke(new Action(delegate { var _ = ShowSettingsAsync(); })); } catch { }
+                    }
+                    else if (!_isQuitting && _overlays.Count > 0 && !_overlays[0].IsDisposed)
+                    {
+                        try { _overlays[0].BeginInvoke(new Action(delegate { var _ = ShowSettingsAsync(); })); } catch { }
+                    }
+                }, null, -1, false);
+            }
+            catch { }
+
+            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+
+            // Create and show Settings form immediately on the STA UI thread so
+            // WindowsFormsSynchronizationContext & message pump are guaranteed active before any WebView2 async call!
+            CreateSettingsForm();
+            _settingsForm.Shown += delegate
+            {
+                if (_wvEnv == null) InitAsync();
+            };
+            _settingsForm.Show();
+        }
+
+        private void CreateSettingsForm()
+        {
+            _settingsForm = new Form();
+            _settingsForm.Text = "Cat Cursor 3D Desktop";
+            _settingsForm.Icon = _trayIcon;
+            _settingsForm.Size = new Size(880, 690);
+            _settingsForm.MinimumSize = new Size(720, 560);
+            _settingsForm.StartPosition = FormStartPosition.CenterScreen;
+            _settingsForm.BackColor = Color.FromArgb(241, 241, 240);
+            _settingsForm.FormClosing += delegate(object s, FormClosingEventArgs e)
+            {
+                if (!_isQuitting)
+                {
+                    e.Cancel = true;
+                    _settingsForm.Hide();
+                }
+            };
+
+            _settingsWebView = new WebView2();
+            _settingsWebView.Dock = DockStyle.Fill;
+            _settingsForm.Controls.Add(_settingsWebView);
+        }
+
+        private async void InitAsync()
+        {
+            try
+            {
+                string wvData = Path.Combine(_dataDir, "WebView2");
+                _wvEnv = await CoreWebView2Environment.CreateAsync(null, wvData);
+                await InitSettingsWebViewAsync();
+                await RebuildOverlaysAsync();
+                StartSimulation();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Không khởi tạo được Microsoft Edge WebView2:\n" + ex.Message +
+                    "\n\nVui lòng đảm bảo máy đã cài WebView2 Runtime (có sẵn trên Windows 10/11).",
+                    "Cat Cursor 3D",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+                QuitApp();
+            }
+        }
+
+        private Icon CreateCatIcon()
+        {
+            Bitmap bmp = new Bitmap(32, 32);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                using (SolidBrush white = new SolidBrush(Color.White))
+                {
+                    g.FillEllipse(white, 2, 7, 28, 23);
+                }
+                using (SolidBrush dark = new SolidBrush(Color.FromArgb(28, 28, 34)))
+                {
+                    g.FillPolygon(dark, new[] { new Point(5, 14), new Point(7, 3), new Point(14, 10) });
+                    g.FillPolygon(dark, new[] { new Point(27, 14), new Point(25, 3), new Point(18, 10) });
+                    g.FillEllipse(dark, 4, 9, 24, 19);
+                }
+                using (SolidBrush yellow = new SolidBrush(Color.FromArgb(245, 197, 24)))
+                {
+                    g.FillEllipse(yellow, 9, 15, 5, 5);
+                    g.FillEllipse(yellow, 18, 15, 5, 5);
+                }
+                using (SolidBrush pupil = new SolidBrush(Color.Black))
+                {
+                    g.FillEllipse(pupil, 11, 16, 2, 3);
+                    g.FillEllipse(pupil, 20, 16, 2, 3);
+                }
+                using (SolidBrush pink = new SolidBrush(Color.FromArgb(244, 143, 177)))
+                {
+                    g.FillEllipse(pink, 14, 20, 4, 3);
+                }
+            }
+            return Icon.FromHandle(bmp.GetHicon());
+        }
+
+        private void SetupTray()
+        {
+            _tray = new NotifyIcon();
+            _tray.Icon = _trayIcon;
+            _tray.Text = "Cat Cursor 3D Desktop — Nhấp đúp để mở Cài đặt";
+            _tray.Visible = true;
+            _tray.DoubleClick += delegate { var _ = ShowSettingsAsync(); };
+            RebuildTrayMenu();
+        }
+
+        private void RebuildTrayMenu()
+        {
+            if (_tray == null) return;
+            ContextMenuStrip menu = new ContextMenuStrip();
+            menu.Items.Add("Mở Cài đặt (Settings)", null, delegate { var _ = ShowSettingsAsync(); });
+            menu.Items.Add(_settings.paused ? "Tiếp tục (Resume)" : "Tạm dừng (Pause)  Ctrl+Shift+C", null, delegate { TogglePause(); });
+            menu.Items.Add(_settings.showBones ? "Ẩn khung xương 3D" : "Hiện khung xương 3D (Show Bones)", null, delegate
+            {
+                _settings.showBones = !_settings.showBones;
+                SaveSettings();
+                BroadcastSettings();
+            });
+            menu.Items.Add(new ToolStripSeparator());
+            ToolStripMenuItem actions = new ToolStripMenuItem("Thử tương tác nhanh");
+            actions.DropDownItems.Add("Meow! (Âm lượng)", null, delegate { TriggerAction("volume"); });
+            actions.DropDownItems.Add("Ngủ (Sit -> Sleep)", null, delegate { TriggerAction("sleep"); });
+            actions.DropDownItems.Add("Quay chóng mặt (Spin)", null, delegate { TriggerAction("dizzy"); });
+            actions.DropDownItems.Add("Vồ 2 chân (Both Paws)", null, delegate { TriggerAction("middle-click"); });
+            menu.Items.Add(actions);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Thoát Cat Cursor", null, delegate { QuitApp(); });
+            _tray.ContextMenuStrip = menu;
+        }
+
+        private async Task RebuildOverlaysAsync()
+        {
+            foreach (OverlayForm ov in _overlays)
+            {
+                try { ov.Close(); ov.Dispose(); } catch { }
+            }
+            _overlays.Clear();
+
+            foreach (Screen scr in Screen.AllScreens)
+            {
+                OverlayForm ov = new OverlayForm(scr);
+                ov.Show();
+                ov.ApplyBoundsAndTopMost();
+                Native.SetWindowDisplayAffinity(ov.Handle, _settings.excludeFromCapture ? Native.WDA_EXCLUDEFROMCAPTURE : Native.WDA_NONE);
+                _overlays.Add(ov);
+
+                await ov.WebView.EnsureCoreWebView2Async(_wvEnv);
+                ov.WebView.CoreWebView2.SetVirtualHostNameToFolderMapping("app.local", _appDir, CoreWebView2HostResourceAccessKind.Allow);
+                await ov.WebView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(BRIDGE_JS);
+                ov.WebView.CoreWebView2.NavigationCompleted += delegate
+                {
+                    ov.IsReady = true;
+                    PostToWebView(ov.WebView, "settings", _settings);
+                };
+                ov.WebView.Source = new Uri("https://app.local/overlay.html");
+            }
+        }
+
+        private async Task InitSettingsWebViewAsync()
+        {
+            if (_settingsWebView == null || _settingsWebView.IsDisposed || _settingsWebView.CoreWebView2 != null) return;
+            await _settingsWebView.EnsureCoreWebView2Async(_wvEnv);
+            _settingsWebView.CoreWebView2.SetVirtualHostNameToFolderMapping("app.local", _appDir, CoreWebView2HostResourceAccessKind.Allow);
+            await _settingsWebView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(BRIDGE_JS);
+            _settingsWebView.CoreWebView2.WebMessageReceived += OnSettingsMessage;
+            _settingsWebView.CoreWebView2.NavigationCompleted += delegate
+            {
+                _settingsReady = true;
+                PostToWebView(_settingsWebView, "settings", _settings);
+            };
+            _settingsWebView.Source = new Uri("https://app.local/settings.html");
+        }
+
+        private async Task ShowSettingsAsync()
+        {
+            if (_settingsForm == null || _settingsForm.IsDisposed)
+            {
+                CreateSettingsForm();
+            }
+            _settingsForm.Show();
+            _settingsForm.WindowState = FormWindowState.Normal;
+            _settingsForm.Activate();
+            if (_wvEnv != null)
+            {
+                await InitSettingsWebViewAsync();
+            }
+        }
+
+        private void OnSettingsMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            try
+            {
+                var msg = _json.Deserialize<Dictionary<string, object>>(e.WebMessageAsJson);
+                if (msg == null || !msg.ContainsKey("cmd")) return;
+                string cmd = Convert.ToString(msg["cmd"]);
+                int id = msg.ContainsKey("id") ? Convert.ToInt32(msg["id"]) : 0;
+                var payload = msg.ContainsKey("payload") ? msg["payload"] as Dictionary<string, object> : null;
+
+                if (cmd == "get-settings")
+                {
+                    Reply(_settingsWebView, id, _settings);
+                }
+                else if (cmd == "update-settings" && payload != null)
+                {
+                    ApplyPartialSettings(payload);
+                    SaveSettings();
+                    BroadcastSettings();
+                    Reply(_settingsWebView, id, _settings);
+                }
+                else if (cmd == "trigger-action" && payload != null && payload.ContainsKey("action"))
+                {
+                    TriggerAction(Convert.ToString(payload["action"]));
+                    Reply(_settingsWebView, id, true);
+                }
+                else if (cmd == "hide-settings")
+                {
+                    if (_settingsForm != null) _settingsForm.Hide();
+                    Reply(_settingsWebView, id, true);
+                }
+                else if (cmd == "quit-app")
+                {
+                    Reply(_settingsWebView, id, true);
+                    QuitApp();
+                }
+            }
+            catch { }
+        }
+
+        private void ApplyPartialSettings(Dictionary<string, object> p)
+        {
+            if (p.ContainsKey("pet")) _settings.pet = Convert.ToString(p["pet"]);
+            if (p.ContainsKey("coatColor")) _settings.coatColor = Convert.ToString(p["coatColor"]);
+            if (p.ContainsKey("accentColor")) _settings.accentColor = Convert.ToString(p["accentColor"]);
+            if (p.ContainsKey("size")) _settings.size = Convert.ToDouble(p["size"]);
+            if (p.ContainsKey("chubbiness")) _settings.chubbiness = Convert.ToDouble(p["chubbiness"]);
+            if (p.ContainsKey("opacity")) _settings.opacity = Convert.ToDouble(p["opacity"]);
+            if (p.ContainsKey("followDistance")) _settings.followDistance = Convert.ToDouble(p["followDistance"]);
+            if (p.ContainsKey("autoFadeNearCursor")) _settings.autoFadeNearCursor = Convert.ToBoolean(p["autoFadeNearCursor"]);
+            if (p.ContainsKey("stickerOutline")) _settings.stickerOutline = Convert.ToBoolean(p["stickerOutline"]);
+            if (p.ContainsKey("outlineWidth")) _settings.outlineWidth = Convert.ToInt32(p["outlineWidth"]);
+            if (p.ContainsKey("showShadow")) _settings.showShadow = Convert.ToBoolean(p["showShadow"]);
+            if (p.ContainsKey("showBones")) _settings.showBones = Convert.ToBoolean(p["showBones"]);
+            if (p.ContainsKey("pointerStyle")) _settings.pointerStyle = Convert.ToString(p["pointerStyle"]);
+            if (p.ContainsKey("soundEnabled")) _settings.soundEnabled = Convert.ToBoolean(p["soundEnabled"]);
+            if (p.ContainsKey("soundVolume")) _settings.soundVolume = Convert.ToDouble(p["soundVolume"]);
+            if (p.ContainsKey("paused")) _settings.paused = Convert.ToBoolean(p["paused"]);
+            if (p.ContainsKey("excludeFromCapture")) _settings.excludeFromCapture = Convert.ToBoolean(p["excludeFromCapture"]);
+            if (p.ContainsKey("followMode")) _settings.followMode = Convert.ToString(p["followMode"]);
+        }
+
+        private void PostToWebView(WebView2 wv, string type, object payload)
+        {
+            if (wv == null || wv.IsDisposed || wv.CoreWebView2 == null) return;
+            try
+            {
+                string json = _json.Serialize(new Dictionary<string, object> { { "type", type }, { "payload", payload } });
+                wv.CoreWebView2.PostWebMessageAsJson(json);
+            }
+            catch { }
+        }
+
+        private void Reply(WebView2 wv, int id, object payload)
+        {
+            if (wv == null || wv.IsDisposed || wv.CoreWebView2 == null) return;
+            try
+            {
+                string json = _json.Serialize(new Dictionary<string, object> { { "type", "reply" }, { "id", id }, { "payload", payload } });
+                wv.CoreWebView2.PostWebMessageAsJson(json);
+            }
+            catch { }
+        }
+
+        private void BroadcastSettings()
+        {
+            uint affinity = _settings.excludeFromCapture ? Native.WDA_EXCLUDEFROMCAPTURE : Native.WDA_NONE;
+            foreach (OverlayForm ov in _overlays)
+            {
+                if (!ov.IsDisposed)
+                {
+                    Native.SetWindowDisplayAffinity(ov.Handle, affinity);
+                    if (ov.IsReady) PostToWebView(ov.WebView, "settings", _settings);
+                }
+            }
+            if (_settingsReady && _settingsWebView != null && !_settingsWebView.IsDisposed)
+            {
+                PostToWebView(_settingsWebView, "settings", _settings);
+            }
+            RebuildTrayMenu();
+        }
+
+        private void TogglePause()
+        {
+            _settings.paused = !_settings.paused;
+            SaveSettings();
+            BroadcastSettings();
+        }
+
+        private void EmitSound(string soundName)
+        {
+            if (!_settings.soundEnabled || string.IsNullOrEmpty(soundName)) return;
+            foreach (OverlayForm ov in _overlays)
+            {
+                if (ov.IsReady && ov.TargetScreen.DeviceName == _activeScreen.DeviceName)
+                {
+                    PostToWebView(ov.WebView, "sound", soundName);
+                    return;
+                }
+            }
+            if (_overlays.Count > 0 && _overlays[0].IsReady)
+            {
+                PostToWebView(_overlays[0].WebView, "sound", soundName);
+            }
+        }
+
+        private void SetTimedAction(string actionState, double durationSec, string soundName)
+        {
+            _state = actionState;
+            _actionDuration = durationSec;
+            _actionTimer = durationSec;
+            _idleSeconds = 0;
+            if (!string.IsNullOrEmpty(soundName)) EmitSound(soundName);
+        }
+
+        private void TriggerAction(string action)
+        {
+            if (action == "volume") SetTimedAction("volume", 1.35, "meow");
+            else if (action == "dizzy") SetTimedAction("dizzy", 2.4, "dizzy");
+            else if (action == "purr") SetTimedAction("purr", 1.3, "purr");
+            else if (action == "middle-click") SetTimedAction("middle-click", 0.55, "meow");
+            else if (action == "sleep")
+            {
+                _actionTimer = 0;
+                _idleSeconds = 4.3;
+                _state = "sit";
+            }
+        }
+
+        private void InstallHooks()
+        {
+            _mouseProc = MouseHookCallback;
+            IntPtr hMod = Native.GetModuleHandle(Process.GetCurrentProcess().MainModule.ModuleName);
+            _mouseHook = Native.SetWindowsHookEx(Native.WH_MOUSE_LL, _mouseProc, hMod, 0);
+            // Use official Windows RegisterHotKey instead of WH_KEYBOARD_LL (zero keylogger false-positive risk!)
+            _hotkeyWin = new HotkeyWindow(TogglePause);
+        }
+
+        private IntPtr MouseHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            if (nCode >= 0 && !_settings.paused)
+            {
+                int msg = wParam.ToInt32();
+                if (msg == Native.WM_LBUTTONDOWN)
+                {
+                    _clickPulse = 1.0;
+                    SetTimedAction("left-click", 0.38, "paw");
+                }
+                else if (msg == Native.WM_RBUTTONDOWN)
+                {
+                    _clickPulse = 1.0;
+                    SetTimedAction("right-click", 0.38, "paw");
+                }
+                else if (msg == Native.WM_MBUTTONDOWN)
+                {
+                    _clickPulse = 1.0;
+                    SetTimedAction("middle-click", 0.5, "meow");
+                }
+                else if (msg == Native.WM_MOUSEWHEEL)
+                {
+                    if (_state != "dizzy") SetTimedAction("scroll", 0.44, null);
+                }
+            }
+            return Native.CallNextHookEx(_mouseHook, nCode, wParam, lParam);
+        }
+
+        private static double ShortestAngleDiff(double from, double to)
+        {
+            double diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
+            if (diff < -Math.PI) diff += Math.PI * 2;
+            return diff;
+        }
+
+        private void StartSimulation()
+        {
+            Native.POINT pt;
+            Native.GetCursorPos(out pt);
+            _cursorX = pt.X;
+            _cursorY = pt.Y;
+            _petX = pt.X - 50;
+            _petY = pt.Y + 25;
+            _lastTickMs = Environment.TickCount;
+
+            _simTimer = new System.Windows.Forms.Timer();
+            _simTimer.Interval = 16; // ~60 FPS
+            _simTimer.Tick += OnSimTick;
+            _simTimer.Start();
+        }
+
+        private void OnSimTick(object sender, EventArgs e)
+        {
+            long now = Environment.TickCount;
+            double dt = Math.Min(0.05, Math.Max(0.001, (now - _lastTickMs) / 1000.0));
+            _lastTickMs = now;
+            _elapsed += dt;
+
+            Native.POINT pt;
+            Native.GetCursorPos(out pt);
+            double moveDx = pt.X - _cursorX;
+            double moveDy = pt.Y - _cursorY;
+            double cursorMoved = Math.Sqrt(moveDx * moveDx + moveDy * moveDy);
+            _cursorX = pt.X;
+            _cursorY = pt.Y;
+
+            _activeScreen = Screen.FromPoint(new Point(pt.X, pt.Y));
+
+            if (!_settings.paused)
+            {
+                if (cursorMoved > 3.0)
+                {
+                    _idleSeconds = 0;
+                    if (_state == "sleep" || _state == "lie-down")
+                    {
+                        SetTimedAction("wake-up", 0.65, null);
+                    }
+                    else if (_state == "sit")
+                    {
+                        _state = "idle";
+                    }
+                }
+
+                // Rapid horizontal shake detection
+                if (Math.Abs(moveDx) > 15)
+                {
+                    int dir = moveDx > 0 ? 1 : -1;
+                    if (_lastShakeDir != 0 && dir != _lastShakeDir)
+                    {
+                        _shakeReversals.Add(now);
+                        _shakeReversals.RemoveAll(ts => now - ts > 650);
+                        if (_shakeReversals.Count >= 6 && _state != "dizzy")
+                        {
+                            _shakeReversals.Clear();
+                            SetTimedAction("dizzy", 2.4, "dizzy");
+                        }
+                        else if (_shakeReversals.Count == 3 && _actionTimer <= 0)
+                        {
+                            SetTimedAction("purr", 1.1, "purr");
+                        }
+                    }
+                    _lastShakeDir = dir;
+                }
+
+                if (_clickPulse > 0) _clickPulse = Math.Max(0, _clickPulse - dt * 5.0);
+
+                double baseDist = Math.Max(20.0, Math.Min(220.0, _settings.followDistance));
+                double offsetDist = _settings.followMode == "attached" ? 0 : (_settings.followMode == "bottom" ? 8.0 : baseDist);
+                double targetX = _cursorX;
+                double targetY = _cursorY;
+
+                if (_settings.followMode == "attached")
+                {
+                    targetX = _cursorX + 28.0 * _settings.size;
+                    targetY = _cursorY + 28.0 * _settings.size;
+                }
+                else if (_settings.followMode == "bottom")
+                {
+                    // Taskbar Pet mode: runs along the bottom edge of the active screen — NEVER covers text!
+                    Rectangle wa = _activeScreen.WorkingArea;
+                    targetX = _cursorX;
+                    targetY = wa.Bottom - Math.Max(28.0, 36.0 * _settings.size);
+                }
+
+                double dx = targetX - _petX;
+                double dy = targetY - _petY;
+                double dist = Math.Sqrt(dx * dx + dy * dy);
+
+                bool isSleepOrTrans = _state == "sleep" || _state == "lie-down" || _state == "wake-up" || _state == "dizzy";
+                if (dist > 6 && !isSleepOrTrans)
+                {
+                    double targetYaw = _settings.followMode == "bottom"
+                        ? (Math.Abs(dx) > 10 ? (dx >= 0 ? 0.0 : Math.PI) : -Math.PI / 2.0)
+                        : Math.Atan2(-dy, dx);
+                    _yaw += ShortestAngleDiff(_yaw, targetYaw) * Math.Min(1.0, dt * 11.0);
+                }
+
+                double speed = 0;
+                if (_settings.followMode == "attached")
+                {
+                    _petX += dx * Math.Min(1.0, dt * 22.0);
+                    _petY += dy * Math.Min(1.0, dt * 22.0);
+                    speed = dist * 8.0;
+                }
+                else if (dist > offsetDist && !isSleepOrTrans)
+                {
+                    double moveFactor = dist > 220 ? 10.5 : 6.4;
+                    double step = (dist - offsetDist) * Math.Min(1.0, dt * moveFactor);
+                    _petX += (dx / dist) * step;
+                    _petY += (dy / dist) * step;
+                    speed = step / dt;
+                }
+                _speed = speed;
+
+                if (_actionTimer > 0)
+                {
+                    _actionTimer = Math.Max(0, _actionTimer - dt);
+                    if (_actionTimer == 0) _state = "idle";
+                }
+                else
+                {
+                    if (speed > 320)
+                    {
+                        _state = "run";
+                        _idleSeconds = 0;
+                    }
+                    else if (speed > 32)
+                    {
+                        _state = "walk";
+                        _idleSeconds = 0;
+                    }
+                    else
+                    {
+                        _idleSeconds += dt;
+                        if (_idleSeconds > 9.5) _state = "sleep";
+                        else if (_idleSeconds > 7.4) _state = "lie-down";
+                        else if (_idleSeconds > 4.2) _state = "sit";
+                        else _state = "idle";
+                    }
+                }
+            }
+
+            double animProgress = _actionDuration > 0 ? 1.0 - (_actionTimer / _actionDuration) : 0.0;
+
+            foreach (OverlayForm ov in _overlays)
+            {
+                if (!ov.IsReady || ov.IsDisposed) continue;
+                Rectangle b = ov.TargetScreen.Bounds;
+                double localPetX = _petX - b.X;
+                double localPetY = _petY - b.Y;
+                double localCurX = _cursorX - b.X;
+                double localCurY = _cursorY - b.Y;
+
+                bool petOn = localPetX >= -220 && localPetX <= b.Width + 220 && localPetY >= -220 && localPetY <= b.Height + 220;
+                bool curOn = localCurX >= -50 && localCurX <= b.Width + 50 && localCurY >= -50 && localCurY <= b.Height + 50;
+
+                var frame = new Dictionary<string, object>
+                {
+                    { "visible", !_settings.paused && (petOn || curOn) },
+                    { "petOnScreen", petOn },
+                    { "curOnScreen", curOn },
+                    { "petNx", localPetX / (double)b.Width },
+                    { "petNy", localPetY / (double)b.Height },
+                    { "curNx", localCurX / (double)b.Width },
+                    { "curNy", localCurY / (double)b.Height },
+                    { "yaw", _yaw },
+                    { "speed", _speed },
+                    { "state", _state },
+                    { "animProgress", animProgress },
+                    { "clickPulse", _clickPulse },
+                    { "elapsed", _elapsed }
+                };
+                PostToWebView(ov.WebView, "frame", frame);
+            }
+        }
+
+        private void OnDisplaySettingsChanged(object sender, EventArgs e)
+        {
+            var _ = RebuildOverlaysAsync();
+        }
+
+        private void LoadSettings()
+        {
+            try
+            {
+                if (File.Exists(_settingsPath))
+                {
+                    string raw = File.ReadAllText(_settingsPath);
+                    var loaded = _json.Deserialize<AppSettings>(raw);
+                    if (loaded != null) _settings = loaded;
+                }
+            }
+            catch { }
+        }
+
+        private void SaveSettings()
+        {
+            try { File.WriteAllText(_settingsPath, _json.Serialize(_settings)); }
+            catch { }
+        }
+
+        private void QuitApp()
+        {
+            _isQuitting = true;
+            try { if (_showWaitReg != null) _showWaitReg.Unregister(null); } catch { }
+            try { if (_showEvent != null) _showEvent.Dispose(); } catch { }
+            SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            if (_simTimer != null) _simTimer.Stop();
+            if (_mouseHook != IntPtr.Zero) Native.UnhookWindowsHookEx(_mouseHook);
+            if (_hotkeyWin != null) { _hotkeyWin.Dispose(); _hotkeyWin = null; }
+            if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
+            foreach (OverlayForm ov in _overlays) { try { ov.Close(); } catch { } }
+            if (_settingsForm != null && !_settingsForm.IsDisposed) _settingsForm.Close();
+            ExitThread();
+        }
+    }
+
+    internal static class Program
+    {
+        private static Mutex _mutex;
+
+        [STAThread]
+        private static void Main()
+        {
+            Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e)
+            {
+                LogAndShowError("Lỗi chạy Cat Cursor 3D", e.Exception);
+            };
+            AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e)
+            {
+                LogAndShowError("Lỗi hệ thống Cat Cursor 3D", e.ExceptionObject as Exception);
+            };
+
+            try
+            {
+                bool createdNew;
+                _mutex = new Mutex(true, "Local\\CatCursor3D_SingleInstance_Mutex", out createdNew);
+                if (!createdNew)
+                {
+                    // Signal already-running instance to show its Settings window!
+                    try
+                    {
+                        using (EventWaitHandle ev = EventWaitHandle.OpenExisting("Local\\CatCursor3D_ShowSettings_Event"))
+                        {
+                            ev.Set();
+                        }
+                    }
+                    catch { }
+                    return;
+                }
+
+                // Enable Per-Monitor DPI Awareness V2 for pixel-accurate multi-monitor mixed-DPI support
+                try { Native.SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch { }
+
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new CatAppContext());
+            }
+            catch (Exception ex)
+            {
+                LogAndShowError("Không thể mở Cat Cursor 3D", ex);
+            }
+        }
+
+        private static void LogAndShowError(string title, Exception ex)
+        {
+            string msg = ex != null ? ex.ToString() : "Unknown error";
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CatCursor3D");
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, "error.log"), DateTime.Now.ToString("s") + "\r\n" + msg);
+            }
+            catch { }
+            MessageBox.Show(
+                (ex != null ? ex.Message : "Lỗi không xác định") + "\n\nChi tiết đã lưu tại %LocalAppData%\\CatCursor3D\\error.log",
+                title,
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error
+            );
+        }
+    }
+}
