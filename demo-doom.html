@@ -2,30 +2,30 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <title>Chibi Dr. Doom — 3D Demo Verification</title>
+  <title>Chibi Dr. Doom — Dark-Magic & Flight Demo Verification</title>
   <style>
     body { margin: 0; padding: 20px; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f4f2; color: #18181b; }
     h1 { margin: 0 0 10px; font-size: 20px; }
     .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
     .card { background: #fff; border-radius: 16px; padding: 12px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
     .card h2 { margin: 0 0 8px; font-size: 14px; }
-    canvas { width: 200px; height: 200px; display: block; margin: 0 auto; background: #efefef; border-radius: 12px; }
+    canvas { width: 200px; height: 200px; display: block; margin: 0 auto; background: #e8eaed; border-radius: 12px; }
   </style>
 </head>
 <body>
-  <h1>Chibi Dr. Doom — 3D Verification (4 Angles + Click + Dizzy + Sleep)</h1>
+  <h1>Chibi Dr. Doom — Dark-Magic Eldritch Blast + Misty Green Flight Demo</h1>
   <div class="row" id="grid"></div>
   <script type="module">
-    import { StickerPet3DRenderer } from './cat-3d-engine.js?v=10';
+    import { StickerPet3DRenderer } from './cat-3d-engine.js?v=doom2';
     const cases = [
       { title: 'Chính diện (Front)', state: 'idle', yaw: -Math.PI / 2 },
       { title: 'Góc 3/4 (3/4 View)', state: 'idle', yaw: -Math.PI / 4 },
       { title: 'Góc ngang (Side)', state: 'idle', yaw: 0 },
       { title: 'Góc sau (Back / Cape)', state: 'idle', yaw: Math.PI / 2 },
-      { title: 'Đi bộ (Walk)', state: 'walk', yaw: -Math.PI / 4 },
-      { title: 'Click Blast (DOOM!)', state: 'volume', yaw: -Math.PI / 2 },
-      { title: 'Chóng mặt (Dizzy)', state: 'dizzy', yaw: -Math.PI / 4 },
-      { title: 'Ngủ (Sleep)', state: 'sleep', yaw: -Math.PI / 4 },
+      { title: 'Đi chậm: Đi bộ (Walk)', state: 'walk', yaw: -Math.PI / 5 },
+      { title: 'Đi nhanh: Bay + Mờ xanh lá (Run)', state: 'run', yaw: -Math.PI / 6 },
+      { title: 'Click Trái: Chưởng ma giáo', state: 'left-click', yaw: -Math.PI / 2.4 },
+      { title: 'Click Phải: Chưởng ma giáo', state: 'right-click', yaw: -Math.PI / 2.4 },
     ];
     const items = [];
     const grid = document.getElementById('grid');
@@ -34,7 +34,7 @@
       card.className = 'card';
       card.innerHTML = `<h2>${cs.title}</h2>`;
       const c = document.createElement('canvas');
-      c.width = 240; c.height = 240;
+      c.width = 260; c.height = 260;
       card.appendChild(c);
       grid.appendChild(card);
       items.push({ ...cs, ctx: c.getContext('2d'), renderer: new StickerPet3DRenderer(220) });
@@ -42,9 +42,18 @@
     function loop(now) {
       const t = now / 1000;
       for (const it of items) {
-        const animP = it.state === 'dizzy' ? 0.65 : it.state === 'volume' ? 0.45 : (t % 1.2) / 1.2;
-        it.ctx.clearRect(0, 0, 240, 240);
-        it.renderer.render(it.ctx, 120, 134, { pet: 'dr-doom', size: 1.45, chubbiness: 1.25, stickerOutline: true, outlineWidth: 4, showShadow: true }, it.state, t, animP, it.yaw);
+        const animP = (it.state === 'left-click' || it.state === 'right-click') ? 0.45 : (t % 1.2) / 1.2;
+        it.ctx.clearRect(0, 0, 260, 260);
+        it.renderer.render(
+          it.ctx,
+          130,
+          150,
+          { pet: 'dr-doom', size: 1.35, chubbiness: 1.25, stickerOutline: true, outlineWidth: 4, showShadow: true },
+          it.state,
+          t,
+          animP,
+          it.yaw
+        );
       }
       requestAnimationFrame(loop);
     }

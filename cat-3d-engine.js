@@ -5854,14 +5854,21 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
 
     if (isMoving) {
       if (isRun) {
-        // Dramatic forward hover-dash with cape streaming behind!
-        rootY = 0.20 + Math.sin(t * 7) * 0.06;
-        pelRz = -0.26;
-        hdRz = 0.20;
-        legT.bl.u[2] = -0.35;
-        legT.br.u[2] = 0.25;
-        legT.fl.u[2] = -0.35;
-        legT.fr.u[2] = 0.85; // leading fist forward!
+        // Sinister Sorcerer Supreme dark-magic levitation flight with cape streaming back!
+        const hover = Math.sin(t * 7.5);
+        rootY = 0.54 + hover * 0.08;
+        pelRz = -0.44 + hover * 0.04;
+        hdRz = 0.32;
+        legT.bl.u[2] = -0.28;
+        legT.bl.l[2] = -0.20;
+        legT.br.u[2] = -0.10;
+        legT.br.l[2] = -0.18;
+        legT.fl.u[2] = -0.32;
+        legT.fl.u[0] = -0.58;
+        legT.fl.l[2] = 0.25;
+        legT.fr.u[2] = 0.55;
+        legT.fr.u[0] = 0.48;
+        legT.fr.l[2] = 0.22;
       } else {
         // Commanding armored march!
         const march = Math.sin(phase);
@@ -5933,18 +5940,34 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
       rootY = Math.abs(p) * 0.28;
       pelRx = p * 0.16;
     } else if (isLeftClick || isRightClick || isMiddleClick) {
-      // Arcane gauntlet blast pose!
+      // Sinister Latverian dark-magic gauntlet blast pose!
       const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      const blast = Math.max(0.68, p);
       if (isMiddleClick) {
-        rootY = p * 0.36;
-        legT.fl.u[2] = p * 1.65;
-        legT.fr.u[2] = p * 1.65;
+        rootY = p * 0.34;
+        pelRz = 0.10 * blast;
+        legT.fl.u[2] = 1.52 * blast;
+        legT.fl.u[0] = -0.32;
+        legT.fl.l[2] = 0.10;
+        legT.fr.u[2] = 1.52 * blast;
+        legT.fr.u[0] = 0.32;
+        legT.fr.l[2] = 0.10;
       } else if (isLeftClick) {
-        chRy = -p * 0.25;
-        legT.fl.u[2] = p * 1.65;
+        chRy = -0.30 * blast;
+        pelRz = 0.06 * blast;
+        legT.fl.u[2] = 1.54 * blast;
+        legT.fl.u[0] = -0.30;
+        legT.fl.l[2] = 0.10;
+        legT.fr.u[2] = -0.30 * blast;
+        legT.fr.u[0] = 0.52;
       } else if (isRightClick) {
-        chRy = p * 0.25;
-        legT.fr.u[2] = p * 1.65;
+        chRy = 0.30 * blast;
+        pelRz = 0.06 * blast;
+        legT.fr.u[2] = 1.54 * blast;
+        legT.fr.u[0] = 0.30;
+        legT.fr.l[2] = 0.10;
+        legT.fl.u[2] = -0.30 * blast;
+        legT.fl.u[0] = -0.52;
       }
     } else {
       // Iconic commanding Chibi Dr. Doom idle pose (left fist raised like the reference photo!)
@@ -6469,6 +6492,15 @@ export class StickerPet3DRenderer {
       targetCtx.fill();
     }
 
+    // 1.5 Dr. Doom MISTY TRANSLUCENT GREEN FLIGHT TRAIL (drawn BEHIND flying Dr. Doom for ghostly afterimage blur!)
+    if (this.rig.species === 'dr-doom' && state === 'run') {
+      const aimX = Math.cos(yaw);
+      const aimY = -Math.sin(yaw);
+      const dirLen = Math.hypot(aimX, aimY) || 1;
+      const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.15, pelvisWorld.z);
+      drawDoomFlightMist(targetCtx, bodyPt.x, bodyPt.y, -aimX / dirLen, -aimY / dirLen, t, size);
+    }
+
     // 2. Crisp white vinyl sticker outline
     if (settings.stickerOutline !== false) {
       const ow = Math.max(2, Math.min(10, settings.outlineWidth || 5)) * size;
@@ -6646,6 +6678,30 @@ export class StickerPet3DRenderer {
       }
     }
 
+    // 3.10 Dr. Doom SINISTER DARK-MAGIC ELDRITCH RUNE & CURSE BLAST (on click / DOOM!)
+    if (
+      this.rig.species === 'dr-doom' &&
+      (state === 'left-click' || state === 'right-click' || state === 'middle-click' || state === 'volume')
+    ) {
+      const aimX = Math.cos(yaw);
+      const aimY = -Math.sin(yaw);
+      const dirLen = Math.hypot(aimX, aimY) || 1;
+      const hands = [];
+      if (state === 'left-click' || state === 'middle-click' || state === 'volume') hands.push(bones.fl.paw);
+      if (state === 'right-click' || state === 'middle-click' || state === 'volume') hands.push(bones.fr.paw);
+      const p = Math.min(1, animProgress);
+      const alpha = p > 0.78 ? (1 - p) / 0.22 : 1.0;
+      const beamLen = (26 + Math.sin(Math.min(1, p * 1.35) * Math.PI * 0.5) * 76) * size;
+      for (const hBone of hands) {
+        const hw = new THREE.Vector3();
+        hBone.getWorldPosition(hw);
+        const hp = projectLocal(hw.x, hw.y, hw.z);
+        const tx = hp.x + (aimX / dirLen) * beamLen;
+        const ty = hp.y + (aimY / dirLen) * beamLen - 6 * size;
+        drawDoomEldritchBlast(targetCtx, hp.x, hp.y, tx, ty, alpha, t, size);
+      }
+    }
+
     // 4. FX overlays anchored to the live projected 3D head position!
     const facing = Math.cos(yaw) >= 0 ? 1 : -1;
     const shoutText =
@@ -6679,7 +6735,8 @@ export class StickerPet3DRenderer {
       facing,
       shoutText,
       this.rig.variant === 'dr-doom',
-      this.rig.variant === 'spider-man' ||
+      this.rig.variant === 'dr-doom' ||
+        this.rig.variant === 'spider-man' ||
         this.rig.variant === 'draconia' ||
         this.rig.variant === 'captain-america' ||
         this.rig.variant === 'iron-man' ||
@@ -6689,6 +6746,174 @@ export class StickerPet3DRenderer {
 
     targetCtx.restore();
   }
+}
+
+function drawDoomEldritchBlast(ctx, x0, y0, x1, y1, alpha, t, size) {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+
+  // 1. Spinning Occult Green Eldritch Rune Circle / Hexagram at Dr. Doom's casting palm!
+  ctx.save();
+  ctx.translate(x0, y0);
+  ctx.rotate(t * 4.5);
+  const rr = 14 * size;
+  const rg = ctx.createRadialGradient(0, 0, 1, 0, 0, rr * 1.4);
+  rg.addColorStop(0, 'rgba(6, 20, 10, 0.85)');
+  rg.addColorStop(0.55, 'rgba(34, 197, 94, 0.55)');
+  rg.addColorStop(1, 'rgba(34, 197, 94, 0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(0, 0, rr * 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#4ade80';
+  ctx.lineWidth = 1.9 * size;
+  ctx.beginPath();
+  ctx.arc(0, 0, rr, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Occult hexagram (two counter-rotated mystic triangles inside the rune circle)
+  for (let tri = 0; tri < 2; tri++) {
+    const offset = tri * (Math.PI / 3);
+    ctx.beginPath();
+    for (let k = 0; k < 3; k++) {
+      const a = offset + (k * Math.PI * 2) / 3;
+      const px = Math.cos(a) * rr * 0.92;
+      const py = Math.sin(a) * rr * 0.92;
+      if (k === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 2. Sinister Black-Void Shadow Core + Twisting Double-Helix Dark-Emerald Lightning Tendrils!
+  const segs = 9;
+  // Dark void shadow beam underneath
+  ctx.strokeStyle = 'rgba(5, 22, 12, 0.72)';
+  ctx.lineWidth = 13 * size;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+
+  // Toxic neon-green outer aura
+  ctx.strokeStyle = 'rgba(34, 197, 94, 0.55)';
+  ctx.lineWidth = 17 * size;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+
+  // Two writhing serpentine eldritch lightning tendrils twisting around the dark beam!
+  for (let strand = 0; strand < 2; strand++) {
+    const sign = strand === 0 ? 1 : -1;
+    ctx.beginPath();
+    for (let i = 0; i <= segs; i++) {
+      const f = i / segs;
+      const env = Math.sin(f * Math.PI);
+      const wave = Math.sin(f * Math.PI * 3.5 - t * 24 + strand * Math.PI) * 9.5 * size * env;
+      const jag = (i === 0 || i === segs) ? 0 : Math.sin(t * 52 + i * 3.1 + strand) * 2.5 * size;
+      const px = x0 + dx * f + nx * (wave * sign + jag);
+      const py = y0 + dy * f + ny * (wave * sign + jag);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = strand === 0 ? '#22c55e' : '#86efac';
+    ctx.lineWidth = (strand === 0 ? 4.2 : 2.6) * size;
+    ctx.stroke();
+  }
+
+  // Dark-emerald arcane embers floating along the cursed beam
+  for (let i = 0; i < 5; i++) {
+    const f = 0.2 + i * 0.16;
+    const drift = Math.sin(t * 14 + i * 2.3) * 11 * size;
+    const ex = x0 + dx * f + nx * drift;
+    const ey = y0 + dy * f + ny * drift;
+    ctx.fillStyle = i % 2 === 0 ? '#052e16' : '#4ade80';
+    ctx.beginPath();
+    ctx.arc(ex, ey, 3.0 * size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 3. Swirling Black-Emerald Curse Impact Vortex at target tip!
+  ctx.save();
+  ctx.translate(x1, y1);
+  ctx.rotate(-t * 6);
+  const vr = 15 * size;
+  ctx.fillStyle = 'rgba(4, 24, 12, 0.85)';
+  ctx.beginPath();
+  ctx.arc(0, 0, vr * 0.72, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#4ade80';
+  ctx.lineWidth = 2.6 * size;
+  ctx.beginPath();
+  ctx.arc(0, 0, vr, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Jagged occult curse spikes radiating out
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * vr * 0.6, Math.sin(a) * vr * 0.6);
+    ctx.lineTo(Math.cos(a + 0.18) * vr * 1.45, Math.sin(a + 0.18) * vr * 1.45);
+    ctx.stroke();
+  }
+  drawStar(ctx, 0, 0, 4, 8 * size, 3 * size, '#dcfce7', '#15803d');
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function drawDoomFlightMist(ctx, x0, y0, backDx, backDy, t, size) {
+  ctx.save();
+  const ang = Math.atan2(backDy, backDx);
+
+  // Layered translucent misty-green ghostly afterimage plumes trailing behind flying Dr. Doom!
+  for (let i = 0; i < 6; i++) {
+    const f = i / 5;
+    const dist = (10 + f * 58) * size;
+    const sway = Math.sin(t * 7 + i * 1.4) * (3 + f * 7) * size;
+    const mx = x0 + backDx * dist - backDy * sway;
+    const my = y0 + backDy * dist + backDx * sway;
+    const rad = (24 + f * 16) * size;
+    const aCore = (1 - f * 0.82) * 0.42;
+
+    const mg = ctx.createRadialGradient(mx, my, 2 * size, mx, my, rad);
+    mg.addColorStop(0, `rgba(74, 222, 128, ${aCore.toFixed(3)})`);
+    mg.addColorStop(0.45, `rgba(22, 163, 74, ${(aCore * 0.62).toFixed(3)})`);
+    mg.addColorStop(1, 'rgba(5, 46, 22, 0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.ellipse(mx, my, rad * 1.25, rad * 0.82, ang, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Soft ghostly green speed-blur ribbons + floating occult embers!
+  for (let i = 0; i < 4; i++) {
+    const phase = (t * 2.6 + i * 0.25) % 1;
+    const dist = (14 + phase * 56) * size;
+    const spread = ((i % 2 === 0 ? -1 : 1) * (8 + i * 2) + Math.sin(t * 9 + i) * 4) * size;
+    const sx = x0 + backDx * dist - backDy * spread;
+    const sy = y0 + backDy * dist + backDx * spread;
+    const alpha = (1 - phase) * 0.72;
+    ctx.fillStyle = `rgba(134, 239, 172, ${alpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, (3.2 - phase * 1.8) * size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawThorWeaponThrow(ctx, x0, y0, x1, y1, isStormbreaker, p, t, size) {

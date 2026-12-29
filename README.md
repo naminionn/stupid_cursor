@@ -11,7 +11,7 @@ Lightweight, portable **3D animated desktop cursor companion** for Windows inspi
     - **Thor** (`FOR ASGARD!`) — winged silver Asgardian helmet, flowing non-clipping crimson cape, walks when slow, **flies holding Mjolnir with lightning trails** when moving fast, **left-click throws Mjolnir**, **right-click throws Stormbreaker**
     - **Iron Man** (`REPULSOR!`) — metallic crimson & gold armor, glowing cyan LED eyes & Arc Reactor, walks when slow, **supersonic flight with dual 3D boot-jet thrusters** when moving fast, **fires cyan Repulsor plasma blast from matching left/right hand** on left/right click
     - **Captain America** (`AVENGERS!`) — winged blue helmet, vibranium star shield, walks when slow, **rides a 3D heavy cruiser motorcycle** with exhaust flames when moving fast, **throws spinning vibranium shield with the matching left/right hand** on left/right click
-    - **Dr. Doom** (`DOOM!`) — riveted iron mask, open green hood, pleated flowing cape, green click energy
+    - **Dr. Doom** (`DOOM!`) — riveted iron mask, open green hood, pleated flowing cape, **levitates with misty emerald-green ghostly trail** when moving fast, **casts occult hexagram dark-magic lightning blast** on click
     - **Spider-Man** (`THWIP!`) — walks when slow, **swings on silk web** when moving fast, raises hand & **shoots web** on click
     - **Draconia Malfoy** (`STUPEFY!`) — Nendoroid-style blonde hair, Slytherin uniform, walks when slow, **rides Nimbus broomstick** with stardust trail when moving fast, serious furrowed face & **wand spell blast** on click
 - **Multi-Monitor Mixed-DPI Native Support** (`PerMonitorV2`) — accurate tracking across laptop (125%/150%) and external monitors (100%).

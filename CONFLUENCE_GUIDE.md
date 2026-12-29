@@ -16,7 +16,7 @@
   - **Chibi Captain America:** Mũ xanh chữ **A** trắng & đôi cánh 3D, giáp xanh ngôi sao trắng + sọc đỏ trắng, găng & ủng đỏ, khiên Vibranium đỏ-trắng-xanh trên tay trái. **Đi bộ** khi di chuột chậm, **lái xe mô tô phân khối lớn 3D** (lốp béo, ống xả crôm phun lửa & khói, khiên đeo sau lưng) khi di chuột nhanh, và **click chuột bên nào thì vung tay bên đó ném khiên xoay boomerang (`AVENGERS!`)**!
   - **Chibi Draconia Malfoy:** Tóc vàng dài rẽ ngôi mái bay, khuyên tai vòng đen, mắt xanh lục bảo, đồng phục Slytherin (áo choàng đen lót xanh, áo len xám, cà vạt sọc xanh-bạc, váy xếp ly) và đũa thần trên tay. **Đi bộ** khi di chuột chậm, **cưỡi chổi Nimbus bay trên không kèm bụi sao** khi di chuột nhanh, và **mặt nghiêm nghị vung đũa bắn chưởng phép xanh (`STUPEFY!`)** mỗi khi click chuột!
   - **Chibi Spider-Man:** Mặt nạ đỏ có lưới mạng nhện & cặp mắt trắng viền đen, đồ đỏ-xanh biểu tượng nhện đen. **Đi bộ** khi di chuột chậm, **đu tơ bay trên không (`Web-Swing`)** khi di chuột nhanh, và **giơ tay bắn tơ + mạng nhện (`THWIP!`)** mỗi khi click chuột!
-  - **Chibi Dr. Doom:** Mũ trùm & áo choàng xanh rêu bay theo gió, 2 khóa cổ vàng, thắt lưng nâu khóa vàng, mặt nạ sắt có đinh tán & mắt hổ phách (bật ánh sáng xanh lục khi click / hô **`DOOM!`**), giáp tay & ủng thép.
+  - **Chibi Dr. Doom:** Mũ trùm & áo choàng xanh rêu bay theo gió, 2 khóa cổ vàng, thắt lưng nâu khóa vàng, mặt nạ sắt có đinh tán & mắt hổ phách bật xanh lục. **Đi bộ** khi di chuột chậm, **bay lơ lửng kèm làn sương mờ xanh lá ma mị** khi di chuột nhanh, và **click chuột phóng chưởng ma giáo vòng trận pháp lục giác + sét xoắn đen-xanh (`DOOM!`)**!
   - **Bộ ba Chiikawa chuẩn nguyên tác (dáng đầu tròn to bè, bụng nhỏ, mắt chấm trắng + vòng cung cười, má hồng 4 gạch chéo `////`):**
     - **Chiikawa:** Trắng sữa, tai gấu tròn nhỏ, miệng `ω`, đuôi bông trắng (bấm âm lượng kêu **`WA!!`**).
     - **Hachiware:** Mũ mái xanh da trời chia ngôi chữ **八**, tai mèo xanh bo tròn, miệng cười thè lưỡi hồng, đuôi ngắn chóp xanh (bấm âm lượng kêu **`NAA!`**).
@@ -29,8 +29,8 @@
 
 | Thao tác trên máy tính | Phản ứng của thú cưng |
 | --- | --- |
-| Di chuyển chuột chậm / nhanh | Đi bộ (`walk`) / Chạy (`run`) và xoay 3D theo hướng chuột *(riêng **Thor** sẽ **cầm Mjolnir bay kèm tia sét**, **Iron Man** sẽ **bay ngang gắn phản lực ở chân**, **Captain America** sẽ **lái xe mô tô phân khối lớn**, **Spider-Man** sẽ **đu tơ bay trên không**, **Draconia Malfoy** sẽ **cưỡi chổi bay kèm bụi sao** khi di chuột nhanh!)* |
-| Click chuột trái / phải | Vồ chân trái / phải kèm hiệu ứng *(**Thor** chuột trái quăng Mjolnir / chuột phải quăng Stormbreaker, **Iron Man** dùng tay cùng bên bắn chưởng Repulsor xanh-trắng, **Captain America** dùng tay cùng bên ném khiên Vibranium boomerang, **Spider-Man** giơ tay bắn tơ, **Draconia Malfoy** mặt nghiêm nghị vung đũa bắn chưởng phép xanh, **Dr. Doom** bắn tia năng lượng xanh!)* |
+| Di chuyển chuột chậm / nhanh | Đi bộ (`walk`) / Chạy (`run`) và xoay 3D theo hướng chuột *(riêng **Thor** sẽ **cầm Mjolnir bay kèm tia sét**, **Iron Man** sẽ **bay ngang gắn phản lực ở chân**, **Captain America** sẽ **lái xe mô tô phân khối lớn**, **Dr. Doom** sẽ **bay lơ lửng kèm làn sương mờ xanh lá**, **Spider-Man** sẽ **đu tơ bay trên không**, **Draconia Malfoy** sẽ **cưỡi chổi bay kèm bụi sao** khi di chuột nhanh!)* |
+| Click chuột trái / phải | Vồ chân trái / phải kèm hiệu ứng *(**Thor** chuột trái quăng Mjolnir / chuột phải quăng Stormbreaker, **Iron Man** dùng tay cùng bên bắn chưởng Repulsor xanh-trắng, **Captain America** dùng tay cùng bên ném khiên Vibranium boomerang, **Dr. Doom** phóng chưởng ma giáo vòng trận pháp lục giác & sét xoắn đen-xanh, **Spider-Man** giơ tay bắn tơ, **Draconia Malfoy** mặt nghiêm nghị vung đũa bắn chưởng phép xanh!)* |
 | Click chuột giữa | Nhảy vồ bằng cả 2 chân trước |
 | Cuộn con lăn chuột (Scroll) | Nhún nhảy phản ứng theo nhịp cuộn |
 | Lắc chuột nhẹ | Gừ gừ (`purr`), mắt cười `^ ^` + má hồng |
