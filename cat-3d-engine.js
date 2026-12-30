@@ -5225,6 +5225,7 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
   const isLeftClick = state === 'left-click';
   const isRightClick = state === 'right-click';
   const isMiddleClick = state === 'middle-click';
+  const isSpecial = state === 'special';
   const isDanceSad = state === 'dance-sad';
   const isDanceRock = state === 'dance-rock';
   const isDance = state === 'dance' || isDanceSad || isDanceRock;
@@ -5338,6 +5339,23 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     } else if (isPurr) {
       pelRx = Math.sin(t * 14) * 0.12;
       legT.fr.u[2] = 1.05;
+    } else if (isSpecial) {
+      // ---- AWAKENING RUNE (double-click special): levitates, Mjolnir raised to the sky, arms flung open ----
+      const p = Math.min(1, animProgress);
+      const rise = p < 0.18 ? p / 0.18 : p > 0.86 ? Math.max(0, (1 - p) / 0.14) : 1;
+      const hum = Math.sin(t * 22) * 0.012 * rise;
+      rootY = 0.34 * rise + hum;
+      pelRx = Math.sin(t * 3.2) * 0.04 * rise;
+      hdRz = 0.24 * rise;
+      legT.fr.u[2] = 0.3 + 2.6 * rise; // Mjolnir thrust overhead to call the lightning
+      legT.fr.u[0] = 0.18;
+      legT.fr.l[2] = 0.05;
+      legT.fl.u[0] = -0.35 - 0.9 * rise; // left arm flung wide, palm crackling
+      legT.fl.u[2] = 0.35 * rise;
+      legT.bl.u[2] = 0.18 * rise;
+      legT.bl.l[2] = -0.38 * rise;
+      legT.br.u[2] = 0.08 * rise;
+      legT.br.l[2] = -0.30 * rise;
     } else if (isDance) {
       // THOR ROCK-AND-ROLL GROOVE: headbanging + pumping Mjolnir to the music beat!
       rootY = beatBounce * 0.16;
@@ -6386,6 +6404,7 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     if (isDizzy) expr = 'dizzy';
     else if (isDanceSad) expr = 'sleep';
     else if (isDanceRock && bones.textures.click) expr = 'click';
+    else if (isSpecial && bones.textures.click) expr = 'click';
     else if (isPurr || isDance) expr = 'purr';
     else if (isMeow) expr = 'meow';
     else if ((isLeftClick || isRightClick || isMiddleClick) && bones.textures.click) expr = 'click';
@@ -6427,8 +6446,8 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     // Flowing cape billowing cleanly BEHIND back (strictly negative tz so it NEVER clips into torso or legs!)
     for (let i = 0; i < bones.tail.length; i++) {
       const seg = bones.tail[i];
-      const billow = isRun ? (species === 'thor' ? 0.28 : 0.42) : isMoving ? 0.24 : 0.10;
-      const wave = Math.sin(t * (isRun ? 14 : isMoving ? 9 : 2.8) - i * 0.75) * (isRun ? 0.12 : isMoving ? 0.10 : 0.04);
+      const billow = isSpecial ? 0.62 : isRun ? (species === 'thor' ? 0.28 : 0.42) : isMoving ? 0.24 : 0.10;
+      const wave = Math.sin(t * (isSpecial ? 16 : isRun ? 14 : isMoving ? 9 : 2.8) - i * 0.75) * (isSpecial ? 0.14 : isRun ? 0.12 : isMoving ? 0.10 : 0.04);
       const tz = isSleep || isDizzy ? -0.08 : -Math.max(0.06, billow + wave);
       dampRot(seg, 0, wave * 0.45, tz, blend, dt);
     }
@@ -6526,6 +6545,8 @@ export class StickerPet3DRenderer {
     this.lastRenderTime = now;
 
     this._ensureRig(settings);
+    // Special technique (double-click) is implemented per hero; others fall back to their power jump for now
+    if (state === 'special' && this.rig.species !== 'thor') state = 'middle-click';
     animateRigSmooth(this.rig, state, t, animProgress, yaw, dt);
     this.rig.root.updateMatrixWorld(true);
 
@@ -6571,6 +6592,9 @@ export class StickerPet3DRenderer {
       this.rig.root.updateMatrixWorld(true);
     }
 
+    // Awakening Rune: whole armored body glows with electric-blue light
+    const isThorSpecial = state === 'special' && this.rig.species === 'thor';
+    applyRigGlow(this.rig, isThorSpecial ? thorSpecialEnvelope(animProgress) * (0.30 + Math.sin(t * 19) * 0.08) : 0, '#7dd3fc');
     this.renderer.render(this.scene, this.camera);
 
     const size = settings.size || 1.0;
@@ -6626,6 +6650,12 @@ export class StickerPet3DRenderer {
       targetCtx.beginPath();
       targetCtx.ellipse(floorCenter.x, floorCenter.y, shadowRx, shadowRy, 0, 0, Math.PI * 2);
       targetCtx.fill();
+    }
+
+    // 1.4 THOR AWAKENING RUNE: glowing runic circle on the floor + light pillar (drawn BEHIND the hero)
+    if (state === 'special' && this.rig.species === 'thor') {
+      const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.2, pelvisWorld.z);
+      drawThorRuneCircle(targetCtx, floorCenter.x, floorCenter.y, bodyPt.x, bodyPt.y, Math.min(1, animProgress), t, size);
     }
 
     // 1.5 BEHIND-CHARACTER FLIGHT / EXHAUST TRAILS (Drawn BEFORE 3D sprite when moving South/East/West so trails NEVER cover the face!)
@@ -6820,7 +6850,17 @@ export class StickerPet3DRenderer {
       const aimY = -Math.sin(yaw);
       const dirLen = Math.hypot(aimX, aimY) || 1;
 
-      if (state === 'run' && bones.mjolnirTip) {
+      if (state === 'special') {
+        const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.22, pelvisWorld.z);
+        const headTop = projectLocal(headWorld.x, headWorld.y + 0.62, headWorld.z);
+        let hamPt = headTop;
+        if (bones.mjolnirTip) {
+          const mt = new THREE.Vector3();
+          bones.mjolnirTip.getWorldPosition(mt);
+          hamPt = projectLocal(mt.x, mt.y, mt.z);
+        }
+        drawThorAwakeningAura(targetCtx, bodyPt.x, bodyPt.y, hamPt.x, hamPt.y, headTop.x, headTop.y, Math.min(1, animProgress), t, size);
+      } else if (state === 'run' && bones.mjolnirTip) {
         const mt = new THREE.Vector3();
         bones.mjolnirTip.getWorldPosition(mt);
         const mp = projectLocal(mt.x, mt.y, mt.z);
@@ -6914,6 +6954,216 @@ export class StickerPet3DRenderer {
 
     targetCtx.restore();
   }
+}
+
+// ---- Rig emissive glow (used by special techniques) ----
+function applyRigGlow(rig, k, hex) {
+  if (!rig._glowMats) {
+    rig._glowMats = [];
+    const seen = new Set();
+    rig.root.traverse((o) => {
+      const m = o.material;
+      if (o.isMesh && m && !Array.isArray(m) && m.emissive && m !== rig.bones.beanMat && !seen.has(m)) {
+        seen.add(m);
+        rig._glowMats.push({ m, c: m.emissive.clone(), i: m.emissiveIntensity });
+      }
+    });
+    rig._glowColor = new THREE.Color(hex);
+    rig._glowK = 0;
+  }
+  if (k <= 0 && rig._glowK === 0) return;
+  rig._glowK = Math.max(0, k);
+  for (const g of rig._glowMats) {
+    g.m.emissive.copy(g.c).lerp(rig._glowColor, rig._glowK);
+    g.m.emissiveIntensity = g.i + (0.75 - g.i) * rig._glowK;
+  }
+}
+
+// Charge (0-18%) -> Awakened (18-86%) -> Release shockwave & fade (86-100%)
+function thorSpecialEnvelope(p) {
+  p = Math.max(0, Math.min(1, p));
+  if (p < 0.18) return p / 0.18;
+  if (p > 0.86) return Math.max(0, (1 - p) / 0.14);
+  return 1;
+}
+
+function hash01(i, seed) {
+  const v = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+function drawJaggedBolt(ctx, x0, y0, x1, y1, segs, jitter, seed, size, alpha) {
+  const dx = x1 - x0, dy = y1 - y0;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    const j = i === 0 || i === segs ? 0 : (hash01(i, seed) - 0.5) * 2 * jitter;
+    pts.push([x0 + dx * f + nx * j, y0 + dy * f + ny * j]);
+  }
+  const stroke = (col, w) => {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.stroke();
+  };
+  stroke(`rgba(56, 189, 248, ${(0.55 * alpha).toFixed(3)})`, 7 * size);
+  stroke(`rgba(186, 230, 253, ${(0.9 * alpha).toFixed(3)})`, 3.2 * size);
+  stroke(`rgba(255, 255, 255, ${alpha.toFixed(3)})`, 1.4 * size);
+}
+
+function drawThorRuneCircle(ctx, fx, fy, bx, by, p, t, size) {
+  const env = thorSpecialEnvelope(p);
+  if (env <= 0.01) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+
+  // Soft electric aura glowing BEHIND the body
+  const ar = (52 + Math.sin(t * 9) * 4) * size;
+  const ag = ctx.createRadialGradient(bx, by, 4 * size, bx, by, ar);
+  ag.addColorStop(0, `rgba(224, 242, 254, ${(0.55 * env).toFixed(3)})`);
+  ag.addColorStop(0.45, `rgba(56, 189, 248, ${(0.32 * env).toFixed(3)})`);
+  ag.addColorStop(1, 'rgba(14, 116, 144, 0)');
+  ctx.fillStyle = ag;
+  ctx.beginPath();
+  ctx.arc(bx, by, ar, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Light pillar rising from the rune circle
+  const pw = 30 * size;
+  const pg = ctx.createLinearGradient(fx, fy, fx, fy - 120 * size);
+  pg.addColorStop(0, `rgba(125, 211, 252, ${(0.35 * env).toFixed(3)})`);
+  pg.addColorStop(1, 'rgba(125, 211, 252, 0)');
+  ctx.fillStyle = pg;
+  ctx.fillRect(fx - pw, fy - 120 * size, pw * 2, 120 * size);
+
+  // Glowing runic circle on the floor (perspective ellipse), grows in during the charge
+  const grow = Math.min(1, p / 0.18);
+  const rx = 44 * size * (0.4 + 0.6 * grow);
+  const ry = rx * 0.36;
+  ctx.strokeStyle = `rgba(56, 189, 248, ${(0.5 * env).toFixed(3)})`;
+  ctx.lineWidth = 6 * size;
+  ctx.beginPath();
+  ctx.ellipse(fx, fy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(224, 242, 254, ${(0.95 * env).toFixed(3)})`;
+  ctx.lineWidth = 2 * size;
+  ctx.beginPath();
+  ctx.ellipse(fx, fy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(fx, fy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Rotating Elder-Futhark-style rune glyphs between the two rings
+  const glyphs = [
+    [[0, -1], [0, 1], [0, -0.2], [0.7, -0.9]],
+    [[0, -1], [0, 1], [0, -1], [0.7, -0.3], [0, 0.3]],
+    [[-0.6, -1], [0, 0], [0.6, -1], [0, 0], [0, 1]],
+    [[0, -1], [0, 1], [0, -1], [0.7, -0.4], [0, 0.1], [0.7, 1]],
+  ];
+  const n = 8;
+  ctx.strokeStyle = `rgba(240, 249, 255, ${env.toFixed(3)})`;
+  ctx.lineWidth = 1.6 * size;
+  for (let i = 0; i < n; i++) {
+    const a = t * 1.6 + (i / n) * Math.PI * 2;
+    const gx = fx + Math.cos(a) * rx * 0.86;
+    const gy = fy + Math.sin(a) * ry * 0.86;
+    const g = glyphs[i % glyphs.length];
+    const s = 4.2 * size;
+    ctx.beginPath();
+    ctx.moveTo(gx + g[0][0] * s, gy + g[0][1] * s);
+    for (let k = 1; k < g.length; k++) ctx.lineTo(gx + g[k][0] * s, gy + g[k][1] * s);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawThorAwakeningAura(ctx, bx, by, hx, hy, headX, headY, p, t, size) {
+  const env = thorSpecialEnvelope(p);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const seed = Math.floor(t * 14); // lightning re-strikes ~14 times per second
+
+  if (env > 0.01) {
+    // Crackling lightning arcs wrapping around the glowing body
+    for (let i = 0; i < 6; i++) {
+      const a0 = hash01(i, seed) * Math.PI * 2;
+      const a1 = a0 + 0.9 + hash01(i + 9, seed) * 1.4;
+      const r0 = (26 + hash01(i + 3, seed) * 8) * size;
+      const r1 = (40 + hash01(i + 5, seed) * 14) * size;
+      drawJaggedBolt(
+        ctx,
+        bx + Math.cos(a0) * r0, by + Math.sin(a0) * r0 * 1.25,
+        bx + Math.cos(a1) * r1, by + Math.sin(a1) * r1 * 1.25,
+        5, 6 * size, seed + i * 31, size, env * (0.65 + hash01(i, seed + 1) * 0.35)
+      );
+    }
+
+    // Sky bolt striking down onto raised Mjolnir while awakened
+    if (p > 0.2 && p < 0.86 && hash01(1, seed) > 0.25) {
+      drawJaggedBolt(ctx, hx + (hash01(2, seed) - 0.5) * 30 * size, hy - 95 * size, hx, hy, 7, 9 * size, seed + 77, size, env);
+      const hg = ctx.createRadialGradient(hx, hy, 1, hx, hy, 16 * size);
+      hg.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      hg.addColorStop(0.5, 'rgba(125, 211, 252, 0.6)');
+      hg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 16 * size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Floating electric sparks rising around the hero
+    for (let i = 0; i < 8; i++) {
+      const ph = (t * 1.6 + i * 0.125) % 1;
+      const sx = bx + (hash01(i, 3) - 0.5) * 70 * size;
+      const sy = by + 26 * size - ph * 70 * size;
+      ctx.fillStyle = `rgba(224, 242, 254, ${((1 - ph) * env).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, (2.6 - ph * 1.4) * size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // DAMAGE RELEASE: expanding thunder shockwave ring at the end of the technique
+  if (p > 0.8) {
+    const q = (p - 0.8) / 0.2;
+    const rr = (24 + q * 90) * size;
+    ctx.strokeStyle = `rgba(186, 230, 253, ${(1 - q).toFixed(3)})`;
+    ctx.lineWidth = (7 - q * 5) * size;
+    ctx.beginPath();
+    ctx.ellipse(bx, by + 18 * size, rr, rr * 0.42, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.2;
+      drawJaggedBolt(
+        ctx,
+        bx + Math.cos(a) * rr * 0.5, by + 18 * size + Math.sin(a) * rr * 0.21,
+        bx + Math.cos(a) * rr, by + 18 * size + Math.sin(a) * rr * 0.42,
+        3, 4 * size, seed + i * 13, size, 1 - q
+      );
+    }
+  }
+
+  // Technique name banner above the head
+  const bannerA = p < 0.1 ? p / 0.1 : p > 0.9 ? (1 - p) / 0.1 : 1;
+  if (bannerA > 0.02) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, bannerA));
+    ctx.font = `900 ${Math.round(12 * size)}px "Segoe UI Black", "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = 'AWAKENING RUNE!';
+    ctx.lineWidth = 4 * size;
+    ctx.strokeStyle = '#0c4a6e';
+    ctx.strokeText(label, headX, headY - 6 * size);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillText(label, headX, headY - 6 * size);
+  }
+  ctx.restore();
 }
 
 function drawRockFireDance(ctx, cx, cy, t, energy, size) {

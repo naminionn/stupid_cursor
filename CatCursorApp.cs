@@ -406,6 +406,7 @@ namespace CatCursor3D
         private double _envMean = 0;
         private double _envDev = 0;
         private double _musicSuppressSeconds = 0;
+        private int _lastLeftClickTick = 0;
         private double _clickPulse = 0;
         private double _elapsed = 0;
         private long _lastTickMs;
@@ -836,6 +837,7 @@ namespace CatCursor3D
             else if (action == "dizzy") SetTimedAction("dizzy", 2.4, "dizzy");
             else if (action == "purr") SetTimedAction("purr", 1.3, "purr");
             else if (action == "middle-click") SetTimedAction("middle-click", 0.55, "meow");
+            else if (action == "special") SetTimedAction("special", 2.4, "meow");
             else if (action == "sleep")
             {
                 _actionTimer = 0;
@@ -863,24 +865,41 @@ namespace CatCursor3D
                     // Any click/scroll instantly cancels the music dance and pauses Music React for 10s of idle time
                     _musicSuppressSeconds = 10.0;
                 }
+                bool inSpecial = _state == "special" && _actionTimer > 0;
                 if (msg == Native.WM_LBUTTONDOWN)
                 {
                     _clickPulse = 1.0;
-                    SetTimedAction("left-click", 0.38, "paw");
+                    if (!inSpecial)
+                    {
+                        int nowTick = Environment.TickCount;
+                        int gap = unchecked(nowTick - _lastLeftClickTick);
+                        if (_lastLeftClickTick != 0 && gap > 0 && gap <= 380)
+                        {
+                            _lastLeftClickTick = 0;
+                            SetTimedAction("special", 2.4, "meow");
+                        }
+                        else
+                        {
+                            _lastLeftClickTick = nowTick;
+                            SetTimedAction("left-click", 0.38, "paw");
+                        }
+                    }
                 }
                 else if (msg == Native.WM_RBUTTONDOWN)
                 {
                     _clickPulse = 1.0;
-                    SetTimedAction("right-click", 0.38, "paw");
+                    _lastLeftClickTick = 0;
+                    if (!inSpecial) SetTimedAction("right-click", 0.38, "paw");
                 }
                 else if (msg == Native.WM_MBUTTONDOWN)
                 {
                     _clickPulse = 1.0;
-                    SetTimedAction("middle-click", 0.5, "meow");
+                    _lastLeftClickTick = 0;
+                    if (!inSpecial) SetTimedAction("middle-click", 0.5, "meow");
                 }
                 else if (msg == Native.WM_MOUSEWHEEL)
                 {
-                    if (_state != "dizzy") SetTimedAction("scroll", 0.44, null);
+                    if (!inSpecial && _state != "dizzy") SetTimedAction("scroll", 0.44, null);
                 }
             }
             return Native.CallNextHookEx(_mouseHook, nCode, wParam, lParam);

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Thor — Awakening Rune (Double-Click Special) Demo</title>
+  <style>
+    body { margin: 0; padding: 20px; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f4f2; color: #18181b; }
+    h1 { margin: 0 0 10px; font-size: 20px; }
+    .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .card { background: #fff; border-radius: 16px; padding: 12px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .card h2 { margin: 0 0 8px; font-size: 14px; }
+    canvas { width: 220px; height: 220px; display: block; margin: 0 auto; background: #e8eaed; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Thor — Double-Click Special: AWAKENING RUNE ⚡ (Charge → Awakened → Damage Release)</h1>
+  <div class="row" id="grid"></div>
+  <script type="module">
+    import { StickerPet3DRenderer } from './cat-3d-engine.js?v=special1';
+    const cases = [
+      { title: '1. Tụ lực (Charge 12%)', p: 0.12, yaw: -Math.PI / 2.3 },
+      { title: '2. Thức tỉnh (Awakened 45%)', p: 0.45, yaw: -Math.PI / 2.3 },
+      { title: '3. Thức tỉnh — góc ngang', p: 0.6, yaw: 0 },
+      { title: '4. Xả sát thương (Release 92%)', p: 0.92, yaw: -Math.PI / 2.3 },
+      { title: '▶ Chạy lặp toàn bộ chiêu (2.4s)', loop: true, yaw: -Math.PI / 2.3 },
+      { title: '▶ Chạy lặp — góc 3/4', loop: true, yaw: -Math.PI / 4 },
+      { title: '▶ Chạy lặp — góc sau (áo choàng)', loop: true, yaw: Math.PI / 2 },
+      { title: 'Đối chiếu: Thor đứng thường', p: 0, idle: true, yaw: -Math.PI / 2.3 },
+    ];
+    const items = [];
+    const grid = document.getElementById('grid');
+    for (const cs of cases) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<h2>${cs.title}</h2>`;
+      const c = document.createElement('canvas');
+      c.width = 280; c.height = 280;
+      card.appendChild(c);
+      grid.appendChild(card);
+      items.push({ ...cs, ctx: c.getContext('2d'), renderer: new StickerPet3DRenderer(220) });
+    }
+    function loop(now) {
+      const t = now / 1000;
+      for (const it of items) {
+        const p = it.loop ? (t % 2.4) / 2.4 : it.p;
+        it.ctx.clearRect(0, 0, 280, 280);
+        it.renderer.render(
+          it.ctx, 140, 178,
+          { pet: 'thor', size: 1.3, chubbiness: 1.25, stickerOutline: true, outlineWidth: 4, showShadow: true },
+          it.idle ? 'idle' : 'special', t, p, it.yaw
+        );
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

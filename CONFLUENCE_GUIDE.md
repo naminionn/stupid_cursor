@@ -31,6 +31,7 @@
 | --- | --- |
 | Di chuyển chuột chậm / nhanh | Đi bộ (`walk`) / Chạy (`run`) và xoay 3D theo hướng chuột *(riêng **Thor** sẽ **cầm Mjolnir bay kèm tia sét**, **Iron Man** sẽ **bay ngang gắn phản lực ở chân**, **Captain America** sẽ **lái xe mô tô phân khối lớn**, **Dr. Doom** sẽ **bay lơ lửng kèm làn sương mờ xanh lá**, **Spider-Man** sẽ **đu tơ bay trên không**, **Draconia Malfoy** sẽ **cưỡi chổi bay kèm bụi sao** khi di chuột nhanh!)* |
 | Click chuột trái / phải | Vồ chân trái / phải kèm hiệu ứng *(**Thor** chuột trái quăng Mjolnir / chuột phải quăng Stormbreaker, **Iron Man** dùng tay cùng bên bắn chưởng Repulsor xanh-trắng, **Captain America** dùng tay cùng bên ném khiên Vibranium boomerang, **Dr. Doom** phóng chưởng ma giáo vòng trận pháp lục giác & sét xoắn đen-xanh, **Spider-Man** giơ tay bắn tơ, **Draconia Malfoy** mặt nghiêm nghị vung đũa bắn chưởng phép xanh!)* |
+| Nhấp đúp chuột trái (Double-Click) | **Chiêu đặc biệt (Special Technique):** Riêng **Thor** kích hoạt **Awakening Rune ⚡** (vòng trận chữ rune xoay tròn dưới chân, bay lơ lửng giơ cao Mjolnir, toàn thân rực sáng xanh điện & hào quang sét, xả sóng sấm sét sát thương!) |
 | Click chuột giữa | Nhảy vồ bằng cả 2 chân trước |
 | Cuộn con lăn chuột (Scroll) | Nhún nhảy phản ứng theo nhịp cuộn |
 | Lắc chuột nhẹ | Gừ gừ (`purr`), mắt cười `^ ^` + má hồng |

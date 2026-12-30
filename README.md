@@ -8,7 +8,7 @@ Lightweight, portable **3D animated desktop cursor companion** for Windows inspi
   - **Cats & Pets:** Orange Tabby, Black Cat, Tuxedo, Calico, White Cat, Shiba Inu, Red Panda, Grey Rabbit
   - **Chiikawa Trio:** Chiikawa (`WA!!`), Hachiware (`NAA!`), Usagi (`YAHA!`)
   - **Special Chibi Heroes:**
-    - **Thor** (`FOR ASGARD!`) — winged silver Asgardian helmet, flowing non-clipping crimson cape, walks when slow, **flies holding Mjolnir with lightning trails** when moving fast, **left-click throws Mjolnir**, **right-click throws Stormbreaker**
+    - **Thor** (`FOR ASGARD!`) — winged silver Asgardian helmet, flowing non-clipping crimson cape, walks when slow, **flies holding Mjolnir with lightning trails** when moving fast, **left-click throws Mjolnir**, **right-click throws Stormbreaker**, **left double-click unleashes Awakening Rune ⚡** (glowing runic circle, levitation, electrified body glow, lightning aura & shockwave release)
     - **Iron Man** (`REPULSOR!`) — metallic crimson & gold armor, glowing cyan LED eyes & Arc Reactor, walks when slow, **supersonic flight with dual 3D boot-jet thrusters** when moving fast, **fires cyan Repulsor plasma blast from matching left/right hand** on left/right click
     - **Captain America** (`AVENGERS!`) — winged blue helmet, vibranium star shield, walks when slow, **rides a 3D heavy cruiser motorcycle** with exhaust flames when moving fast, **throws spinning vibranium shield with the matching left/right hand** on left/right click
     - **Dr. Doom** (`DOOM!`) — riveted iron mask, open green hood, pleated flowing cape, **levitates with misty emerald-green ghostly trail** when moving fast, **casts occult hexagram dark-magic lightning blast** on click
