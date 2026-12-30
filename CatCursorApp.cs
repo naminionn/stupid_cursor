@@ -83,8 +83,12 @@ namespace CatCursor3D
                     _enumerator = (IMMDeviceEnumerator)(new MMDeviceEnumeratorComObject());
                 }
                 IMMDevice device;
-                // eRender = 0 (speakers/headphones output), eMultimedia = 1
-                int hr = _enumerator.GetDefaultAudioEndpoint(0, 1, out device);
+                // eRender = 0 (speakers/headphones output), eConsole = 0 (fallback eMultimedia = 1)
+                int hr = _enumerator.GetDefaultAudioEndpoint(0, 0, out device);
+                if (hr != 0 || device == null)
+                {
+                    hr = _enumerator.GetDefaultAudioEndpoint(0, 1, out device);
+                }
                 if (hr == 0 && device != null)
                 {
                     Guid iid = new Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064");
@@ -566,6 +570,7 @@ namespace CatCursor3D
                 _overlays.Add(ov);
 
                 await ov.WebView.EnsureCoreWebView2Async(_wvEnv);
+                try { await ov.WebView.CoreWebView2.CallDevToolsProtocolMethodAsync("Network.setCacheDisabled", "{\"cacheDisabled\":true}"); } catch { }
                 ov.WebView.CoreWebView2.SetVirtualHostNameToFolderMapping("app.local", _appDir, CoreWebView2HostResourceAccessKind.Allow);
                 await ov.WebView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(BRIDGE_JS);
                 ov.WebView.CoreWebView2.NavigationCompleted += delegate
@@ -581,6 +586,7 @@ namespace CatCursor3D
         {
             if (_settingsWebView == null || _settingsWebView.IsDisposed || _settingsWebView.CoreWebView2 != null) return;
             await _settingsWebView.EnsureCoreWebView2Async(_wvEnv);
+            try { await _settingsWebView.CoreWebView2.CallDevToolsProtocolMethodAsync("Network.setCacheDisabled", "{\"cacheDisabled\":true}"); } catch { }
             _settingsWebView.CoreWebView2.SetVirtualHostNameToFolderMapping("app.local", _appDir, CoreWebView2HostResourceAccessKind.Allow);
             await _settingsWebView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(BRIDGE_JS);
             _settingsWebView.CoreWebView2.WebMessageReceived += OnSettingsMessage;
@@ -921,6 +927,59 @@ namespace CatCursor3D
                 }
                 _speed = speed;
 
+                // Continuously monitor live speaker audio so pet reacts immediately when mouse stops!
+                if (_settings.musicReact)
+                {
+                    float peak = _audioMeter.GetPeakLevel();
+                    if (peak > 0.012f)
+                    {
+                        _musicActiveSeconds = Math.Min(3.0, _musicActiveSeconds + dt);
+                        if (_musicActiveSeconds > 0.28)
+                        {
+                            _musicHoldSeconds = 1.6;
+                        }
+                    }
+                    else
+                    {
+                        _musicActiveSeconds = Math.Max(0, _musicActiveSeconds - dt * 1.5);
+                        _musicHoldSeconds = Math.Max(0, _musicHoldSeconds - dt);
+                    }
+                    double targetAudio = Math.Min(1.0, Math.Pow(peak, 0.55) * 1.35);
+                    _smoothAudioLevel += (targetAudio - _smoothAudioLevel) * Math.Min(1.0, dt * 14.0);
+                    _avgAudioEnergy += (peak - _avgAudioEnergy) * Math.Min(1.0, dt * 1.2);
+                    _shortAudioAvg += (peak - _shortAudioAvg) * Math.Min(1.0, dt * 7.5);
+                    _beatCooldown = Math.Max(0, _beatCooldown - dt);
+                    if (peak > _shortAudioAvg * 1.24 + 0.04 && _beatCooldown == 0)
+                    {
+                        _beatRate = Math.Min(8.0, _beatRate + 1.0);
+                        _beatCooldown = 0.14;
+                    }
+                    _beatRate = Math.Max(0, _beatRate - dt * 0.85);
+                    _moodHoldTimer = Math.Max(0, _moodHoldTimer - dt);
+
+                    if (_settings.musicMood == "sad") _detectedMood = "dance-sad";
+                    else if (_settings.musicMood == "rock") _detectedMood = "dance-rock";
+                    else if (_settings.musicMood == "happy") _detectedMood = "dance";
+                    else if (_moodHoldTimer == 0)
+                    {
+                        string nextMood;
+                        if (_avgAudioEnergy > 0.36 || _beatRate > 3.8 || peak > 0.78f) nextMood = "dance-rock";
+                        else if (_avgAudioEnergy < 0.16 && _beatRate < 1.3) nextMood = "dance-sad";
+                        else nextMood = "dance";
+
+                        if (nextMood != _detectedMood)
+                        {
+                            _detectedMood = nextMood;
+                            _moodHoldTimer = 2.4;
+                        }
+                    }
+                }
+                else
+                {
+                    _musicHoldSeconds = 0;
+                    _musicActiveSeconds = 0;
+                }
+
                 if (_actionTimer > 0)
                 {
                     _actionTimer = Math.Max(0, _actionTimer - dt);
@@ -941,69 +1000,7 @@ namespace CatCursor3D
                     else
                     {
                         _idleSeconds += dt;
-                        bool isDancing = false;
-                        if (_settings.musicReact)
-                        {
-                            float peak = _audioMeter.GetPeakLevel();
-                            if (peak > 0.014f)
-                            {
-                                _musicActiveSeconds = Math.Min(3.0, _musicActiveSeconds + dt);
-                                if (_musicActiveSeconds > 0.35)
-                                {
-                                    _musicHoldSeconds = 1.6;
-                                }
-                            }
-                            else
-                            {
-                                _musicActiveSeconds = Math.Max(0, _musicActiveSeconds - dt * 1.5);
-                                _musicHoldSeconds = Math.Max(0, _musicHoldSeconds - dt);
-                            }
-                            double targetAudio = Math.Min(1.0, Math.Pow(peak, 0.55) * 1.35);
-                            _smoothAudioLevel += (targetAudio - _smoothAudioLevel) * Math.Min(1.0, dt * 14.0);
-                            _avgAudioEnergy += (peak - _avgAudioEnergy) * Math.Min(1.0, dt * 1.2);
-                            _shortAudioAvg += (peak - _shortAudioAvg) * Math.Min(1.0, dt * 7.5);
-                            _beatCooldown = Math.Max(0, _beatCooldown - dt);
-                            if (peak > _shortAudioAvg * 1.26 + 0.045 && _beatCooldown == 0)
-                            {
-                                _beatRate = Math.Min(8.0, _beatRate + 1.0);
-                                _beatCooldown = 0.14;
-                            }
-                            _beatRate = Math.Max(0, _beatRate - dt * 0.85);
-                            _moodHoldTimer = Math.Max(0, _moodHoldTimer - dt);
-
-                            string nextMood = _detectedMood;
-                            if (_settings.musicMood == "sad") nextMood = "dance-sad";
-                            else if (_settings.musicMood == "rock") nextMood = "dance-rock";
-                            else if (_settings.musicMood == "happy") nextMood = "dance";
-                            else if (_moodHoldTimer == 0)
-                            {
-                                // Auto acoustic mood classifier:
-                                // High energy / rapid punchy beats -> Rock (Múa lửa!)
-                                // Low gentle steady energy -> Sad/Ballad (Ủ rũ!)
-                                // Rhythmic medium-upbeat -> Happy Pop Dance!
-                                if (_avgAudioEnergy > 0.36 || _beatRate > 3.8 || peak > 0.78f) nextMood = "dance-rock";
-                                else if (_avgAudioEnergy < 0.16 && _beatRate < 1.3) nextMood = "dance-sad";
-                                else nextMood = "dance";
-
-                                if (nextMood != _detectedMood)
-                                {
-                                    _detectedMood = nextMood;
-                                    _moodHoldTimer = 2.4;
-                                }
-                            }
-                            else
-                            {
-                                nextMood = _detectedMood;
-                            }
-
-                            if (_musicHoldSeconds > 0 && _idleSeconds > 0.55)
-                            {
-                                isDancing = true;
-                                _detectedMood = nextMood;
-                            }
-                        }
-
-                        if (isDancing)
+                        if (_settings.musicReact && _musicHoldSeconds > 0 && _idleSeconds > 0.40)
                         {
                             _state = _detectedMood;
                         }
