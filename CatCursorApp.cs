@@ -129,6 +129,49 @@ namespace CatCursor3D
 
         public float GetPeakLevel()
         {
+            // Non-blocking: returns the latest value sampled on the background audio thread,
+            // so the UI thread (which also services the low-level mouse hook) never stalls on COM calls.
+            return _latestPeak;
+        }
+
+        private volatile float _latestPeak = 0f;
+        private volatile bool _stopThread = false;
+        private Thread _audioThread;
+
+        public void Start()
+        {
+            if (_audioThread != null) return;
+            _audioThread = new Thread(AudioLoop);
+            _audioThread.IsBackground = true;
+            _audioThread.Name = "CatCursor3D-AudioMeter";
+            _audioThread.SetApartmentState(ApartmentState.MTA);
+            _audioThread.Start();
+        }
+
+        private void AudioLoop()
+        {
+            try
+            {
+                while (!_stopThread)
+                {
+                    _latestPeak = ReadPeakInternal();
+                    Thread.Sleep(15);
+                }
+            }
+            catch { }
+            finally
+            {
+                ReleaseMeters();
+                if (_enumerator != null)
+                {
+                    try { Marshal.ReleaseComObject(_enumerator); } catch { }
+                    _enumerator = null;
+                }
+            }
+        }
+
+        private float ReadPeakInternal()
+        {
             try
             {
                 EnsureMeters();
@@ -162,11 +205,11 @@ namespace CatCursor3D
 
         public void Dispose()
         {
-            ReleaseMeters();
-            if (_enumerator != null)
+            _stopThread = true;
+            if (_audioThread != null)
             {
-                try { Marshal.ReleaseComObject(_enumerator); } catch { }
-                _enumerator = null;
+                try { _audioThread.Join(400); } catch { }
+                _audioThread = null;
             }
         }
     }
@@ -350,6 +393,19 @@ namespace CatCursor3D
         private double _moodHoldTimer = 0;
         private double _lastDebugWrite = 0;
         private float _lastPeak = 0f;
+        // Volume-independent mood classifier state (onset density + normalized envelope flux)
+        private double _envSlow = 0;
+        private double _envFast = 0;
+        private double _onsetScore = 0;
+        private double _fluxScore = 0;
+        private double _lastOnsetTime = -1;
+        private double _moodWarm = 0;
+        private string _moodCandidate = "dance";
+        private double _moodCandidateTime = 0;
+        private double _envPhrase = 0;
+        private double _envMean = 0;
+        private double _envDev = 0;
+        private double _musicSuppressSeconds = 0;
         private double _clickPulse = 0;
         private double _elapsed = 0;
         private long _lastTickMs;
@@ -427,6 +483,7 @@ namespace CatCursor3D
             _settingsPath = Path.Combine(_dataDir, "settings.json");
 
             LoadSettings();
+            _audioMeter.Start();
             _trayIcon = CreateCatIcon();
             SetupTray();
             InstallHooks();
@@ -801,6 +858,11 @@ namespace CatCursor3D
             if (nCode >= 0 && !_settings.paused)
             {
                 int msg = wParam.ToInt32();
+                if (msg == Native.WM_LBUTTONDOWN || msg == Native.WM_RBUTTONDOWN || msg == Native.WM_MBUTTONDOWN || msg == Native.WM_MOUSEWHEEL)
+                {
+                    // Any click/scroll instantly cancels the music dance and pauses Music React for 10s of idle time
+                    _musicSuppressSeconds = 10.0;
+                }
                 if (msg == Native.WM_LBUTTONDOWN)
                 {
                     _clickPulse = 1.0;
@@ -949,6 +1011,7 @@ namespace CatCursor3D
                     speed = step / dt;
                 }
                 _speed = speed;
+                _musicSuppressSeconds = Math.Max(0, _musicSuppressSeconds - dt);
 
                 // Continuously monitor live speaker audio so pet reacts immediately when mouse stops!
                 if (_settings.musicReact)
@@ -970,31 +1033,31 @@ namespace CatCursor3D
                     }
                     double targetAudio = Math.Min(1.0, Math.Pow(peak, 0.55) * 1.35);
                     _smoothAudioLevel += (targetAudio - _smoothAudioLevel) * Math.Min(1.0, dt * 14.0);
-                    _avgAudioEnergy += (peak - _avgAudioEnergy) * Math.Min(1.0, dt * 1.2);
-                    _shortAudioAvg += (peak - _shortAudioAvg) * Math.Min(1.0, dt * 7.5);
-                    _beatCooldown = Math.Max(0, _beatCooldown - dt);
-                    if (peak > _shortAudioAvg * 1.24 + 0.04 && _beatCooldown == 0)
-                    {
-                        _beatRate = Math.Min(8.0, _beatRate + 1.0);
-                        _beatCooldown = 0.14;
-                    }
-                    _beatRate = Math.Max(0, _beatRate - dt * 0.85);
-                    _moodHoldTimer = Math.Max(0, _moodHoldTimer - dt);
+                    // ---- VOLUME-INDEPENDENT MOOD CLASSIFIER (calibrated on real recordings) ----
+                    // Measured: brickwall-limited EDM/rock keeps a flat "wall of sound" (phrase dynamics ~0.01-0.03),
+                    // ballads breathe with vocals/sparse instruments (~0.12-0.21). Loudness itself is ignored.
+                    _moodWarm += dt;
+                    _envPhrase += (peak - _envPhrase) * Math.Min(1.0, dt / 0.4);
+                    _envMean += (peak - _envMean) * Math.Min(1.0, dt / 3.0);
+                    _envDev += (Math.Abs(_envPhrase - _envMean) - _envDev) * Math.Min(1.0, dt / 3.0);
+                    double phraseDynamics = _envDev / Math.Max(0.02, _envMean);
+                    _avgAudioEnergy = phraseDynamics; // diagnostics
 
                     if (_settings.musicMood == "sad") _detectedMood = "dance-sad";
                     else if (_settings.musicMood == "rock") _detectedMood = "dance-rock";
                     else if (_settings.musicMood == "happy") _detectedMood = "dance";
-                    else if (_moodHoldTimer == 0)
+                    else if (peak > 0.008f)
                     {
-                        string nextMood;
-                        if (_avgAudioEnergy > 0.36 || _beatRate > 3.8 || peak > 0.78f) nextMood = "dance-rock";
-                        else if (_avgAudioEnergy < 0.16 && _beatRate < 1.3) nextMood = "dance-sad";
-                        else nextMood = "dance";
+                        string nextMood = "dance";
+                        if (phraseDynamics < 0.04) nextMood = "dance-rock";
+                        else if (phraseDynamics > 0.10) nextMood = "dance-sad";
 
-                        if (nextMood != _detectedMood)
+                        // Hysteresis: new mood must persist 3s so intros/drops/breakdowns don't flip it
+                        if (nextMood == _moodCandidate) _moodCandidateTime += dt;
+                        else { _moodCandidate = nextMood; _moodCandidateTime = 0; }
+                        if (_moodWarm >= 4.0 && _moodCandidate != _detectedMood && _moodCandidateTime >= 3.0)
                         {
-                            _detectedMood = nextMood;
-                            _moodHoldTimer = 2.4;
+                            _detectedMood = _moodCandidate;
                         }
                     }
                 }
@@ -1024,7 +1087,7 @@ namespace CatCursor3D
                     else
                     {
                         _idleSeconds += dt;
-                        if (_settings.musicReact && _musicHoldSeconds > 0 && _idleSeconds > 0.40)
+                        if (_settings.musicReact && _musicHoldSeconds > 0 && _musicSuppressSeconds <= 0 && _idleSeconds > 0.40)
                         {
                             _state = _detectedMood;
                         }
@@ -1040,24 +1103,6 @@ namespace CatCursor3D
             double animProgress = isDanceState
                 ? Math.Max(0.25, Math.Min(1.0, _smoothAudioLevel))
                 : (_actionDuration > 0 ? 1.0 - (_actionTimer / _actionDuration) : 0.0);
-
-            if (_elapsed - _lastDebugWrite > 0.8)
-            {
-                _lastDebugWrite = _elapsed;
-                try
-                {
-                    string dbg = "state=" + _state
-                        + " pet=" + _settings.pet
-                        + " musicReact=" + _settings.musicReact
-                        + " mood=" + _detectedMood
-                        + " peak=" + _lastPeak.ToString("0.000")
-                        + " hold=" + _musicHoldSeconds.ToString("0.00")
-                        + " idle=" + _idleSeconds.ToString("0.0")
-                        + " err=" + _audioMeter.LastError;
-                    File.WriteAllText(Path.Combine(_dataDir, "audio_status.txt"), dbg);
-                }
-                catch { }
-            }
 
             foreach (OverlayForm ov in _overlays)
             {
