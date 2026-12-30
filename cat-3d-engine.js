@@ -5225,6 +5225,14 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
   const isLeftClick = state === 'left-click';
   const isRightClick = state === 'right-click';
   const isMiddleClick = state === 'middle-click';
+  const isDanceSad = state === 'dance-sad';
+  const isDanceRock = state === 'dance-rock';
+  const isDance = state === 'dance' || isDanceSad || isDanceRock;
+  const beatEnergy = isDance ? Math.max(0.32, Math.min(1.0, animProgress || 0.7)) : 0;
+  const grooveFreq = isDanceRock ? 16.5 : isDanceSad ? 2.8 : 9.6;
+  const groove = Math.sin(t * grooveFreq);
+  const groove2 = Math.sin(t * (grooveFreq * 0.5));
+  const beatBounce = isDanceSad ? 0 : Math.abs(groove) * beatEnergy * (isDanceRock ? 1.55 : 1.0);
 
   const blend = isLieDown || isSleep || isSit || isWakeUp ? 4.2 : 14.0;
   const gaitSpeed = isRun ? 16.5 : 10.5;
@@ -5330,6 +5338,18 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     } else if (isPurr) {
       pelRx = Math.sin(t * 14) * 0.12;
       legT.fr.u[2] = 1.05;
+    } else if (isDance) {
+      // THOR ROCK-AND-ROLL GROOVE: headbanging + pumping Mjolnir to the music beat!
+      rootY = beatBounce * 0.16;
+      pelRx = groove2 * 0.16 * beatEnergy;
+      hdRz = -0.10 + beatBounce * 0.24;
+      hdRx = groove2 * 0.18 * beatEnergy;
+      legT.fr.u[2] = 1.15 + beatBounce * 0.55;
+      legT.fr.u[0] = 0.25;
+      legT.fl.u[2] = 0.35 + Math.max(0, -groove) * 0.65 * beatEnergy;
+      legT.fl.u[0] = -0.45;
+      legT.bl.u[2] = groove * 0.22 * beatEnergy;
+      legT.br.u[2] = -groove * 0.22 * beatEnergy;
     } else if (isLeftClick || isRightClick || isMiddleClick || isMeow) {
       // LEFT-CLICK: Hurls Mjolnir! RIGHT-CLICK: Hurls Stormbreaker!
       const p = Math.sin(Math.min(1, animProgress) * Math.PI);
@@ -5450,6 +5470,18 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     } else if (isPurr) {
       pelRx = Math.sin(t * 14) * 0.12;
       legT.fr.u[2] = 1.0;
+    } else if (isDance) {
+      // IRON MAN HOVER-GROOVE: bobbing slightly off the floor vibing with repulsor palms!
+      rootY = 0.10 + beatBounce * 0.18;
+      pelRx = groove2 * 0.16 * beatEnergy;
+      hdRx = groove2 * 0.20 * beatEnergy;
+      hdRz = beatBounce * 0.16;
+      legT.fl.u[2] = 0.75 + Math.max(0, groove) * 0.75 * beatEnergy;
+      legT.fr.u[2] = 0.75 + Math.max(0, -groove) * 0.75 * beatEnergy;
+      legT.fl.u[0] = -0.45;
+      legT.fr.u[0] = 0.45;
+      legT.bl.u[2] = groove * 0.20 * beatEnergy;
+      legT.br.u[2] = -groove * 0.20 * beatEnergy;
     } else if (isLeftClick || isRightClick || isMiddleClick || isMeow) {
       // CLICK LEFT -> LEFT HAND REPULSOR BLAST! CLICK RIGHT -> RIGHT HAND REPULSOR BLAST!
       const p = Math.sin(Math.min(1, animProgress) * Math.PI);
@@ -5580,6 +5612,16 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     } else if (isPurr) {
       pelRx = Math.sin(t * 14) * 0.12;
       legT.fr.u[2] = 1.05;
+    } else if (isDance) {
+      // CAPTAIN AMERICA HERO GROOVE: tapping shield & right fist to the rhythm!
+      rootY = beatBounce * 0.14;
+      pelRx = groove2 * 0.15 * beatEnergy;
+      hdRx = groove2 * 0.18 * beatEnergy;
+      hdRz = beatBounce * 0.14;
+      legT.fl.u[2] = 0.45 + Math.max(0, groove) * 0.50 * beatEnergy;
+      legT.fr.u[2] = 0.55 + Math.max(0, -groove) * 0.75 * beatEnergy;
+      legT.bl.u[2] = groove * 0.22 * beatEnergy;
+      legT.br.u[2] = -groove * 0.22 * beatEnergy;
     } else if (isThrowing) {
       // CLICK LEFT -> LEFT HAND THROWS SHIELD! CLICK RIGHT -> RIGHT HAND THROWS SHIELD!
       const p = Math.sin(Math.min(1, animProgress) * Math.PI);
@@ -5689,6 +5731,17 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     } else if (isPurr) {
       pelRx = Math.sin(t * 14) * 0.12;
       legT.fr.u[2] = 0.85;
+    } else if (isDance) {
+      // DRACONIA MALFOY MAGICAL CONDUCTOR SWAY: swaying & conducting the music with her wand!
+      rootY = beatBounce * 0.14;
+      pelRx = groove2 * 0.16 * beatEnergy;
+      hdRx = groove2 * 0.20 * beatEnergy;
+      hdRz = beatBounce * 0.12;
+      legT.fr.u[2] = 0.85 + Math.sin(t * 9.6) * 0.48 * beatEnergy;
+      legT.fr.u[0] = 0.35 + groove2 * 0.25 * beatEnergy;
+      legT.fl.u[2] = 0.35 + Math.max(0, -groove) * 0.55 * beatEnergy;
+      legT.bl.u[2] = groove * 0.18 * beatEnergy;
+      legT.br.u[2] = -groove * 0.18 * beatEnergy;
     } else if (isMeow || isLeftClick || isRightClick || isMiddleClick) {
       // SERIOUS FACE + THRUSTS WAND CLEANLY FORWARD AWAY FROM FACE CASTING EMERALD SPELL BLAST!
       const p = Math.sin(Math.min(1, animProgress) * Math.PI);
@@ -5801,6 +5854,15 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
       pelRx = Math.sin(t * 14) * 0.14;
       legT.fl.u[2] = 0.85;
       legT.fr.u[2] = 0.85;
+    } else if (isDance) {
+      // SPIDER-MAN FUNKY HIP-HOP GROOVE!
+      rootY = beatBounce * 0.18;
+      pelRx = groove2 * 0.20 * beatEnergy;
+      hdRx = groove2 * 0.22 * beatEnergy;
+      legT.fl.u[2] = 0.70 + Math.max(0, groove) * 0.90 * beatEnergy;
+      legT.fr.u[2] = 0.70 + Math.max(0, -groove) * 0.90 * beatEnergy;
+      legT.bl.u[2] = groove * 0.28 * beatEnergy;
+      legT.br.u[2] = -groove * 0.28 * beatEnergy;
     } else if (isMeow) {
       // Double web-shooter heroic pose ("THWIP!")
       const p = Math.sin(Math.min(1, animProgress) * Math.PI);
@@ -5927,6 +5989,16 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
       pelRx = Math.sin(t * 14) * 0.12;
       legT.fl.u[2] = 0.65;
       legT.fr.u[2] = 0.65;
+    } else if (isDance) {
+      // DR. DOOM RHYTHMIC SYMPHONY NOD & GAUNTLET GROOVE!
+      rootY = beatBounce * 0.12;
+      pelRx = groove2 * 0.14 * beatEnergy;
+      hdRz = -0.06 + beatBounce * 0.18;
+      hdRx = groove2 * 0.14 * beatEnergy;
+      legT.fl.u[2] = 0.75 + Math.max(0, groove) * 0.60 * beatEnergy;
+      legT.fr.u[2] = 0.75 + Math.max(0, -groove) * 0.60 * beatEnergy;
+      legT.bl.u[2] = groove * 0.18 * beatEnergy;
+      legT.br.u[2] = -groove * 0.18 * beatEnergy;
     } else if (isMeow) {
       // Raises both gauntlets triumphantly ("DOOM!")
       const p = Math.sin(Math.min(1, animProgress) * Math.PI);
@@ -6063,6 +6135,17 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
       pelRx = Math.sin(t * 14) * 0.16;
       legT.fl.u[0] = -1.1;
       legT.fr.u[0] = 1.1;
+    } else if (isDance) {
+      // CHIIKAWA / HACHIWARE / USAGI ADORABLE HAPPY DANCE (swaying hips + waving little arms up & down!)
+      rootY = beatBounce * 0.18;
+      pelRx = groove2 * 0.22 * beatEnergy;
+      hdRx = groove2 * 0.18 * beatEnergy;
+      legT.fl.u[0] = -0.75 - Math.max(0, groove) * 1.15 * beatEnergy;
+      legT.fr.u[0] = 0.75 + Math.max(0, -groove) * 1.15 * beatEnergy;
+      legT.fl.u[2] = 0.35 + Math.max(0, groove) * 0.55 * beatEnergy;
+      legT.fr.u[2] = 0.35 + Math.max(0, -groove) * 0.55 * beatEnergy;
+      legT.bl.u[2] = groove * 0.26 * beatEnergy;
+      legT.br.u[2] = -groove * 0.26 * beatEnergy;
     } else if (isMeow) {
       // Cheerful "Yaha!" / "Wa!" jump with both arms up!
       const p = Math.sin(Math.min(1, animProgress) * Math.PI);
@@ -6197,6 +6280,18 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     spRy = Math.sin(t * 14) * 0.16;
     hdRx = Math.sin(t * 14) * 0.20;
     hdRz = 0.10;
+  } else if (isDance) {
+    // QUADRUPED PETS (CATS, SHIBA, RED PANDA, RABBIT) HAPPY MUSIC VIBE:
+    // Adorable side-to-side head bob + rhythmic bounce + alternating front paw taps!
+    rootY = beatBounce * 0.16;
+    pelRx = groove2 * 0.14 * beatEnergy;
+    spRy = groove2 * 0.16 * beatEnergy;
+    hdRx = groove2 * 0.28 * beatEnergy;
+    hdRz = 0.08 + beatBounce * 0.16;
+    legT.fl.u[2] = Math.max(0, groove) * 0.65 * beatEnergy;
+    legT.fr.u[2] = Math.max(0, -groove) * 0.65 * beatEnergy;
+    legT.fl.l[2] = -Math.max(0, groove) * 0.35 * beatEnergy;
+    legT.fr.l[2] = -Math.max(0, -groove) * 0.35 * beatEnergy;
   } else if (isMeow) {
     const p = Math.sin(Math.min(1, animProgress) * Math.PI);
     nkRz = p * 0.22;
@@ -6229,6 +6324,45 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     hdRy = Math.sin(t * 1.3) * 0.14;
   }
 
+  if (isDanceSad) {
+    // UNIVERSAL MELANCHOLIC BALLAD SWAY (Sad/slow music: drooping head, gentle sighs, slow sway!)
+    rootY = 0;
+    pelY = pelvisY - 0.05 + Math.sin(t * 2.2) * 0.015;
+    pelRx = groove2 * 0.11;
+    pelRz = -0.10;
+    hdRz = -0.24 + Math.sin(t * 2.2) * 0.05;
+    hdRx = groove2 * 0.14;
+    if (species === 'chiikawa-biped' || species === 'dr-doom' || species === 'spider-man' || species === 'draconia' || species === 'captain-america' || species === 'iron-man' || species === 'thor') {
+      legT.fl.u[2] = -0.12 + groove2 * 0.08;
+      legT.fr.u[2] = -0.12 - groove2 * 0.08;
+      legT.fl.u[0] = -0.25;
+      legT.fr.u[0] = 0.25;
+      legT.bl.u[2] = 0.08;
+      legT.br.u[2] = 0.08;
+    } else {
+      legT.fl.u[2] = 0.05;
+      legT.fr.u[2] = 0.05;
+    }
+  } else if (isDanceRock) {
+    // UNIVERSAL ROCK / MÚA LỬA OVERDRIVE (Wild headbanging + high jumps + pumping arms!)
+    rootY = beatBounce * 0.20;
+    pelRx = groove2 * 0.22 * beatEnergy;
+    hdRz = -0.18 + beatBounce * 0.36;
+    hdRx = groove * 0.24 * beatEnergy;
+    if (species === 'chiikawa-biped' || species === 'dr-doom' || species === 'spider-man' || species === 'draconia' || species === 'captain-america' || species === 'iron-man' || species === 'thor') {
+      legT.fl.u[2] = 1.15 + Math.max(0, groove) * 0.85 * beatEnergy;
+      legT.fr.u[2] = 1.15 + Math.max(0, -groove) * 0.85 * beatEnergy;
+      legT.fl.u[0] = -0.55;
+      legT.fr.u[0] = 0.55;
+      legT.bl.u[2] = groove * 0.42 * beatEnergy;
+      legT.br.u[2] = -groove * 0.42 * beatEnergy;
+    } else {
+      spRy = groove * 0.24 * beatEnergy;
+      legT.fl.u[2] = Math.max(0, groove) * 0.95 * beatEnergy;
+      legT.fr.u[2] = Math.max(0, -groove) * 0.95 * beatEnergy;
+    }
+  }
+
   root.position.y = damp(root.position.y, rootY, 14, dt);
   root.rotation.x = damp(root.rotation.x, rootRx, 12, dt);
   root.rotation.y = rootRy;
@@ -6246,11 +6380,13 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     dampRot(bones[k].lower, legT[k].l[0], legT[k].l[1], legT[k].l[2], blend, dt);
   }
 
-  const closedEyes = isSleep || isPurr || blink || isDizzy || (isLieDown && Math.sin(t * 3) > 0);
+  const closedEyes = isSleep || isPurr || (isDance && !isDanceRock) || blink || isDizzy || (isLieDown && Math.sin(t * 3) > 0);
   if (bones.beanMat && bones.textures) {
     let expr = 'normal';
     if (isDizzy) expr = 'dizzy';
-    else if (isPurr) expr = 'purr';
+    else if (isDanceSad) expr = 'sleep';
+    else if (isDanceRock && bones.textures.click) expr = 'click';
+    else if (isPurr || isDance) expr = 'purr';
     else if (isMeow) expr = 'meow';
     else if ((isLeftClick || isRightClick || isMiddleClick) && bones.textures.click) expr = 'click';
     else if (isRun && bones.textures.run) expr = 'run';
@@ -6728,6 +6864,12 @@ export class StickerPet3DRenderer {
       }
     }
 
+    // 3.11 ROCK / MÚA LỬA BLAZING FIRE-SPINNING ORBITAL RINGS AROUND CHARACTER!
+    if (state === 'dance-rock') {
+      const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.18, pelvisWorld.z);
+      drawRockFireDance(targetCtx, bodyPt.x, bodyPt.y, t, Math.max(0.4, animProgress || 0.8), size);
+    }
+
     // 4. FX overlays anchored to the live projected 3D head position!
     const facing = Math.cos(yaw) >= 0 ? 1 : -1;
     const shoutText =
@@ -6772,6 +6914,68 @@ export class StickerPet3DRenderer {
 
     targetCtx.restore();
   }
+}
+
+function drawRockFireDance(ctx, cx, cy, t, energy, size) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineCap = 'round';
+
+  // Twin blazing orbital fire-poi / fire-dance ribbons swirling fast around the character!
+  const rx = (34 + energy * 10) * size;
+  const ry = (15 + energy * 5) * size;
+  for (let poi = 0; poi < 2; poi++) {
+    const baseAng = t * 9.5 + poi * Math.PI;
+    // Glowing orange-red flame trail arc
+    for (let k = 0; k < 12; k++) {
+      const a0 = baseAng - k * 0.16;
+      const a1 = a0 - 0.18;
+      const fade = 1 - k / 12;
+      const x0 = Math.cos(a0) * rx;
+      const y0 = Math.sin(a0) * ry + Math.sin(a0 * 2) * 5 * size;
+      const x1 = Math.cos(a1) * rx;
+      const y1 = Math.sin(a1) * ry + Math.sin(a1 * 2) * 5 * size;
+
+      ctx.strokeStyle = `rgba(239, 68, 68, ${(fade * 0.55).toFixed(3)})`;
+      ctx.lineWidth = (11 * fade + 2) * size;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(251, 146, 60, ${(fade * 0.85).toFixed(3)})`;
+      ctx.lineWidth = (6 * fade + 1.5) * size;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
+
+    // White-hot fireball head at the spinning tip!
+    const hx = Math.cos(baseAng) * rx;
+    const hy = Math.sin(baseAng) * ry + Math.sin(baseAng * 2) * 5 * size;
+    const fg = ctx.createRadialGradient(hx, hy, 1 * size, hx, hy, 11 * size);
+    fg.addColorStop(0, '#ffffff');
+    fg.addColorStop(0.4, '#fde047');
+    fg.addColorStop(0.75, '#f97316');
+    fg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 11 * size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Rising glowing fire embers around feet!
+  for (let i = 0; i < 6; i++) {
+    const ph = (t * 2.2 + i * 0.17) % 1;
+    const ex = Math.sin(t * 6 + i * 2.1) * rx * 0.85;
+    const ey = 16 * size - ph * 46 * size;
+    ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${(1 - ph).toFixed(2)})` : `rgba(249, 115, 22, ${(1 - ph).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(ex, ey, (3.2 - ph * 1.8) * size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawDoomEldritchBlast(ctx, x0, y0, x1, y1, alpha, t, size) {
@@ -7473,6 +7677,84 @@ function drawStateFX(ctx, state, t, animProgress, facing, shoutText = 'MEOW!', i
       const sx = Math.cos(ang) * 24;
       const sy = -6 + Math.sin(ang) * 8;
       drawStar(ctx, sx, sy, 5, 5.5, 2.5, '#facc15', '#ffffff');
+    }
+    ctx.restore();
+  } else if (state === 'dance-sad') {
+    // Soft pastel blue/indigo melancholic music notes + gentle falling raindrops!
+    const notes = ['♪', '♫', '💧'];
+    const colors = ['#60a5fa', '#818cf8', '#93c5fd'];
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < 3; i++) {
+      const phase = (t * 0.45 + i * 0.33) % 1;
+      const nx = (i - 1) * 18 + Math.sin(phase * Math.PI * 2 + i) * 4;
+      const ny = i === 2 ? -22 + phase * 34 : -6 - phase * 22;
+      const alpha = Math.sin(phase * Math.PI) * 0.85;
+      ctx.save();
+      ctx.translate(nx, ny);
+      ctx.globalAlpha = alpha;
+      ctx.font = i === 2 ? '700 12px "Segoe UI Emoji", sans-serif' : '700 15px "Segoe UI Symbol", "Segoe UI", sans-serif';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.strokeText(notes[i], 0, 0);
+      ctx.fillStyle = colors[i];
+      ctx.fillText(notes[i], 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  } else if (state === 'dance-rock') {
+    // Fiery Rock / Múa Lửa floating notes + flames!
+    const energy = Math.max(0.5, Math.min(1.0, animProgress || 0.85));
+    const notes = ['🔥', '🎸', '♫'];
+    const colors = ['#f97316', '#ef4444', '#facc15'];
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < 3; i++) {
+      const phase = (t * 1.4 + i * 0.33) % 1;
+      const nx = (i - 1) * 20 + Math.sin(phase * Math.PI * 3 + i) * 8;
+      const ny = -10 - phase * 36;
+      const alpha = Math.sin(phase * Math.PI);
+      const sc = 0.95 + energy * 0.45 + Math.sin(t * 18 + i) * 0.12;
+      ctx.save();
+      ctx.translate(nx, ny);
+      ctx.scale(sc, sc);
+      ctx.globalAlpha = alpha;
+      ctx.font = '800 16px "Segoe UI Emoji", "Segoe UI Symbol", sans-serif';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(notes[i], 0, 0);
+      ctx.fillStyle = colors[i];
+      ctx.fillText(notes[i], 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  } else if (state === 'dance') {
+    // Floating colorful music notes (♪, ♫, ♬) pulsing gently to the live audio beat!
+    const energy = Math.max(0.35, Math.min(1.0, animProgress || 0.65));
+    const notes = ['♪', '♫', '♬'];
+    const colors = ['#ec4899', '#3b82f6', '#f59e0b'];
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < 3; i++) {
+      const phase = (t * 0.95 + i * 0.33) % 1;
+      const nx = (i - 1) * 18 + Math.sin(phase * Math.PI * 2 + i) * 7;
+      const ny = -8 - phase * 32;
+      const alpha = Math.sin(phase * Math.PI);
+      const sc = 0.85 + energy * 0.45 + Math.sin(t * 12 + i) * 0.08;
+      ctx.save();
+      ctx.translate(nx, ny);
+      ctx.scale(sc, sc);
+      ctx.globalAlpha = alpha;
+      ctx.font = '800 16px "Segoe UI Symbol", "Segoe UI", sans-serif';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(notes[i], 0, 0);
+      ctx.fillStyle = colors[i];
+      ctx.fillText(notes[i], 0, 0);
+      ctx.restore();
     }
     ctx.restore();
   } else if (state === 'purr') {

@@ -36,6 +36,7 @@
 | Lắc chuột nhẹ | Gừ gừ (`purr`), mắt cười `^ ^` + má hồng |
 | Lắc chuột mạnh | Xoay vòng 3D ngã ngửa chóng mặt kèm sao vàng quay trên đầu |
 | Để yên chuột | Chuyển động mượt theo từng bước: **Đứng → Ngồi (`sit`) → Hạ ngực nằm cuộn (`lie-down`) → Ngủ sâu (`sleep` + `Zzz`)** |
+| Bật nhạc (YouTube, Spotify...) & để yên chuột | **Nhảy theo nhạc (Music React):** Tự nhận diện 3 điệu theo nhịp loa — **Nhạc buồn** (ủ rũ đung đưa 💧), **Nhạc vui** (nhún nhảy ♪ ♫ ♬), **Rock / EDM mạnh** (nhảy rock **múa lửa** 🔥 🎸). Có thể chọn Tự động hoặc khóa điệu trong Settings! |
 | Di chuột lại khi đang ngủ | Vươn vai duỗi lưng thức dậy (`wake-up`) rồi mới chạy theo |
 | Nút thử trong Cài đặt / Tray | Hô **`MEOW!`** / **`WA!!`** / **`NAA!`** / **`YAHA!`** / **`DOOM!`** / **`THWIP!`** / **`STUPEFY!`** kèm bong bóng thoại & âm thanh |
 

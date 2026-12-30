@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>3 Music Moods — Sad / Happy / Rock Múa Lửa Demo</title>
+  <style>
+    body { margin: 0; padding: 20px; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f4f2; color: #18181b; }
+    h1 { margin: 0 0 10px; font-size: 20px; }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card { background: #fff; border-radius: 16px; padding: 12px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .card h2 { margin: 0 0 8px; font-size: 14px; }
+    canvas { width: 220px; height: 220px; display: block; margin: 0 auto; background: #e8eaed; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <h1>3 Điệu Nhảy Theo Loại Nhạc: Nhạc Buồn (Ủ rũ 💧) • Nhạc Vui (Nhảy ♪) • Rock (Múa lửa 🔥)</h1>
+  <div class="row" id="grid"></div>
+  <script type="module">
+    import { StickerPet3DRenderer } from './cat-3d-engine.js?v=dance2';
+    const cases = [
+      { title: 'Mèo — Nhạc buồn (Ủ rũ 💧)', pet: 'orange-tabby', state: 'dance-sad', yaw: -Math.PI / 3 },
+      { title: 'Mèo — Nhạc vui (Nhún nhảy ♪)', pet: 'orange-tabby', state: 'dance', yaw: -Math.PI / 3 },
+      { title: 'Mèo — Rock (Múa lửa 🔥)', pet: 'orange-tabby', state: 'dance-rock', yaw: -Math.PI / 3 },
+      { title: 'Thor — Nhạc buồn (Ủ rũ 💧)', pet: 'thor', state: 'dance-sad', yaw: -Math.PI / 2.3 },
+      { title: 'Chiikawa — Nhạc vui (Nhún nhảy ♪)', pet: 'chiikawa', state: 'dance', yaw: -Math.PI / 2.2 },
+      { title: 'Thor — Rock (Múa lửa 🔥)', pet: 'thor', state: 'dance-rock', yaw: -Math.PI / 2.3 },
+    ];
+    const items = [];
+    const grid = document.getElementById('grid');
+    for (const cs of cases) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<h2>${cs.title}</h2>`;
+      const c = document.createElement('canvas');
+      c.width = 260; c.height = 260;
+      card.appendChild(c);
+      grid.appendChild(card);
+      items.push({ ...cs, ctx: c.getContext('2d'), renderer: new StickerPet3DRenderer(220) });
+    }
+    function loop(now) {
+      const t = now / 1000;
+      const beat = 0.65 + Math.abs(Math.sin(t * 5.2)) * 0.35;
+      for (const it of items) {
+        it.ctx.clearRect(0, 0, 260, 260);
+        it.renderer.render(
+          it.ctx,
+          130,
+          154,
+          { pet: it.pet, size: 1.32, chubbiness: 1.25, stickerOutline: true, outlineWidth: 4, showShadow: true },
+          it.state,
+          t,
+          beat,
+          it.yaw
+        );
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

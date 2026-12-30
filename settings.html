@@ -393,6 +393,30 @@
 
       <div class="control-row">
         <div class="control-label">
+          <span>Nhảy theo nhạc (Music React)</span>
+          <span class="control-hint">Khi bật nhạc & chuột đứng yên, nhân vật tự cảm nhận nhịp</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="musicReact" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Điệu nhảy theo nhạc</span>
+          <span class="control-hint">Tự nhận diện buồn / vui / rock múa lửa hoặc chọn cố định</span>
+        </div>
+        <select id="musicMood">
+          <option value="auto">Tự động nhận diện (Auto)</option>
+          <option value="happy">Nhạc vui — Nhún nhảy ♪</option>
+          <option value="sad">Nhạc buồn — Ủ rũ sâu lắng 💧</option>
+          <option value="rock">Rock / EDM — Múa lửa 🔥</option>
+        </select>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
           <span>Âm thanh (Meow / Purr)</span>
           <span class="control-hint">Phát tiếng khi click, lắc, đổi âm lượng</span>
         </div>
@@ -482,6 +506,8 @@
       document.getElementById('coatColor').value = s.coatColor || preset.coat;
       document.getElementById('stickerOutline').checked = s.stickerOutline !== false;
       document.getElementById('pointerStyle').value = s.pointerStyle || 'paw';
+      document.getElementById('musicReact').checked = s.musicReact !== false;
+      document.getElementById('musicMood').value = s.musicMood || 'auto';
       document.getElementById('soundEnabled').checked = s.soundEnabled !== false;
       document.getElementById('soundVolume').value = s.soundVolume ?? 0.45;
       document.getElementById('volVal').textContent = `${Math.round((s.soundVolume ?? 0.45) * 100)}%`;
@@ -505,6 +531,8 @@
     document.getElementById('btnResetColor').addEventListener('click', () => update({ coatColor: '', accentColor: '' }));
     document.getElementById('stickerOutline').addEventListener('change', (e) => update({ stickerOutline: e.target.checked }));
     document.getElementById('pointerStyle').addEventListener('change', (e) => update({ pointerStyle: e.target.value }));
+    document.getElementById('musicReact').addEventListener('change', (e) => update({ musicReact: e.target.checked }));
+    document.getElementById('musicMood').addEventListener('change', (e) => update({ musicMood: e.target.value }));
     document.getElementById('soundEnabled').addEventListener('change', (e) => update({ soundEnabled: e.target.checked }));
     document.getElementById('soundVolume').addEventListener('input', (e) => update({ soundVolume: parseFloat(e.target.value) }));
     document.getElementById('excludeFromCapture').addEventListener('change', (e) => update({ excludeFromCapture: e.target.checked }));

@@ -19,6 +19,7 @@ Lightweight, portable **3D animated desktop cursor companion** for Windows inspi
   - **Taskbar Pet mode** (walks along the bottom edge so it never covers text)
   - **Auto-fade near cursor** (smoothly fades to 22% opacity when your pointer approaches)
   - Adjustable size (`30% – 180%`), opacity (`25% – 100%`), follow distance, chubbiness, and **Hide from Screen Share** (`SetWindowDisplayAffinity`).
+- **Live Music React (Windows Core Audio):** When music is playing and the mouse is idle, all 17 characters groove to the real-time speaker beat with **3 auto-detected moods**: **Sad/Ballad** (gentle melancholic sway 💧), **Happy/Pop** (bouncy dance ♪ ♫ ♬), and **Rock/EDM** (headbanging with spinning fire-dance rings 🔥 🎸). Zero mic/recording required.
 - **Enterprise-Safe:** No keyboard hook (`WH_KEYBOARD_LL` removed). Uses official Win32 `RegisterHotKey` for `Ctrl + Shift + C` and `WH_MOUSE_LL` only for click/scroll reactions.
 
 ## 🚀 Quick Start (Windows)

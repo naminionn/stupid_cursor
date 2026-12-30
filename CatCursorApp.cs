@@ -35,6 +35,115 @@ namespace CatCursor3D
         public bool paused = false;
         public bool excludeFromCapture = false;
         public string followMode = "chase"; // "chase" | "bottom" | "attached"
+        public bool musicReact = true;
+        public string musicMood = "auto"; // "auto" | "happy" | "sad" | "rock"
+    }
+
+    // ---- WINDOWS CORE AUDIO PEAK METER (Zero external DLLs, reads speaker output level 0..1!) ----
+    [ComImport]
+    [Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
+    internal class MMDeviceEnumeratorComObject { }
+
+    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IMMDeviceEnumerator
+    {
+        int NotImpl1();
+        [PreserveSig]
+        int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice);
+    }
+
+    [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IMMDevice
+    {
+        [PreserveSig]
+        int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
+    }
+
+    [Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IAudioMeterInformation
+    {
+        [PreserveSig]
+        int GetPeakValue(out float pfPeak);
+    }
+
+    internal sealed class SystemAudioMeter : IDisposable
+    {
+        private IMMDeviceEnumerator _enumerator;
+        private IAudioMeterInformation _meter;
+        private DateTime _lastRefresh = DateTime.MinValue;
+
+        private void EnsureMeter()
+        {
+            if (_meter != null && (DateTime.UtcNow - _lastRefresh).TotalSeconds < 3.5) return;
+            ReleaseMeter();
+            try
+            {
+                if (_enumerator == null)
+                {
+                    _enumerator = (IMMDeviceEnumerator)(new MMDeviceEnumeratorComObject());
+                }
+                IMMDevice device;
+                // eRender = 0 (speakers/headphones output), eMultimedia = 1
+                int hr = _enumerator.GetDefaultAudioEndpoint(0, 1, out device);
+                if (hr == 0 && device != null)
+                {
+                    Guid iid = new Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064");
+                    object obj;
+                    hr = device.Activate(ref iid, 23, IntPtr.Zero, out obj);
+                    if (hr == 0 && obj != null)
+                    {
+                        _meter = (IAudioMeterInformation)obj;
+                    }
+                    Marshal.ReleaseComObject(device);
+                }
+            }
+            catch
+            {
+                _meter = null;
+            }
+            _lastRefresh = DateTime.UtcNow;
+        }
+
+        public float GetPeakLevel()
+        {
+            try
+            {
+                EnsureMeter();
+                if (_meter == null) return 0f;
+                float peak;
+                int hr = _meter.GetPeakValue(out peak);
+                if (hr != 0)
+                {
+                    ReleaseMeter();
+                    return 0f;
+                }
+                return peak < 0f ? 0f : (peak > 1f ? 1f : peak);
+            }
+            catch
+            {
+                ReleaseMeter();
+                return 0f;
+            }
+        }
+
+        private void ReleaseMeter()
+        {
+            if (_meter != null)
+            {
+                try { Marshal.ReleaseComObject(_meter); } catch { }
+                _meter = null;
+            }
+        }
+
+        public void Dispose()
+        {
+            ReleaseMeter();
+            if (_enumerator != null)
+            {
+                try { Marshal.ReleaseComObject(_enumerator); } catch { }
+                _enumerator = null;
+            }
+        }
     }
 
     internal static class Native
@@ -204,6 +313,16 @@ namespace CatCursor3D
         private double _actionTimer = 0;
         private double _actionDuration = 0;
         private double _idleSeconds = 0;
+        private readonly SystemAudioMeter _audioMeter = new SystemAudioMeter();
+        private double _musicActiveSeconds = 0;
+        private double _musicHoldSeconds = 0;
+        private double _smoothAudioLevel = 0;
+        private double _avgAudioEnergy = 0;
+        private double _shortAudioAvg = 0;
+        private double _beatRate = 0;
+        private double _beatCooldown = 0;
+        private string _detectedMood = "dance";
+        private double _moodHoldTimer = 0;
         private double _clickPulse = 0;
         private double _elapsed = 0;
         private long _lastTickMs;
@@ -548,6 +667,8 @@ namespace CatCursor3D
             if (p.ContainsKey("paused")) _settings.paused = Convert.ToBoolean(p["paused"]);
             if (p.ContainsKey("excludeFromCapture")) _settings.excludeFromCapture = Convert.ToBoolean(p["excludeFromCapture"]);
             if (p.ContainsKey("followMode")) _settings.followMode = Convert.ToString(p["followMode"]);
+            if (p.ContainsKey("musicReact")) _settings.musicReact = Convert.ToBoolean(p["musicReact"]);
+            if (p.ContainsKey("musicMood")) _settings.musicMood = Convert.ToString(p["musicMood"]);
         }
 
         private void PostToWebView(WebView2 wv, string type, object payload)
@@ -820,7 +941,73 @@ namespace CatCursor3D
                     else
                     {
                         _idleSeconds += dt;
-                        if (_idleSeconds > 9.5) _state = "sleep";
+                        bool isDancing = false;
+                        if (_settings.musicReact)
+                        {
+                            float peak = _audioMeter.GetPeakLevel();
+                            if (peak > 0.014f)
+                            {
+                                _musicActiveSeconds = Math.Min(3.0, _musicActiveSeconds + dt);
+                                if (_musicActiveSeconds > 0.35)
+                                {
+                                    _musicHoldSeconds = 1.6;
+                                }
+                            }
+                            else
+                            {
+                                _musicActiveSeconds = Math.Max(0, _musicActiveSeconds - dt * 1.5);
+                                _musicHoldSeconds = Math.Max(0, _musicHoldSeconds - dt);
+                            }
+                            double targetAudio = Math.Min(1.0, Math.Pow(peak, 0.55) * 1.35);
+                            _smoothAudioLevel += (targetAudio - _smoothAudioLevel) * Math.Min(1.0, dt * 14.0);
+                            _avgAudioEnergy += (peak - _avgAudioEnergy) * Math.Min(1.0, dt * 1.2);
+                            _shortAudioAvg += (peak - _shortAudioAvg) * Math.Min(1.0, dt * 7.5);
+                            _beatCooldown = Math.Max(0, _beatCooldown - dt);
+                            if (peak > _shortAudioAvg * 1.26 + 0.045 && _beatCooldown == 0)
+                            {
+                                _beatRate = Math.Min(8.0, _beatRate + 1.0);
+                                _beatCooldown = 0.14;
+                            }
+                            _beatRate = Math.Max(0, _beatRate - dt * 0.85);
+                            _moodHoldTimer = Math.Max(0, _moodHoldTimer - dt);
+
+                            string nextMood = _detectedMood;
+                            if (_settings.musicMood == "sad") nextMood = "dance-sad";
+                            else if (_settings.musicMood == "rock") nextMood = "dance-rock";
+                            else if (_settings.musicMood == "happy") nextMood = "dance";
+                            else if (_moodHoldTimer == 0)
+                            {
+                                // Auto acoustic mood classifier:
+                                // High energy / rapid punchy beats -> Rock (Múa lửa!)
+                                // Low gentle steady energy -> Sad/Ballad (Ủ rũ!)
+                                // Rhythmic medium-upbeat -> Happy Pop Dance!
+                                if (_avgAudioEnergy > 0.36 || _beatRate > 3.8 || peak > 0.78f) nextMood = "dance-rock";
+                                else if (_avgAudioEnergy < 0.16 && _beatRate < 1.3) nextMood = "dance-sad";
+                                else nextMood = "dance";
+
+                                if (nextMood != _detectedMood)
+                                {
+                                    _detectedMood = nextMood;
+                                    _moodHoldTimer = 2.4;
+                                }
+                            }
+                            else
+                            {
+                                nextMood = _detectedMood;
+                            }
+
+                            if (_musicHoldSeconds > 0 && _idleSeconds > 0.55)
+                            {
+                                isDancing = true;
+                                _detectedMood = nextMood;
+                            }
+                        }
+
+                        if (isDancing)
+                        {
+                            _state = _detectedMood;
+                        }
+                        else if (_idleSeconds > 9.5) _state = "sleep";
                         else if (_idleSeconds > 7.4) _state = "lie-down";
                         else if (_idleSeconds > 4.2) _state = "sit";
                         else _state = "idle";
@@ -828,7 +1015,10 @@ namespace CatCursor3D
                 }
             }
 
-            double animProgress = _actionDuration > 0 ? 1.0 - (_actionTimer / _actionDuration) : 0.0;
+            bool isDanceState = _state == "dance" || _state == "dance-sad" || _state == "dance-rock";
+            double animProgress = isDanceState
+                ? Math.Max(0.25, Math.Min(1.0, _smoothAudioLevel))
+                : (_actionDuration > 0 ? 1.0 - (_actionTimer / _actionDuration) : 0.0);
 
             foreach (OverlayForm ov in _overlays)
             {
@@ -894,6 +1084,7 @@ namespace CatCursor3D
             try { if (_showEvent != null) _showEvent.Dispose(); } catch { }
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             if (_simTimer != null) _simTimer.Stop();
+            try { _audioMeter.Dispose(); } catch { }
             if (_mouseHook != IntPtr.Zero) Native.UnhookWindowsHookEx(_mouseHook);
             if (_hotkeyWin != null) { _hotkeyWin.Dispose(); _hotkeyWin = null; }
             if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
