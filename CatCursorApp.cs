@@ -47,9 +47,19 @@ namespace CatCursor3D
     [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IMMDeviceEnumerator
     {
-        int NotImpl1();
+        [PreserveSig]
+        int EnumAudioEndpoints(int dataFlow, int dwStateMask, out IMMDeviceCollection ppDevices);
         [PreserveSig]
         int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice);
+    }
+
+    [Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IMMDeviceCollection
+    {
+        [PreserveSig]
+        int GetCount(out uint pcDevices);
+        [PreserveSig]
+        int Item(uint nDevice, out IMMDevice ppDevice);
     }
 
     [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -69,41 +79,50 @@ namespace CatCursor3D
     internal sealed class SystemAudioMeter : IDisposable
     {
         private IMMDeviceEnumerator _enumerator;
-        private IAudioMeterInformation _meter;
+        private readonly List<IAudioMeterInformation> _meters = new List<IAudioMeterInformation>();
         private DateTime _lastRefresh = DateTime.MinValue;
+        public string LastError = "";
 
-        private void EnsureMeter()
+        private void EnsureMeters()
         {
-            if (_meter != null && (DateTime.UtcNow - _lastRefresh).TotalSeconds < 3.5) return;
-            ReleaseMeter();
+            if (_meters.Count > 0 && (DateTime.UtcNow - _lastRefresh).TotalSeconds < 3.5) return;
+            ReleaseMeters();
             try
             {
                 if (_enumerator == null)
                 {
                     _enumerator = (IMMDeviceEnumerator)(new MMDeviceEnumeratorComObject());
                 }
-                IMMDevice device;
-                // eRender = 0 (speakers/headphones output), eConsole = 0 (fallback eMultimedia = 1)
-                int hr = _enumerator.GetDefaultAudioEndpoint(0, 0, out device);
-                if (hr != 0 || device == null)
+                Guid iid = new Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064");
+                IMMDeviceCollection col;
+                // eRender = 0, DEVICE_STATE_ACTIVE = 1 (scans ALL active speakers, headphones, Bluetooth, monitors!)
+                int hr = _enumerator.EnumAudioEndpoints(0, 1, out col);
+                if (hr == 0 && col != null)
                 {
-                    hr = _enumerator.GetDefaultAudioEndpoint(0, 1, out device);
-                }
-                if (hr == 0 && device != null)
-                {
-                    Guid iid = new Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064");
-                    object obj;
-                    hr = device.Activate(ref iid, 23, IntPtr.Zero, out obj);
-                    if (hr == 0 && obj != null)
+                    uint count;
+                    if (col.GetCount(out count) == 0)
                     {
-                        _meter = (IAudioMeterInformation)obj;
+                        for (uint i = 0; i < count; i++)
+                        {
+                            IMMDevice dev;
+                            if (col.Item(i, out dev) == 0 && dev != null)
+                            {
+                                object obj;
+                                if (dev.Activate(ref iid, 23, IntPtr.Zero, out obj) == 0 && obj != null)
+                                {
+                                    _meters.Add((IAudioMeterInformation)obj);
+                                }
+                                Marshal.ReleaseComObject(dev);
+                            }
+                        }
                     }
-                    Marshal.ReleaseComObject(device);
+                    Marshal.ReleaseComObject(col);
                 }
+                LastError = "";
             }
-            catch
+            catch (Exception ex)
             {
-                _meter = null;
+                LastError = ex.Message;
             }
             _lastRefresh = DateTime.UtcNow;
         }
@@ -112,36 +131,38 @@ namespace CatCursor3D
         {
             try
             {
-                EnsureMeter();
-                if (_meter == null) return 0f;
-                float peak;
-                int hr = _meter.GetPeakValue(out peak);
-                if (hr != 0)
+                EnsureMeters();
+                float maxPeak = 0f;
+                for (int i = 0; i < _meters.Count; i++)
                 {
-                    ReleaseMeter();
-                    return 0f;
+                    float pk;
+                    if (_meters[i].GetPeakValue(out pk) == 0)
+                    {
+                        if (pk > maxPeak) maxPeak = pk;
+                    }
                 }
-                return peak < 0f ? 0f : (peak > 1f ? 1f : peak);
+                return maxPeak < 0f ? 0f : (maxPeak > 1f ? 1f : maxPeak);
             }
-            catch
+            catch (Exception ex)
             {
-                ReleaseMeter();
+                LastError = ex.Message;
+                ReleaseMeters();
                 return 0f;
             }
         }
 
-        private void ReleaseMeter()
+        private void ReleaseMeters()
         {
-            if (_meter != null)
+            for (int i = 0; i < _meters.Count; i++)
             {
-                try { Marshal.ReleaseComObject(_meter); } catch { }
-                _meter = null;
+                try { Marshal.ReleaseComObject(_meters[i]); } catch { }
             }
+            _meters.Clear();
         }
 
         public void Dispose()
         {
-            ReleaseMeter();
+            ReleaseMeters();
             if (_enumerator != null)
             {
                 try { Marshal.ReleaseComObject(_enumerator); } catch { }
@@ -327,6 +348,8 @@ namespace CatCursor3D
         private double _beatCooldown = 0;
         private string _detectedMood = "dance";
         private double _moodHoldTimer = 0;
+        private double _lastDebugWrite = 0;
+        private float _lastPeak = 0f;
         private double _clickPulse = 0;
         private double _elapsed = 0;
         private long _lastTickMs;
@@ -931,12 +954,13 @@ namespace CatCursor3D
                 if (_settings.musicReact)
                 {
                     float peak = _audioMeter.GetPeakLevel();
-                    if (peak > 0.012f)
+                    _lastPeak = peak;
+                    if (peak > 0.008f)
                     {
                         _musicActiveSeconds = Math.Min(3.0, _musicActiveSeconds + dt);
-                        if (_musicActiveSeconds > 0.28)
+                        if (_musicActiveSeconds > 0.22)
                         {
-                            _musicHoldSeconds = 1.6;
+                            _musicHoldSeconds = 2.0;
                         }
                     }
                     else
@@ -1016,6 +1040,24 @@ namespace CatCursor3D
             double animProgress = isDanceState
                 ? Math.Max(0.25, Math.Min(1.0, _smoothAudioLevel))
                 : (_actionDuration > 0 ? 1.0 - (_actionTimer / _actionDuration) : 0.0);
+
+            if (_elapsed - _lastDebugWrite > 0.8)
+            {
+                _lastDebugWrite = _elapsed;
+                try
+                {
+                    string dbg = "state=" + _state
+                        + " pet=" + _settings.pet
+                        + " musicReact=" + _settings.musicReact
+                        + " mood=" + _detectedMood
+                        + " peak=" + _lastPeak.ToString("0.000")
+                        + " hold=" + _musicHoldSeconds.ToString("0.00")
+                        + " idle=" + _idleSeconds.ToString("0.0")
+                        + " err=" + _audioMeter.LastError;
+                    File.WriteAllText(Path.Combine(_dataDir, "audio_status.txt"), dbg);
+                }
+                catch { }
+            }
 
             foreach (OverlayForm ov in _overlays)
             {
