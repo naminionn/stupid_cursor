@@ -3815,6 +3815,26 @@ function createCapChibiRig(palette, chubbiness = 1.25) {
       armShield.rotation.y = Math.PI * 0.14;
       paw.add(armShield);
       bones.armShield = armShield;
+    } else if (side === 1) {
+      // Summonable 3D MJOLNIR in RIGHT hand for Captain America's "WORTHY!" double-click special!
+      const uruM = new THREE.MeshStandardMaterial({ color: '#b4bcc6', roughness: 0.24, metalness: 0.72 });
+      const handleM = new THREE.MeshStandardMaterial({ color: '#6b4528', roughness: 0.7, metalness: 0.05 });
+      const capMj = new THREE.Group();
+      capMj.position.set(0.05, -0.02, 0.02);
+      capMj.rotation.z = -Math.PI * 0.45;
+      const hdl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.027, 0.28, 10), handleM);
+      hdl.position.set(0, 0.08, 0);
+      capMj.add(hdl);
+      const headBlk = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.23, 0.30), uruM);
+      headBlk.position.set(0, 0.25, 0);
+      capMj.add(headBlk);
+      const mjTip = new THREE.Bone();
+      mjTip.position.set(0, 0.37, 0);
+      capMj.add(mjTip);
+      capMj.visible = false;
+      paw.add(capMj);
+      bones.capMjolnir = capMj;
+      bones.capMjolnirTip = mjTip;
     }
 
     addBoneVisual(upper, lower.position.clone(), '#60a5fa', boneVisuals);
@@ -4256,6 +4276,43 @@ function createIronManChibiRig(palette, chubbiness = 1.25) {
   reactorCore.rotation.z = Math.PI / 2;
   reactorCore.position.set(0.236 * torsoScale, 0.26, 0);
   pelvis.add(reactorCore);
+
+  const reactorAnchor = new THREE.Bone();
+  reactorAnchor.position.set(0.27 * torsoScale, 0.26, 0);
+  pelvis.add(reactorAnchor);
+  bones.reactorAnchor = reactorAnchor;
+
+  // 3D Nano-Tech Energy Refocuser BACK WINGS (pop open on double-click UNIBEAM special!)
+  bones.backWings = [];
+  for (const side of [-1, 1]) {
+    const wPivot = new THREE.Group();
+    wPivot.position.set(-0.20 * torsoScale, 0.05, side * 0.12 * torsoScale);
+    chest.add(wPivot);
+
+    const blades = [
+      { y: 0.26, z: side * 0.36, len: 0.62, h: 0.11, rx: side * 0.38 },
+      { y: 0.06, z: side * 0.42, len: 0.72, h: 0.12, rx: side * 0.12 },
+      { y: -0.14, z: side * 0.34, len: 0.56, h: 0.10, rx: -side * 0.18 },
+    ];
+    for (const b of blades) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, b.h, b.len), redM);
+      blade.position.set(-0.06, b.y, b.z);
+      blade.rotation.x = b.rx;
+      wPivot.add(blade);
+
+      const goldTip = new THREE.Mesh(new THREE.BoxGeometry(0.054, b.h * 0.55, b.len * 0.34), goldM);
+      goldTip.position.set(-0.06, b.y + b.rx * 0.08, b.z + side * b.len * 0.35);
+      goldTip.rotation.x = b.rx;
+      wPivot.add(goldTip);
+
+      const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.056, b.h * 0.32, b.len * 0.78), cyanGlowM);
+      glowStrip.position.set(-0.05, b.y, b.z);
+      glowStrip.rotation.x = b.rx;
+      wPivot.add(glowStrip);
+    }
+    wPivot.visible = false;
+    bones.backWings.push({ grp: wPivot, side });
+  }
 
   // Chibi Iron Man Helmet Head
   const faceTextures = {
@@ -5412,8 +5469,18 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     if (bones.jetFlames) {
       const flick = 0.85 + Math.sin(t * 42) * 0.22;
       for (const jf of bones.jetFlames) {
-        jf.visible = isRun;
-        if (isRun) jf.scale.set(1, flick, 1);
+        jf.visible = isRun || isSpecial;
+        if (isRun || isSpecial) jf.scale.set(1, flick * (isSpecial ? 0.8 : 1), 1);
+      }
+    }
+    if (bones.backWings) {
+      const openK = isSpecial ? Math.min(1, animProgress < 0.16 ? animProgress / 0.16 : animProgress > 0.88 ? Math.max(0, (1 - animProgress) / 0.12) : 1) : 0;
+      for (const w of bones.backWings) {
+        w.grp.visible = isSpecial;
+        if (isSpecial) {
+          w.grp.rotation.y = w.side * (0.15 + openK * 0.55);
+          w.grp.scale.set(1, 0.4 + 0.6 * openK, 0.4 + 0.6 * openK);
+        }
       }
     }
 
@@ -5488,6 +5555,20 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     } else if (isPurr) {
       pelRx = Math.sin(t * 14) * 0.12;
       legT.fr.u[2] = 1.0;
+    } else if (isSpecial) {
+      // ---- IRON MAN UNIBEAM OVERDRIVE: Back nano-wings open wide, hovers, chest reactor fires mega energy blast! ----
+      const p = Math.min(1, animProgress);
+      const env = thorSpecialEnvelope(p);
+      const recoil = p > 0.22 && p < 0.84 ? Math.sin(t * 36) * 0.04 : 0;
+      rootY = 0.34 * env;
+      pelRz = 0.18 * env + recoil;
+      hdRz = -0.10 * env;
+      legT.fl.u[0] = -0.34 - 1.05 * env;
+      legT.fl.u[2] = -0.30 * env;
+      legT.fr.u[0] = 0.34 + 1.05 * env;
+      legT.fr.u[2] = -0.30 * env;
+      legT.bl.u[2] = 0.18 * env;
+      legT.br.u[2] = -0.14 * env;
     } else if (isDance) {
       // IRON MAN HOVER-GROOVE: bobbing slightly off the floor vibing with repulsor palms!
       rootY = 0.10 + beatBounce * 0.18;
@@ -5554,6 +5635,7 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     if (bones.moto) bones.moto.visible = isRun;
     if (bones.backShield) bones.backShield.visible = isRun;
     if (bones.armShield) bones.armShield.visible = !isRun && !isThrowing;
+    if (bones.capMjolnir) bones.capMjolnir.visible = isSpecial;
 
     if (isMoving) {
       if (isRun) {
@@ -5630,6 +5712,32 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     } else if (isPurr) {
       pelRx = Math.sin(t * 14) * 0.12;
       legT.fr.u[2] = 1.05;
+    } else if (isSpecial) {
+      // ---- CAPTAIN AMERICA "WORTHY!" (Endgame): Shield in left hand, raises Mjolnir high w/ lightning -> SLAMS ground! ----
+      const p = Math.min(1, animProgress);
+      if (p < 0.62) {
+        const r = Math.min(1, p / 0.22);
+        rootY = 0.28 * r + Math.sin(t * 20) * 0.015;
+        pelRz = 0.12 * r;
+        hdRz = 0.16 * r;
+        legT.fr.u[2] = 2.75 * r;
+        legT.fr.u[0] = 0.20;
+        legT.fr.l[2] = 0.06;
+        legT.fl.u[2] = 0.72 * r;
+        legT.fl.u[0] = -0.45;
+      } else {
+        const slam = Math.min(1, (p - 0.62) / 0.12);
+        rootY = (1 - slam) * 0.28;
+        pelY = pelvisY - 0.12 * slam;
+        pelRz = -0.34 * slam;
+        hdRz = 0.20 * slam;
+        legT.fr.u[2] = THREE.MathUtils.lerp(2.75, 0.55, slam);
+        legT.fr.u[0] = 0.15;
+        legT.fl.u[2] = 0.45;
+        legT.fl.u[0] = -0.65;
+        legT.bl.u[2] = 0.55 * slam;
+        legT.br.u[2] = -0.35 * slam;
+      }
     } else if (isDance) {
       // CAPTAIN AMERICA HERO GROOVE: tapping shield & right fist to the rhythm!
       rootY = beatBounce * 0.14;
@@ -5749,6 +5857,20 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     } else if (isPurr) {
       pelRx = Math.sin(t * 14) * 0.12;
       legT.fr.u[2] = 0.85;
+    } else if (isSpecial) {
+      // ---- DRACONIA MALFOY "SECTUMSEMPRA!": Serious rapid wand-slashing curse combo! ----
+      const p = Math.min(1, animProgress);
+      const env = thorSpecialEnvelope(p);
+      const slash = Math.sin(p * Math.PI * 6);
+      rootY = 0.16 * env;
+      chRy = slash * 0.48 * env;
+      pelRz = -0.10 * env;
+      hdRz = 0.06 * env;
+      legT.fr.u[2] = 1.45 * env;
+      legT.fr.u[0] = 0.35 + slash * 0.72 * env;
+      legT.fr.l[2] = 0.12;
+      legT.fl.u[2] = -0.38 * env;
+      legT.fl.u[0] = -0.62;
     } else if (isDance) {
       // DRACONIA MALFOY MAGICAL CONDUCTOR SWAY: swaying & conducting the music with her wand!
       rootY = beatBounce * 0.14;
@@ -5872,6 +5994,23 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
       pelRx = Math.sin(t * 14) * 0.14;
       legT.fl.u[2] = 0.85;
       legT.fr.u[2] = 0.85;
+    } else if (isSpecial) {
+      // ---- SPIDER-MAN "WEB BLOSSOM!": High-speed 360° spinning mid-air web barrage in ALL directions! ----
+      const p = Math.min(1, animProgress);
+      const env = thorSpecialEnvelope(p);
+      rootY = 0.42 * env;
+      rootRy = yaw + p * Math.PI * 8;
+      pelRz = -0.16 * env;
+      legT.fl.u[2] = 1.65 * env;
+      legT.fl.u[0] = -0.95 * env;
+      legT.fl.l[2] = 0.06;
+      legT.fr.u[2] = 1.65 * env;
+      legT.fr.u[0] = 0.95 * env;
+      legT.fr.l[2] = 0.06;
+      legT.bl.u[2] = 0.65 * env;
+      legT.bl.l[2] = -1.05 * env;
+      legT.br.u[2] = -0.35 * env;
+      legT.br.l[2] = -0.85 * env;
     } else if (isDance) {
       // SPIDER-MAN FUNKY HIP-HOP GROOVE!
       rootY = beatBounce * 0.18;
@@ -6007,6 +6146,21 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
       pelRx = Math.sin(t * 14) * 0.12;
       legT.fl.u[2] = 0.65;
       legT.fr.u[2] = 0.65;
+    } else if (isSpecial) {
+      // ---- DR. DOOM "DOOM'S DECREE!": Levitates with intense emerald occult aura & layered spinning magic circles! ----
+      const p = Math.min(1, animProgress);
+      const env = thorSpecialEnvelope(p);
+      rootY = 0.40 * env + Math.sin(t * 10) * 0.03 * env;
+      pelRz = 0.08 * env;
+      hdRz = -0.06 * env;
+      legT.fl.u[2] = 1.75 * env;
+      legT.fl.u[0] = -0.72 * env;
+      legT.fl.l[2] = 0.25;
+      legT.fr.u[2] = 1.75 * env;
+      legT.fr.u[0] = 0.72 * env;
+      legT.fr.l[2] = 0.25;
+      legT.bl.u[2] = -0.18 * env;
+      legT.br.u[2] = -0.10 * env;
     } else if (isDance) {
       // DR. DOOM RHYTHMIC SYMPHONY NOD & GAUNTLET GROOVE!
       rootY = beatBounce * 0.12;
@@ -6545,8 +6699,15 @@ export class StickerPet3DRenderer {
     this.lastRenderTime = now;
 
     this._ensureRig(settings);
-    // Special technique (double-click) is implemented per hero; others fall back to their power jump for now
-    if (state === 'special' && this.rig.species !== 'thor') state = 'middle-click';
+    // Special technique (double-click) is implemented for all 6 heroes; animals fall back to middle-click leap
+    const hasSpecial =
+      this.rig.species === 'thor' ||
+      this.rig.species === 'iron-man' ||
+      this.rig.species === 'spider-man' ||
+      this.rig.species === 'dr-doom' ||
+      this.rig.species === 'captain-america' ||
+      this.rig.species === 'draconia';
+    if (state === 'special' && !hasSpecial) state = 'middle-click';
     animateRigSmooth(this.rig, state, t, animProgress, yaw, dt);
     this.rig.root.updateMatrixWorld(true);
 
@@ -6592,9 +6753,19 @@ export class StickerPet3DRenderer {
       this.rig.root.updateMatrixWorld(true);
     }
 
-    // Awakening Rune: whole armored body glows with electric-blue light
-    const isThorSpecial = state === 'special' && this.rig.species === 'thor';
-    applyRigGlow(this.rig, isThorSpecial ? thorSpecialEnvelope(animProgress) * (0.30 + Math.sin(t * 19) * 0.08) : 0, '#7dd3fc');
+    // Special technique emissive body glow (Thor/Cap/Iron Man = electric cyan, Dr. Doom = occult emerald!)
+    const isGlowSpecial =
+      state === 'special' &&
+      (this.rig.species === 'thor' ||
+        this.rig.species === 'dr-doom' ||
+        this.rig.species === 'captain-america' ||
+        this.rig.species === 'iron-man');
+    const glowHex = this.rig.species === 'dr-doom' ? '#4ade80' : '#7dd3fc';
+    applyRigGlow(
+      this.rig,
+      isGlowSpecial ? thorSpecialEnvelope(animProgress) * (0.30 + Math.sin(t * 19) * 0.08) : 0,
+      glowHex
+    );
     this.renderer.render(this.scene, this.camera);
 
     const size = settings.size || 1.0;
@@ -6652,10 +6823,16 @@ export class StickerPet3DRenderer {
       targetCtx.fill();
     }
 
-    // 1.4 THOR AWAKENING RUNE: glowing runic circle on the floor + light pillar (drawn BEHIND the hero)
-    if (state === 'special' && this.rig.species === 'thor') {
+    // 1.4 SPECIAL TECHNIQUE BACK-LAYER AURAS & MAGIC CIRCLES (drawn BEHIND the hero!)
+    if (state === 'special') {
       const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.2, pelvisWorld.z);
-      drawThorRuneCircle(targetCtx, floorCenter.x, floorCenter.y, bodyPt.x, bodyPt.y, Math.min(1, animProgress), t, size);
+      if (this.rig.species === 'thor') {
+        drawThorRuneCircle(targetCtx, floorCenter.x, floorCenter.y, bodyPt.x, bodyPt.y, Math.min(1, animProgress), t, size);
+      } else if (this.rig.species === 'dr-doom') {
+        drawDoomSpecialAuraBack(targetCtx, floorCenter.x, floorCenter.y, bodyPt.x, bodyPt.y, Math.min(1, animProgress), t, size);
+      } else if (this.rig.species === 'captain-america') {
+        drawCapWorthyBack(targetCtx, floorCenter.x, floorCenter.y, bodyPt.x, bodyPt.y, Math.min(1, animProgress), t, size);
+      }
     }
 
     // 1.5 BEHIND-CHARACTER FLIGHT / EXHAUST TRAILS (Drawn BEFORE 3D sprite when moving South/East/West so trails NEVER cover the face!)
@@ -6721,7 +6898,11 @@ export class StickerPet3DRenderer {
       const aimX = Math.cos(yaw);
       const aimY = -Math.sin(yaw);
 
-      if (state === 'run') {
+      if (state === 'special') {
+        const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.22, pelvisWorld.z);
+        const headTop = projectLocal(headWorld.x, headWorld.y + 0.62, headWorld.z);
+        drawSpideyWebBlossom(targetCtx, bodyPt.x, bodyPt.y, headTop.x, headTop.y, Math.min(1, animProgress), t, size);
+      } else if (state === 'run') {
         // Draw taut glowing silk SWING WEB from raised right hand UP-AND-FORWARD into the sky!
         const handW = new THREE.Vector3();
         bones.fr.paw.getWorldPosition(handW);
@@ -6756,7 +6937,17 @@ export class StickerPet3DRenderer {
       const aimY = -Math.sin(yaw);
       const dirLen = Math.hypot(aimX, aimY) || 1;
 
-      if (state === 'run' && bones.broomTail) {
+      if (state === 'special') {
+        const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.20, pelvisWorld.z);
+        const headTop = projectLocal(headWorld.x, headWorld.y + 0.62, headWorld.z);
+        let wandPt = bodyPt;
+        if (bones.wandTip) {
+          const wt = new THREE.Vector3();
+          bones.wandTip.getWorldPosition(wt);
+          wandPt = projectLocal(wt.x, wt.y, wt.z);
+        }
+        drawDraconiaSectumsempra(targetCtx, wandPt.x, wandPt.y, aimX / dirLen, aimY / dirLen, headTop.x, headTop.y, Math.min(1, animProgress), t, size);
+      } else if (state === 'run' && bones.broomTail) {
         if (!runBackBehind) {
           const bt = new THREE.Vector3();
           bones.broomTail.getWorldPosition(bt);
@@ -6785,7 +6976,17 @@ export class StickerPet3DRenderer {
       const aimY = -Math.sin(yaw);
       const dirLen = Math.hypot(aimX, aimY) || 1;
 
-      if (state === 'run' && bones.exhaustTip) {
+      if (state === 'special') {
+        const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.22, pelvisWorld.z);
+        const headTop = projectLocal(headWorld.x, headWorld.y + 0.62, headWorld.z);
+        let mjPt = headTop;
+        if (bones.capMjolnirTip) {
+          const mt = new THREE.Vector3();
+          bones.capMjolnirTip.getWorldPosition(mt);
+          mjPt = projectLocal(mt.x, mt.y, mt.z);
+        }
+        drawCapWorthyFront(targetCtx, bodyPt.x, bodyPt.y, floorCenter.x, floorCenter.y, mjPt.x, mjPt.y, headTop.x, headTop.y, Math.min(1, animProgress), t, size);
+      } else if (state === 'run' && bones.exhaustTip) {
         if (!runBackBehind) {
           const et = new THREE.Vector3();
           bones.exhaustTip.getWorldPosition(et);
@@ -6817,7 +7018,16 @@ export class StickerPet3DRenderer {
       const aimY = -Math.sin(yaw);
       const dirLen = Math.hypot(aimX, aimY) || 1;
 
-      if (state === 'run') {
+      if (state === 'special') {
+        const headTop = projectLocal(headWorld.x, headWorld.y + 0.62, headWorld.z);
+        let rPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.26, pelvisWorld.z);
+        if (bones.reactorAnchor) {
+          const ra = new THREE.Vector3();
+          bones.reactorAnchor.getWorldPosition(ra);
+          rPt = projectLocal(ra.x, ra.y, ra.z);
+        }
+        drawIronManUnibeam(targetCtx, rPt.x, rPt.y, aimX / dirLen, aimY / dirLen, headTop.x, headTop.y, Math.min(1, animProgress), t, size);
+      } else if (state === 'run') {
         if (!runBackBehind) {
           for (const legBone of [bones.bl.paw, bones.br.paw]) {
             const bw = new THREE.Vector3();
@@ -6880,8 +7090,12 @@ export class StickerPet3DRenderer {
       }
     }
 
-    // 3.10 Dr. Doom SINISTER DARK-MAGIC ELDRITCH RUNE & CURSE BLAST (on click / DOOM!)
-    if (
+    // 3.10 Dr. Doom SINISTER DARK-MAGIC ELDRITCH RUNE & CURSE BLAST (on click / DOOM!) + DOOM'S DECREE (special!)
+    if (this.rig.species === 'dr-doom' && state === 'special') {
+      const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.22, pelvisWorld.z);
+      const headTop = projectLocal(headWorld.x, headWorld.y + 0.62, headWorld.z);
+      drawDoomSpecialFront(targetCtx, bodyPt.x, bodyPt.y, headTop.x, headTop.y, Math.min(1, animProgress), t, size);
+    } else if (
       this.rig.species === 'dr-doom' &&
       (state === 'left-click' || state === 'right-click' || state === 'middle-click' || state === 'volume')
     ) {
@@ -7150,19 +7364,298 @@ function drawThorAwakeningAura(ctx, bx, by, hx, hy, headX, headY, p, t, size) {
   }
 
   // Technique name banner above the head
-  const bannerA = p < 0.1 ? p / 0.1 : p > 0.9 ? (1 - p) / 0.1 : 1;
-  if (bannerA > 0.02) {
-    ctx.globalAlpha = Math.max(0, Math.min(1, bannerA));
-    ctx.font = `900 ${Math.round(12 * size)}px "Segoe UI Black", "Segoe UI", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const label = 'AWAKENING RUNE!';
-    ctx.lineWidth = 4 * size;
-    ctx.strokeStyle = '#0c4a6e';
-    ctx.strokeText(label, headX, headY - 6 * size);
-    ctx.fillStyle = '#e0f2fe';
-    ctx.fillText(label, headX, headY - 6 * size);
+  drawSpecialBanner(ctx, headX, headY - 6 * size, 'AWAKENING RUNE!', '#e0f2fe', '#0c4a6e', p, size);
+  ctx.restore();
+}
+
+function drawSpecialBanner(ctx, x, y, text, fill, stroke, p, size) {
+  const a = p < 0.1 ? p / 0.1 : p > 0.9 ? (1 - p) / 0.1 : 1;
+  if (a <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, a));
+  ctx.font = `900 ${Math.round(12 * size)}px "Segoe UI Black", "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 4 * size;
+  ctx.strokeStyle = stroke;
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = fill;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+// 1. IRON MAN — UNIBEAM OVERDRIVE (Wings open + massive chest Arc Reactor energy blast!)
+function drawIronManUnibeam(ctx, rx, ry, dx, dy, headX, headY, p, t, size) {
+  const env = thorSpecialEnvelope(p);
+  if (env <= 0.01) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+
+  const chargeR = (14 + env * 12 + Math.sin(t * 32) * 3) * size;
+  const cg = ctx.createRadialGradient(rx, ry, 2 * size, rx, ry, chargeR);
+  cg.addColorStop(0, '#ffffff');
+  cg.addColorStop(0.4, 'rgba(125, 211, 252, 0.9)');
+  cg.addColorStop(1, 'rgba(14, 165, 233, 0)');
+  ctx.fillStyle = cg;
+  ctx.beginPath();
+  ctx.arc(rx, ry, chargeR, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (p > 0.18) {
+    const fireK = Math.min(1, (p - 0.18) / 0.12) * env;
+    const beamLen = (32 + fireK * 92) * size;
+    const tx = rx + dx * beamLen;
+    const ty = ry + dy * beamLen;
+    const pulse = 1 + Math.sin(t * 42) * 0.14;
+
+    ctx.strokeStyle = `rgba(14, 165, 233, ${(0.42 * fireK).toFixed(3)})`;
+    ctx.lineWidth = 30 * size * pulse;
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(tx, ty); ctx.stroke();
+
+    ctx.strokeStyle = `rgba(56, 189, 248, ${(0.82 * fireK).toFixed(3)})`;
+    ctx.lineWidth = 17 * size * pulse;
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(tx, ty); ctx.stroke();
+
+    ctx.strokeStyle = `rgba(255, 255, 255, ${fireK.toFixed(3)})`;
+    ctx.lineWidth = 8.5 * size * pulse;
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(tx, ty); ctx.stroke();
+
+    const ang = Math.atan2(dy, dx);
+    for (let i = 0; i < 3; i++) {
+      const f = (t * 2.8 + i * 0.33) % 1;
+      const mx = rx + dx * beamLen * f;
+      const my = ry + dy * beamLen * f;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(ang);
+      ctx.strokeStyle = `rgba(224, 242, 254, ${((1 - f) * fireK).toFixed(3)})`;
+      ctx.lineWidth = 2.4 * size;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5 * size, (14 + f * 8) * size, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawStar(ctx, tx, ty, 4, 22 * size * fireK, 8 * size * fireK, '#ffffff', '#0284c7');
   }
+
+  drawSpecialBanner(ctx, headX, headY - 6 * size, 'UNIBEAM!', '#e0f2fe', '#0369a1', p, size);
+  ctx.restore();
+}
+
+// 2. SPIDER-MAN — WEB BLOSSOM (360° spinning web frenzy shooting silk & web-splats everywhere!)
+function drawSpideyWebBlossom(ctx, bx, by, headX, headY, p, t, size) {
+  const env = thorSpecialEnvelope(p);
+  if (env <= 0.01) return;
+  ctx.save();
+  const numStrands = 10;
+  for (let i = 0; i < numStrands; i++) {
+    const a = t * 5.2 + (i / numStrands) * Math.PI * 2;
+    const wave = 0.65 + 0.35 * Math.sin(t * 14 + i * 1.9);
+    const len = (48 + wave * 38) * size * env;
+    const x1 = bx + Math.cos(a) * len;
+    const y1 = by + Math.sin(a) * len * 0.72;
+    drawSpiderWebLine(ctx, bx + Math.cos(a) * 14 * size, by + Math.sin(a) * 10 * size, x1, y1, env * 0.92, size * 0.85, i % 2 === 0);
+  }
+  drawSpecialBanner(ctx, headX, headY - 8 * size, 'WEB BLOSSOM!', '#ffffff', '#b91c1c', p, size);
+  ctx.restore();
+}
+
+// 3. DR. DOOM — DOOM'S DECREE (Surging emerald aura + layered rotating occult magic circles!)
+function drawDoomSpecialAuraBack(ctx, fx, fy, bx, by, p, t, size) {
+  const env = thorSpecialEnvelope(p);
+  if (env <= 0.01) return;
+  ctx.save();
+
+  const ar = (62 + Math.sin(t * 10) * 6) * size;
+  const ag = ctx.createRadialGradient(bx, by, 6 * size, bx, by, ar);
+  ag.addColorStop(0, `rgba(134, 239, 172, ${(0.65 * env).toFixed(3)})`);
+  ag.addColorStop(0.45, `rgba(34, 197, 94, ${(0.42 * env).toFixed(3)})`);
+  ag.addColorStop(1, 'rgba(5, 46, 22, 0)');
+  ctx.fillStyle = ag;
+  ctx.beginPath();
+  ctx.arc(bx, by, ar, 0, Math.PI * 2);
+  ctx.fill();
+
+  const rx = 50 * size * Math.min(1, 0.35 + 0.65 * Math.min(1, p / 0.18));
+  const ry = rx * 0.38;
+  ctx.strokeStyle = `rgba(34, 197, 94, ${(0.55 * env).toFixed(3)})`;
+  ctx.lineWidth = 5.5 * size;
+  ctx.beginPath(); ctx.ellipse(fx, fy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = `rgba(187, 247, 208, ${(0.95 * env).toFixed(3)})`;
+  ctx.lineWidth = 2.0 * size;
+  ctx.beginPath(); ctx.ellipse(fx, fy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(fx, fy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2); ctx.stroke();
+
+  for (let tri = 0; tri < 2; tri++) {
+    const off = t * 1.8 + tri * (Math.PI / 3);
+    ctx.beginPath();
+    for (let k = 0; k < 3; k++) {
+      const a = off + (k * Math.PI * 2) / 3;
+      const px = fx + Math.cos(a) * rx * 0.94;
+      const py = fy + Math.sin(a) * ry * 0.94;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawDoomSpecialFront(ctx, bx, by, headX, headY, p, t, size) {
+  const env = thorSpecialEnvelope(p);
+  if (env <= 0.01) return;
+  ctx.save();
+
+  for (let ring = 0; ring < 2; ring++) {
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate((ring === 0 ? 0.34 : -0.34) + Math.sin(t * 2.5 + ring) * 0.08);
+    const rx = (42 + ring * 7) * size;
+    const ry = 15 * size;
+    ctx.strokeStyle = `rgba(34, 197, 94, ${(0.55 * env).toFixed(3)})`;
+    ctx.lineWidth = 4.5 * size;
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = `rgba(187, 247, 208, ${(0.95 * env).toFixed(3)})`;
+    ctx.lineWidth = 1.8 * size;
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+
+    for (let k = 0; k < 4; k++) {
+      const a = (ring === 0 ? 1 : -1) * t * 3.8 + (k * Math.PI) / 2;
+      const nx = Math.cos(a) * rx;
+      const ny = Math.sin(a) * ry;
+      ctx.fillStyle = '#dcfce7';
+      ctx.beginPath(); ctx.arc(nx, ny, 3.2 * size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  for (let i = 0; i < 8; i++) {
+    const ph = (t * 1.8 + i * 0.125) % 1;
+    const sx = bx + Math.sin(t * 4 + i * 1.7) * 38 * size;
+    const sy = by + 28 * size - ph * 76 * size;
+    ctx.fillStyle = i % 2 === 0 ? `rgba(74, 222, 128, ${((1 - ph) * env).toFixed(3)})` : `rgba(5, 46, 22, ${((1 - ph) * env).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(sx, sy, (3.4 - ph * 1.6) * size, 0, Math.PI * 2); ctx.fill();
+  }
+
+  drawSpecialBanner(ctx, headX, headY - 8 * size, "DOOM'S DECREE!", '#bbf7d0', '#052e16', p, size);
+  ctx.restore();
+}
+
+// 4. CAPTAIN AMERICA — WORTHY! (Raises Mjolnir w/ lightning -> SLAMS ground while holding Shield!)
+function drawCapWorthyBack(ctx, fx, fy, bx, by, p, t, size) {
+  const env = thorSpecialEnvelope(p);
+  if (env <= 0.01) return;
+  ctx.save();
+  const ar = (46 + Math.sin(t * 12) * 4) * size;
+  const ag = ctx.createRadialGradient(bx, by, 4 * size, bx, by, ar);
+  ag.addColorStop(0, `rgba(224, 242, 254, ${(0.5 * env).toFixed(3)})`);
+  ag.addColorStop(0.5, `rgba(56, 189, 248, ${(0.3 * env).toFixed(3)})`);
+  ag.addColorStop(1, 'rgba(29, 78, 216, 0)');
+  ctx.fillStyle = ag;
+  ctx.beginPath(); ctx.arc(bx, by, ar, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawCapWorthyFront(ctx, bx, by, fx, fy, mx, my, headX, headY, p, t, size) {
+  const env = thorSpecialEnvelope(p);
+  const seed = Math.floor(t * 15);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (p < 0.65) {
+    drawJaggedBolt(ctx, mx + (hash01(2, seed) - 0.5) * 24 * size, my - 96 * size, mx, my, 7, 9 * size, seed + 51, size, env);
+    for (let i = 0; i < 5; i++) {
+      const a0 = hash01(i, seed) * Math.PI * 2;
+      const a1 = a0 + 1.1;
+      drawJaggedBolt(
+        ctx,
+        bx + Math.cos(a0) * 24 * size, by + Math.sin(a0) * 28 * size,
+        bx + Math.cos(a1) * 38 * size, by + Math.sin(a1) * 40 * size,
+        4, 5 * size, seed + i * 19, size, env * 0.85
+      );
+    }
+  } else {
+    const q = Math.min(1, (p - 0.65) / 0.35);
+    const fade = 1 - q;
+    const rr = (22 + q * 88) * size;
+    ctx.strokeStyle = `rgba(125, 211, 252, ${fade.toFixed(3)})`;
+    ctx.lineWidth = (8 - q * 5) * size;
+    ctx.beginPath(); ctx.ellipse(fx, fy, rr, rr * 0.4, 0, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.strokeStyle = `rgba(255, 255, 255, ${fade.toFixed(3)})`;
+    ctx.lineWidth = (3.5 - q * 2) * size;
+    ctx.beginPath(); ctx.ellipse(fx, fy, rr * 0.72, rr * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.15;
+      drawJaggedBolt(
+        ctx,
+        fx + Math.cos(a) * rr * 0.3, fy + Math.sin(a) * rr * 0.12,
+        fx + Math.cos(a) * rr, fy + Math.sin(a) * rr * 0.4,
+        4, 5 * size, seed + i * 23, size, fade
+      );
+    }
+    if (q < 0.45) {
+      drawJaggedBolt(ctx, fx, fy - 110 * size, fx, fy, 7, 8 * size, seed + 91, size, 1 - q / 0.45);
+    }
+  }
+
+  drawSpecialBanner(ctx, headX, headY - 8 * size, 'WORTHY!', '#e0f2fe', '#1e3a8a', p, size);
+  ctx.restore();
+}
+
+// 5. DRACONIA MALFOY — SECTUMSEMPRA! (Razor-sharp silver-crimson cursed crescent wand slashes!)
+function drawDraconiaSectumsempra(ctx, wx, wy, dx, dy, headX, headY, p, t, size) {
+  const env = thorSpecialEnvelope(p);
+  if (env <= 0.01) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+
+  const baseAng = Math.atan2(dy, dx);
+  for (let s = 0; s < 3; s++) {
+    const startP = 0.12 + s * 0.22;
+    if (p < startP) continue;
+    const localP = Math.min(1, (p - startP) / 0.38);
+    const alpha = localP < 0.2 ? localP / 0.2 : Math.max(0, 1 - (localP - 0.2) / 0.8);
+    if (alpha <= 0.02) continue;
+
+    const travel = (26 + localP * 58) * size;
+    const cx = wx + dx * travel;
+    const cy = wy + dy * travel;
+    const tilt = baseAng + (s === 0 ? -0.55 : s === 1 ? 0.55 : 0.05);
+    const arcR = (26 + s * 5) * size;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt);
+
+    ctx.strokeStyle = `rgba(220, 38, 38, ${(0.55 * alpha).toFixed(3)})`;
+    ctx.lineWidth = 12 * size;
+    ctx.beginPath(); ctx.arc(0, 0, arcR, -1.05, 1.05); ctx.stroke();
+
+    ctx.strokeStyle = `rgba(254, 226, 226, ${(0.95 * alpha).toFixed(3)})`;
+    ctx.lineWidth = 5 * size;
+    ctx.beginPath(); ctx.arc(0, 0, arcR, -0.95, 0.95); ctx.stroke();
+
+    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+    ctx.lineWidth = 2.2 * size;
+    ctx.beginPath(); ctx.arc(0, 0, arcR, -0.85, 0.85); ctx.stroke();
+
+    for (let k = 0; k < 3; k++) {
+      const ka = -0.8 + k * 0.8;
+      const sx = Math.cos(ka) * (arcR + 8 * size * localP);
+      const sy = Math.sin(ka) * (arcR + 8 * size * localP);
+      drawStar(ctx, sx, sy, 4, 5.5 * size * alpha, 2 * size * alpha, '#fee2e2', '#dc2626');
+    }
+    ctx.restore();
+  }
+
+  ctx.fillStyle = `rgba(254, 202, 202, ${(0.9 * env).toFixed(3)})`;
+  ctx.beginPath(); ctx.arc(wx, wy, 7 * size, 0, Math.PI * 2); ctx.fill();
+
+  drawSpecialBanner(ctx, headX, headY - 8 * size, 'SECTUMSEMPRA!', '#fee2e2', '#7f1d1d', p, size);
   ctx.restore();
 }
 

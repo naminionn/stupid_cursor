@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>5 Heroes — Double-Click Special Techniques Demo</title>
+  <style>
+    body { margin: 0; padding: 18px; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f4f2; color: #18181b; }
+    h1 { margin: 0 0 10px; font-size: 19px; }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card { background: #fff; border-radius: 16px; padding: 10px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .card h2 { margin: 0 0 6px; font-size: 13.5px; }
+    canvas { width: 220px; height: 220px; display: block; margin: 0 auto; background: #e8eaed; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <h1>5 Special Techniques (Double-Click Chuột Trái) — Demo Verification</h1>
+  <div class="row" id="grid"></div>
+  <script type="module">
+    import { StickerPet3DRenderer } from './cat-3d-engine.js?v=special5';
+    const cases = [
+      { title: '1. Iron Man — Mở cánh + Unibeam Blast', pet: 'iron-man', p: 0.48, yaw: -Math.PI / 3.2 },
+      { title: '2. Spider-Man — Xoay 360° + Bắn tơ tùm lum', pet: 'spider-man', p: 0.45, yaw: -Math.PI / 2.2 },
+      { title: '3. Dr. Doom — Aura xanh lá + Vòng phép', pet: 'dr-doom', p: 0.50, yaw: -Math.PI / 2.3 },
+      { title: '4a. Captain America — Giơ Mjolnir gọi sét', pet: 'captain-america', p: 0.38, yaw: -Math.PI / 2.5 },
+      { title: '4b. Captain America — Giáng Mjolnir xuống đất!', pet: 'captain-america', p: 0.78, yaw: -Math.PI / 2.5 },
+      { title: '5. Draconia Malfoy — Sectumsempra!', pet: 'draconia', p: 0.55, yaw: -Math.PI / 3.0 },
+    ];
+    const items = [];
+    const grid = document.getElementById('grid');
+    for (const cs of cases) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<h2>${cs.title}</h2>`;
+      const c = document.createElement('canvas');
+      c.width = 280; c.height = 280;
+      card.appendChild(c);
+      grid.appendChild(card);
+      items.push({ ...cs, ctx: c.getContext('2d'), renderer: new StickerPet3DRenderer(220) });
+    }
+    function loop(now) {
+      const t = now / 1000;
+      for (const it of items) {
+        it.ctx.clearRect(0, 0, 280, 280);
+        it.renderer.render(
+          it.ctx, 140, 165,
+          { pet: it.pet, size: 1.25, chubbiness: 1.22, stickerOutline: true, outlineWidth: 4, showShadow: true },
+          'special', t, it.p, it.yaw
+        );
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

@@ -9,11 +9,11 @@ Lightweight, portable **3D animated desktop cursor companion** for Windows inspi
   - **Chiikawa Trio:** Chiikawa (`WA!!`), Hachiware (`NAA!`), Usagi (`YAHA!`)
   - **Special Chibi Heroes:**
     - **Thor** (`FOR ASGARD!`) — winged silver Asgardian helmet, flowing non-clipping crimson cape, walks when slow, **flies holding Mjolnir with lightning trails** when moving fast, **left-click throws Mjolnir**, **right-click throws Stormbreaker**, **left double-click unleashes Awakening Rune ⚡** (glowing runic circle, levitation, electrified body glow, lightning aura & shockwave release)
-    - **Iron Man** (`REPULSOR!`) — metallic crimson & gold armor, glowing cyan LED eyes & Arc Reactor, walks when slow, **supersonic flight with dual 3D boot-jet thrusters** when moving fast, **fires cyan Repulsor plasma blast from matching left/right hand** on left/right click
-    - **Captain America** (`AVENGERS!`) — winged blue helmet, vibranium star shield, walks when slow, **rides a 3D heavy cruiser motorcycle** with exhaust flames when moving fast, **throws spinning vibranium shield with the matching left/right hand** on left/right click
-    - **Dr. Doom** (`DOOM!`) — riveted iron mask, open green hood, pleated flowing cape, **levitates with misty emerald-green ghostly trail** when moving fast, **casts occult hexagram dark-magic lightning blast** on click
-    - **Spider-Man** (`THWIP!`) — walks when slow, **swings on silk web** when moving fast, raises hand & **shoots web** on click
-    - **Draconia Malfoy** (`STUPEFY!`) — Nendoroid-style blonde hair, Slytherin uniform, walks when slow, **rides Nimbus broomstick** with stardust trail when moving fast, serious furrowed face & **wand spell blast** on click
+    - **Iron Man** (`REPULSOR!` / Double-Click: `UNIBEAM!`) — metallic crimson & gold armor, glowing cyan LED eyes & Arc Reactor, supersonic boot-jet flight, left/right Repulsor blasts, **left double-click opens 3D nano back wings & fires mega chest Unibeam**
+    - **Captain America** (`AVENGERS!` / Double-Click: `WORTHY!`) — winged blue helmet, vibranium shield, 3D heavy cruiser motorcycle on fast move, left/right shield throw, **left double-click summons Mjolnir with lightning & slams the ground while holding his shield**
+    - **Dr. Doom** (`DOOM!` / Double-Click: `DOOM'S DECREE!`) — riveted iron mask, open green hood, pleated flowing cape, misty emerald levitation flight, dark-magic hexagram blast, **left double-click unleashes surging emerald aura & orbiting magic circles**
+    - **Spider-Man** (`THWIP!` / Double-Click: `WEB BLOSSOM!`) — walks when slow, swings on silk web when fast, shoots web on click, **left double-click spins 360° shooting radial webs everywhere**
+    - **Draconia Malfoy** (`STUPEFY!` / Double-Click: `SECTUMSEMPRA!`) — Nendoroid-style blonde hair, Slytherin uniform, rides Nimbus broomstick when fast, wand blast on click, **left double-click casts Sectumsempra crimson-silver curse slashes**
 - **Multi-Monitor Mixed-DPI Native Support** (`PerMonitorV2`) — accurate tracking across laptop (125%/150%) and external monitors (100%).
 - **Anti-Obstruction UX:**
   - **Taskbar Pet mode** (walks along the bottom edge so it never covers text)
