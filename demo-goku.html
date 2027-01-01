@@ -2,66 +2,77 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <title>Chibi Son Goku (Base / SSJ2 / SSJ3) — 3D Demo Verification</title>
+  <title>Chibi Son Goku (Base / SSJ2 / SSJ3) — Demo Verification</title>
   <style>
-    body { margin: 0; padding: 18px; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f4f2; color: #18181b; }
-    h1 { margin: 0 0 12px; font-size: 19px; }
-    h2.section { margin: 16px 0 8px; font-size: 15px; color: #3f3f46; }
+    body { margin: 0; padding: 14px 18px; font-family: "Segoe UI", system-ui, sans-serif; background: #14161c; color: #f4f4f5; }
+    h1 { margin: 0 0 8px; font-size: 18px; }
+    h2.section { margin: 14px 0 6px; font-size: 14px; color: #a1a1aa; }
     .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    .card { background: #fff; border-radius: 14px; padding: 10px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
-    .card h3 { margin: 0 0 6px; font-size: 13px; }
-    canvas { width: 240px; height: 240px; display: block; margin: 0 auto; background: #e8eaed; border-radius: 12px; }
+    .card { background: #1e212b; border: 1px solid #2e3342; border-radius: 14px; padding: 8px 10px 10px; text-align: center; }
+    .card h3 { margin: 0 0 6px; font-size: 12.5px; color: #f4f4f5; }
+    canvas { width: 280px; height: 280px; display: block; margin: 0 auto; background: radial-gradient(circle at 50% 55%, #2f3545 0%, #1c202a 100%); border-radius: 12px; }
   </style>
 </head>
 <body>
-  <h1>Chibi Son Goku — Base / SSJ2 / SSJ3 (Front • Punch/Kick • Fast Flight/Nimbus • Kamehameha)</h1>
+  <h1>Chibi Son Goku v2 — Base / SSJ2 / SSJ3</h1>
 
-  <h2 class="section">1. Chính diện & Góc 3/4 (Idle)</h2>
-  <div class="row" id="grid-idle"></div>
+  <h2 class="section">1. Cận cảnh Chính diện (Front)</h2>
+  <div class="row" id="grid-front"></div>
 
-  <h2 class="section">2. Đấm (Left-Click) & Đá (Right-Click)</h2>
+  <h2 class="section">2. Cận cảnh Góc 3/4 & Mặt sau</h2>
+  <div class="row" id="grid-angles"></div>
+
+  <h2 class="section">3. Đấm (Chuột trái) & Đá (Chuột phải)</h2>
   <div class="row" id="grid-combat"></div>
 
-  <h2 class="section">3. Di chuột nhanh (Base: Cân Đẩu Vân • SSJ2: Bay Aura Vàng Sét • SSJ3: Bay Aura Vàng Sét To Hơn)</h2>
+  <h2 class="section">4. Di chuột nhanh (Base: Cân Đẩu Vân • SSJ2: Bay Vàng Sét • SSJ3: Bay Vàng Sét To Hơn)</h2>
   <div class="row" id="grid-run"></div>
 
-  <h2 class="section">4. Click đúp chuột trái — KAMEHAMEHA (Base: Aura Xanh • SSJ2: Vàng Sét bọc Xanh • SSJ3: To Hơn)</h2>
+  <h2 class="section">5. Click đúp chuột trái — KAMEHAMEHA</h2>
   <div class="row" id="grid-special"></div>
 
   <script type="module">
-    import { StickerPet3DRenderer } from './cat-3d-engine.js?v=goku1';
+    import { StickerPet3DRenderer } from './cat-3d-engine.js?v=goku4';
 
     const sections = [
       {
-        id: 'grid-idle',
+        id: 'grid-front',
         cases: [
-          { title: 'Base Goku — Chính diện (Tóc đen + Như Ý Bổng)', pet: 'goku', state: 'idle', p: 0, yaw: -Math.PI / 2.3 },
-          { title: 'Goku SSJ2 — Chính diện (Tóc vàng dựng)', pet: 'goku-ssj2', state: 'idle', p: 0, yaw: -Math.PI / 2.3 },
-          { title: 'Goku SSJ3 — Chính diện (Tóc vàng dài, không lông mày)', pet: 'goku-ssj3', state: 'idle', p: 0, yaw: -Math.PI / 2.3 },
+          { title: 'Base Goku — Chính diện', pet: 'goku', state: 'idle', p: 0, yaw: -Math.PI / 2, sz: 1.72, cx: 160, cy: 186 },
+          { title: 'Goku SSJ2 — Chính diện', pet: 'goku-ssj2', state: 'idle', p: 0, yaw: -Math.PI / 2, sz: 1.72, cx: 160, cy: 186 },
+          { title: 'Goku SSJ3 — Chính diện', pet: 'goku-ssj3', state: 'idle', p: 0, yaw: -Math.PI / 2, sz: 1.72, cx: 160, cy: 186 },
+        ],
+      },
+      {
+        id: 'grid-angles',
+        cases: [
+          { title: 'Base Goku — Góc 3/4 (Tóc + Như Ý Bổng)', pet: 'goku', state: 'idle', p: 0, yaw: -Math.PI / 3.4, sz: 1.62, cx: 160, cy: 182 },
+          { title: 'Goku SSJ2 — Góc 3/4', pet: 'goku-ssj2', state: 'idle', p: 0, yaw: -Math.PI / 3.4, sz: 1.62, cx: 160, cy: 182 },
+          { title: 'Goku SSJ3 — Góc sau 3/4 (Tóc vàng dài)', pet: 'goku-ssj3', state: 'idle', p: 0, yaw: Math.PI / 3.2, sz: 1.62, cx: 160, cy: 182 },
         ],
       },
       {
         id: 'grid-combat',
         cases: [
-          { title: 'Base Goku — Chuột trái: Đấm', pet: 'goku', state: 'left-click', p: 0.45, yaw: -Math.PI / 4.0 },
-          { title: 'Goku SSJ2 — Chuột phải: Đá', pet: 'goku-ssj2', state: 'right-click', p: 0.45, yaw: -Math.PI / 4.0 },
-          { title: 'Goku SSJ3 — Chuột trái: Đấm', pet: 'goku-ssj3', state: 'left-click', p: 0.45, yaw: -Math.PI / 4.0 },
+          { title: 'Base Goku — Chuột trái: Đấm', pet: 'goku', state: 'left-click', p: 0.45, yaw: -Math.PI / 3.8, sz: 1.52, cx: 150, cy: 180 },
+          { title: 'Goku SSJ2 — Chuột phải: Đá', pet: 'goku-ssj2', state: 'right-click', p: 0.45, yaw: -Math.PI / 3.8, sz: 1.52, cx: 150, cy: 180 },
+          { title: 'Goku SSJ3 — Chuột trái: Đấm', pet: 'goku-ssj3', state: 'left-click', p: 0.45, yaw: -Math.PI / 3.8, sz: 1.52, cx: 150, cy: 180 },
         ],
       },
       {
         id: 'grid-run',
         cases: [
-          { title: 'Base Goku — Cưỡi Cân Đẩu Vân', pet: 'goku', state: 'run', p: 0.5, yaw: -Math.PI / 6 },
-          { title: 'Goku SSJ2 — Bay + Aura vàng sét', pet: 'goku-ssj2', state: 'run', p: 0.5, yaw: -Math.PI / 6 },
-          { title: 'Goku SSJ3 — Bay + Aura vàng sét TO HƠN', pet: 'goku-ssj3', state: 'run', p: 0.5, yaw: -Math.PI / 6 },
+          { title: 'Base Goku — Cưỡi Cân Đẩu Vân', pet: 'goku', state: 'run', p: 0.5, yaw: -Math.PI / 6, sz: 1.38, cx: 165, cy: 178 },
+          { title: 'Goku SSJ2 — Bay + Aura vàng sét', pet: 'goku-ssj2', state: 'run', p: 0.5, yaw: -Math.PI / 6, sz: 1.32, cx: 160, cy: 178 },
+          { title: 'Goku SSJ3 — Bay + Aura vàng sét TO HƠN', pet: 'goku-ssj3', state: 'run', p: 0.5, yaw: -Math.PI / 6, sz: 1.24, cx: 160, cy: 178 },
         ],
       },
       {
         id: 'grid-special',
         cases: [
-          { title: 'Base Goku — Kamehameha (Aura xanh)', pet: 'goku', state: 'special', p: 0.56, yaw: -Math.PI / 4.2 },
-          { title: 'Goku SSJ2 — Kamehameha xanh bọc aura vàng sét', pet: 'goku-ssj2', state: 'special', p: 0.56, yaw: -Math.PI / 4.2 },
-          { title: 'Goku SSJ3 — Kamehameha TO HƠN + vàng sét', pet: 'goku-ssj3', state: 'special', p: 0.56, yaw: -Math.PI / 4.2 },
+          { title: 'Base Goku — Kamehameha (Aura xanh)', pet: 'goku', state: 'special', p: 0.56, yaw: -Math.PI / 4.2, sz: 1.12, cx: 118, cy: 148 },
+          { title: 'Goku SSJ2 — Kamehameha xanh bọc vàng sét', pet: 'goku-ssj2', state: 'special', p: 0.56, yaw: -Math.PI / 4.2, sz: 1.08, cx: 112, cy: 144 },
+          { title: 'Goku SSJ3 — Kamehameha TO HƠN + vàng sét', pet: 'goku-ssj3', state: 'special', p: 0.56, yaw: -Math.PI / 4.2, sz: 1.02, cx: 108, cy: 142 },
         ],
       },
     ];
@@ -74,23 +85,23 @@
         card.className = 'card';
         card.innerHTML = `<h3>${cs.title}</h3>`;
         const c = document.createElement('canvas');
-        c.width = 300;
-        c.height = 300;
+        c.width = 320;
+        c.height = 320;
         card.appendChild(c);
         grid.appendChild(card);
-        items.push({ ...cs, ctx: c.getContext('2d'), renderer: new StickerPet3DRenderer(220) });
+        items.push({ ...cs, ctx: c.getContext('2d'), renderer: new StickerPet3DRenderer(280) });
       }
     }
 
     function loop(now) {
       const t = now / 1000;
       for (const it of items) {
-        it.ctx.clearRect(0, 0, 300, 300);
+        it.ctx.clearRect(0, 0, 320, 320);
         it.renderer.render(
           it.ctx,
-          132,
-          172,
-          { pet: it.pet, size: 1.18, chubbiness: 1.20, stickerOutline: true, outlineWidth: 4, showShadow: true },
+          it.cx,
+          it.cy,
+          { pet: it.pet, size: it.sz, chubbiness: 1.20, stickerOutline: true, outlineWidth: 3.5, showShadow: true },
           it.state,
           t,
           it.p,

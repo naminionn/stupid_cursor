@@ -5075,8 +5075,132 @@ function createThorChibiRig(palette, chubbiness = 1.25) {
 }
 
 // =========================================================================
-// Chibi Son Goku Rig Builder (Base Goku, SSJ2, SSJ3)
+// Chibi Son Goku Rig Builder (Base Goku, SSJ2, SSJ3) — High-Craft Nendoroid Sculpt
 // =========================================================================
+function createGokuHairTexture(variant = 'goku') {
+  const w = 256;
+  const h = 256;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  const isSSJ2 = variant === 'goku-ssj2';
+  const isSSJ3 = variant === 'goku-ssj3';
+
+  // Vertical gradient: v=0 (top of canvas = tip) to v=1 (bottom of canvas = root)
+  // Note: buildGokuHairLock sets uv.y = 1 - t so t=0 (root) maps to bottom (y=h) and t=1 (tip) maps to top (y=0)!
+  const grad = ctx.createLinearGradient(0, h, 0, 0);
+  if (isSSJ3) {
+    grad.addColorStop(0.0, '#c87d14');
+    grad.addColorStop(0.28, '#efb324');
+    grad.addColorStop(0.68, '#fde047');
+    grad.addColorStop(1.0, '#fff7a8');
+  } else if (isSSJ2) {
+    grad.addColorStop(0.0, '#be740e');
+    grad.addColorStop(0.30, '#e8a81c');
+    grad.addColorStop(0.68, '#facc15');
+    grad.addColorStop(1.0, '#fef08a');
+  } else {
+    // Base Goku: crisp cel-shaded jet-black with subtle slate anime specular band
+    grad.addColorStop(0.0, '#0e0f14');
+    grad.addColorStop(0.42, '#171922');
+    grad.addColorStop(0.62, '#343a4a');
+    grad.addColorStop(0.76, '#181a24');
+    grad.addColorStop(1.0, '#101218');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Fine anime hair-strand lines for crisp sculpted depth
+  for (let i = 0; i < 18; i++) {
+    const x = (i / 18) * w;
+    ctx.strokeStyle = isSSJ2 || isSSJ3
+      ? i % 3 === 0 ? 'rgba(255, 255, 235, 0.34)' : 'rgba(146, 82, 8, 0.24)'
+      : i % 3 === 0 ? 'rgba(98, 108, 132, 0.28)' : 'rgba(4, 4, 8, 0.42)';
+    ctx.lineWidth = i % 3 === 0 ? 4 : 3;
+    ctx.beginPath();
+    ctx.moveTo(x, h);
+    ctx.lineTo(x + (i % 2 === 0 ? 5 : -5), 0);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Sculpted curved 3D anime hair lock along a CatmullRomCurve3 (chiseled DBZ cross-section, broad anchored root -> sharp curved tip!)
+function buildGokuHairLock(points, maxRx, maxRz, material, opts = {}) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const segs = opts.segs || 16;
+  const radSegs = 8; // Chiseled 8-side anime cross-section catches crisp cel highlights!
+  const frames = curve.computeFrenetFrames(segs, false);
+  const rootScale = opts.rootScale ?? 0.78;
+  const peakT = opts.peakT ?? 0.24;
+  const pos = [];
+  const uvs = [];
+  const idx = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const pt = curve.getPointAt(t);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+
+    let env;
+    if (i === segs) {
+      env = 0.012;
+    } else if (t < peakT) {
+      const k = t / peakT;
+      env = rootScale + (1.0 - rootScale) * Math.sin(k * Math.PI * 0.5);
+    } else {
+      const k = (t - peakT) / (1.0 - peakT);
+      env = Math.pow(Math.max(0, 1.0 - k), 0.78);
+    }
+
+    const rx = maxRx * env;
+    const rz = maxRz * env;
+
+    for (let s = 0; s <= radSegs; s++) {
+      const u = s / radSegs;
+      const th = u * Math.PI * 2;
+      // Subtle 4-fluted diamond-oval anime hair cross-section for crisp sculpted ridges!
+      const ridge = 1.0 + 0.12 * Math.cos(th * 4);
+      const cn = Math.cos(th) * rx * ridge;
+      const cb = Math.sin(th) * rz * ridge;
+      pos.push(
+        pt.x + N.x * cn + B.x * cb,
+        pt.y + N.y * cn + B.y * cb,
+        pt.z + N.z * cn + B.z * cb
+      );
+      uvs.push(u, 1 - t);
+    }
+  }
+
+  const stride = radSegs + 1;
+  for (let i = 0; i < segs; i++) {
+    for (let s = 0; s < radSegs; s++) {
+      const a = i * stride + s;
+      const b = a + stride;
+      const c = b + 1;
+      const d = a + 1;
+      idx.push(a, d, b);
+      idx.push(b, d, c);
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geom.setIndex(idx);
+  geom.computeVertexNormals();
+  return new THREE.Mesh(geom, material);
+}
+
 function createGokuFaceTexture(variant = 'goku', expr = 'normal') {
   const w = 1024;
   const h = 512;
@@ -5088,118 +5212,63 @@ function createGokuFaceTexture(variant = 'goku', expr = 'normal') {
   const isSSJ2 = variant === 'goku-ssj2';
   const isSSJ3 = variant === 'goku-ssj3';
   const isSSJ = isSSJ2 || isSSJ3;
-  const hairCol = isSSJ3 ? '#f8d249' : isSSJ2 ? '#f3c130' : '#18181f';
 
-  // Hair base across top/back of head sphere
-  ctx.fillStyle = hairCol;
+  // Clean warm Nendoroid chibi skin base across entire head sphere (3D hair dome handles hair coverage!)
+  ctx.fillStyle = isSSJ ? '#fbd3b6' : '#fcd8be';
   ctx.fillRect(0, 0, w, h);
 
   const cx = w * 0.5;
-  const eyeY = h * 0.55;
-  const eyeSpread = isSSJ ? 64 : 66;
+  const eyeY = isSSJ ? h * 0.535 : h * 0.515;
+  const eyeSpread = isSSJ ? 70 : 68;
 
-  // Warm chibi face skin area on front hemisphere (+X = u 0.5)
-  ctx.fillStyle = '#f6cab0';
-  ctx.beginPath();
-  ctx.moveTo(cx - 172, eyeY - 96);
-  ctx.quadraticCurveTo(cx, eyeY - 122, cx + 172, eyeY - 96);
-  ctx.lineTo(cx + 166, eyeY + 132);
-  ctx.quadraticCurveTo(cx, eyeY + 178, cx - 166, eyeY + 132);
-  ctx.closePath();
-  ctx.fill();
-
-  // Soft anime cheek blush / shading
-  ctx.fillStyle = isSSJ ? 'rgba(224, 148, 118, 0.28)' : 'rgba(244, 154, 138, 0.34)';
+  // Soft warm anime cheek tint & gentle lower jaw shading
   for (const side of [-1, 1]) {
+    const bx = cx + side * (eyeSpread + 24);
+    const by = eyeY + 46;
+    const rg = ctx.createRadialGradient(bx, by, 4, bx, by, 42);
+    rg.addColorStop(0, isSSJ ? 'rgba(226, 138, 110, 0.30)' : 'rgba(244, 146, 138, 0.34)');
+    rg.addColorStop(1, 'rgba(244, 146, 138, 0)');
+    ctx.fillStyle = rg;
     ctx.beginPath();
-    ctx.ellipse(cx + side * 96, eyeY + 48, 28, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(bx, by, 44, 22, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Hairline / sideburns framing face
-  ctx.fillStyle = hairCol;
-  ctx.beginPath();
-  ctx.moveTo(cx - 174, eyeY - 110);
-  ctx.lineTo(cx + 174, eyeY - 110);
-  ctx.lineTo(cx + 174, eyeY - 58);
-  ctx.quadraticCurveTo(cx, eyeY - 82, cx - 174, eyeY - 58);
-  ctx.closePath();
-  ctx.fill();
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + side * 144, eyeY - 68);
-    ctx.lineTo(cx + side * 176, eyeY - 68);
-    ctx.lineTo(cx + side * 168, eyeY + 54);
-    ctx.lineTo(cx + side * 146, eyeY + 36);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  // Eyebrows or SSJ3 iconic furrowed brow ridge (NO eyebrows on SSJ3!)
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  if (isSSJ3) {
-    // Sculpted prominent SSJ3 brow ridge shadow & furrowed creases
-    ctx.fillStyle = '#e5b092';
-    ctx.beginPath();
-    ctx.moveTo(cx - 112, eyeY - 36);
-    ctx.quadraticCurveTo(cx - 56, eyeY - 54, cx, eyeY - 14);
-    ctx.quadraticCurveTo(cx + 56, eyeY - 54, cx + 112, eyeY - 36);
-    ctx.lineTo(cx + 104, eyeY - 16);
-    ctx.quadraticCurveTo(cx + 52, eyeY - 26, cx, eyeY + 2);
-    ctx.quadraticCurveTo(cx - 52, eyeY - 26, cx - 104, eyeY - 16);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = '#7c4e36';
-    ctx.lineWidth = 6.5;
+  // Subtle manga cheek-contour dashes on Base Goku (matching image_3.png!)
+  if (!isSSJ) {
+    ctx.strokeStyle = 'rgba(138, 84, 66, 0.45)';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(cx + side * 10, eyeY - 6);
-      ctx.quadraticCurveTo(cx + side * 52, eyeY - 32, cx + side * 106, eyeY - 26);
-      ctx.stroke();
-      // Forehead tension lines
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(cx + side * 14, eyeY - 20);
-      ctx.lineTo(cx + side * 34, eyeY - 46);
-      ctx.stroke();
-      ctx.lineWidth = 6.5;
-    }
-  } else {
-    ctx.strokeStyle = isSSJ2 ? '#d49514' : '#18181f';
-    ctx.lineWidth = isSSJ2 ? 12 : 13;
-    const angryTilt = isSSJ2 || expr === 'click' || expr === 'run' || expr === 'meow' ? 1 : 0;
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      if (angryTilt) {
-        ctx.moveTo(cx + side * 18, eyeY - 14);
-        ctx.lineTo(cx + side * 104, eyeY - 42);
-      } else {
-        ctx.moveTo(cx + side * 24, eyeY - 42);
-        ctx.quadraticCurveTo(cx + side * 66, eyeY - 54, cx + side * 102, eyeY - 34);
-      }
+      ctx.moveTo(cx + side * 86, eyeY + 44);
+      ctx.lineTo(cx + side * 114, eyeY + 42);
+      ctx.moveTo(cx + side * 90, eyeY + 53);
+      ctx.lineTo(cx + side * 110, eyeY + 52);
       ctx.stroke();
     }
   }
 
-  // Expressive anime Dragon Ball chibi eyes!
+  // Expressive Dragon Ball Z Chibi Eyes!
   for (const side of [-1, 1]) {
     const ex = cx + side * eyeSpread;
     ctx.save();
-    ctx.translate(ex, eyeY + 14);
+    ctx.translate(ex, eyeY);
+
     if (expr === 'sleep') {
       ctx.strokeStyle = '#241b17';
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 8.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(0, 4, 20, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.arc(0, 8, 24, 0.14 * Math.PI, 0.86 * Math.PI);
       ctx.stroke();
     } else if (expr === 'dizzy') {
       ctx.strokeStyle = '#241b17';
-      ctx.lineWidth = 6.5;
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       for (let a = 0; a < Math.PI * 3.8; a += 0.2) {
-        const rr = a * 2.1;
+        const rr = a * 2.3;
         const px = Math.cos(a) * rr;
         const py = Math.sin(a) * rr;
         if (a === 0) ctx.moveTo(px, py);
@@ -5209,145 +5278,270 @@ function createGokuFaceTexture(variant = 'goku', expr = 'normal') {
     } else if (expr === 'purr') {
       ctx.strokeStyle = '#241b17';
       ctx.lineWidth = 8.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(0, 12, 20, 1.15 * Math.PI, 1.85 * Math.PI);
+      ctx.arc(0, 16, 24, 1.15 * Math.PI, 1.85 * Math.PI);
       ctx.stroke();
     } else if (isSSJ) {
-      // Sharp fierce Super Saiyan eyes (white sclera + glowing teal/emerald iris!)
-      const eyeH = isSSJ3 ? 21 : 25;
+      // ---- FIERCE SUPER SAIYAN 2 / 3 ANIME EYES (matching image_2.png & image.png!) ----
+      const eyeH = isSSJ3 ? 25 : 32;
+      const eyeW = isSSJ3 ? 44 : 46;
+      const innerTopY = isSSJ3 ? -eyeH * 0.22 : -eyeH * 0.32;
+      const outerTopY = isSSJ3 ? -eyeH * 1.05 : -eyeH * 1.08;
+      const outerBotY = eyeH * 0.72;
+      const innerBotY = eyeH * 0.68;
+
+      // Crisp pure white sclera
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(-side * 34, -eyeH * 0.55);
-      ctx.lineTo(side * 36, -eyeH * 0.95);
-      ctx.lineTo(side * 30, eyeH * 0.72);
-      ctx.lineTo(-side * 28, eyeH * 0.65);
+      ctx.moveTo(-side * (eyeW * 0.86), innerTopY);
+      ctx.lineTo(side * (eyeW * 0.96), outerTopY);
+      ctx.lineTo(side * (eyeW * 0.80), outerBotY);
+      ctx.lineTo(-side * (eyeW * 0.78), innerBotY);
       ctx.closePath();
       ctx.fill();
 
-      // Teal-emerald Super Saiyan iris
-      const irisX = -side * 3;
-      const irisY = 1;
-      ctx.fillStyle = '#0d9488';
+      // Clip inside eye shape so iris never bleeds outside eyelids!
+      ctx.save();
+      ctx.clip();
+
+      // Vivid glowing teal-emerald Super Saiyan iris with rich anime gradient!
+      const irisX = -side * 5;
+      const irisY = isSSJ3 ? 3 : 2;
+      const irisRx = isSSJ3 ? 17 : 20;
+      const irisRy = isSSJ3 ? 17 : 22;
+      const ig = ctx.createLinearGradient(irisX, irisY - irisRy, irisX, irisY + irisRy);
+      ig.addColorStop(0.0, '#065f5b');
+      ig.addColorStop(0.45, '#0d9488');
+      ig.addColorStop(0.85, '#2dd4bf');
+      ig.addColorStop(1.0, '#99f6e4');
+      ctx.fillStyle = ig;
       ctx.beginPath();
-      ctx.ellipse(irisX, irisY, 15, isSSJ3 ? 13 : 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(irisX, irisY, irisRx, irisRy, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#2dd4bf';
+      // Crisp dark iris rim
+      ctx.strokeStyle = '#0f2f33';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      // Sharp focused black pupil
+      ctx.fillStyle = '#0b1120';
       ctx.beginPath();
-      ctx.ellipse(irisX, irisY + 2, 11, isSSJ3 ? 9 : 11, 0, 0, Math.PI * 2);
+      ctx.ellipse(irisX, irisY, isSSJ3 ? 7 : 8.5, isSSJ3 ? 8 : 10, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Sharp dark pupil
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.ellipse(irisX, irisY, 5.5, 6.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Crisp specular highlight
+      // Glossy anime catchlights
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(irisX - 5, irisY - 5, 4.2, 0, Math.PI * 2);
+      ctx.arc(irisX - 7, irisY - 7, 5.5, 0, Math.PI * 2);
+      ctx.arc(irisX + 6, irisY + 7, 2.8, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bold anime outline around eye
-      ctx.strokeStyle = '#18181b';
-      ctx.lineWidth = 6.5;
+      ctx.restore();
+
+      // Bold black anime eye frame (thick upper lash + crisp lower rim)
+      ctx.strokeStyle = '#141418';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = isSSJ3 ? 9 : 9.5;
       ctx.beginPath();
-      ctx.moveTo(-side * 36, -eyeH * 0.55);
-      ctx.lineTo(side * 38, -eyeH * 0.95);
-      ctx.lineTo(side * 31, eyeH * 0.72);
-      ctx.lineTo(-side * 28, eyeH * 0.65);
-      ctx.closePath();
+      ctx.moveTo(-side * (eyeW * 0.90), innerTopY);
+      ctx.lineTo(side * (eyeW * 1.00), outerTopY);
+      ctx.stroke();
+
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(side * (eyeW * 0.96), outerTopY);
+      ctx.lineTo(side * (eyeW * 0.80), outerBotY);
+      ctx.lineTo(-side * (eyeW * 0.78), innerBotY);
+      ctx.lineTo(-side * (eyeW * 0.86), innerTopY);
       ctx.stroke();
     } else {
-      // Base Goku: iconic wide cheerful chibi DBZ eyes (matching image_3.png!)
+      // ---- BASE GOKU: ICONIC HUGE BRIGHT CHIBI DRAGON BALL EYES (matching image_3.png!) ----
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(-side * 32, -26);
-      ctx.quadraticCurveTo(0, -34, side * 34, -22);
-      ctx.quadraticCurveTo(side * 36, 18, side * 24, 28);
-      ctx.quadraticCurveTo(0, 32, -side * 26, 26);
-      ctx.quadraticCurveTo(-side * 34, 4, -side * 32, -26);
+      ctx.moveTo(-side * 34, -38);
+      ctx.quadraticCurveTo(0, -48, side * 42, -32);
+      ctx.quadraticCurveTo(side * 45, 16, side * 32, 34);
+      ctx.quadraticCurveTo(0, 40, -side * 30, 34);
+      ctx.quadraticCurveTo(-side * 40, 2, -side * 34, -38);
       ctx.closePath();
       ctx.fill();
 
-      // Bold black anime pupil
-      const px = -side * 4;
-      ctx.fillStyle = '#141418';
+      // Iconic bold DBZ black oval pupil placed slightly inward like image_3.png
+      const px = -side * 7;
+      ctx.fillStyle = '#111116';
       ctx.beginPath();
-      ctx.ellipse(px, 2, 13, 19, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, 3, 14, 21, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bright anime catchlight
+      // Crisp anime catchlight
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(px - 4, -7, 4.8, 0, Math.PI * 2);
+      ctx.arc(px - 4.5, -7, 5.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Crisp upper lash & lower rim
+      // Bold black anime eye contour (open inner corner just like Toriyama's signature DBZ eyes!)
       ctx.strokeStyle = '#141418';
-      ctx.lineWidth = 6.5;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 8.5;
       ctx.beginPath();
-      ctx.moveTo(-side * 33, -24);
-      ctx.quadraticCurveTo(0, -34, side * 35, -21);
+      ctx.moveTo(-side * 35, -36);
+      ctx.quadraticCurveTo(0, -48, side * 43, -30);
       ctx.stroke();
+
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(side * 42, -30);
+      ctx.quadraticCurveTo(side * 45, 16, side * 32, 34);
+      ctx.quadraticCurveTo(0, 40, -side * 30, 34);
+      ctx.stroke();
+
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(-side * 25, 26);
-      ctx.quadraticCurveTo(0, 31, side * 24, 27);
+      ctx.moveTo(-side * 34, -36);
+      ctx.quadraticCurveTo(-side * 38, 0, -side * 30, 34);
       ctx.stroke();
     }
     ctx.restore();
   }
 
+  // ---- EYEBROWS (Base & SSJ2) OR ICONIC FURROWED BROW RIDGE (SSJ3 — NO EYEBROWS!) ----
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (isSSJ3) {
+    // Prominent sculpted SSJ3 brow ridge shadow + deep V-frown crease (matching image.png!)
+    ctx.fillStyle = 'rgba(196, 128, 94, 0.55)';
+    ctx.beginPath();
+    ctx.moveTo(cx - 122, eyeY - 46);
+    ctx.quadraticCurveTo(cx - 58, eyeY - 54, cx, eyeY - 12);
+    ctx.quadraticCurveTo(cx + 58, eyeY - 54, cx + 122, eyeY - 46);
+    ctx.lineTo(cx + 114, eyeY - 22);
+    ctx.quadraticCurveTo(cx + 52, eyeY - 26, cx, eyeY + 6);
+    ctx.quadraticCurveTo(cx - 52, eyeY - 26, cx - 114, eyeY - 22);
+    ctx.closePath();
+    ctx.fill();
+
+    // Bold brow ridge furrow lines
+    ctx.strokeStyle = '#6c3e26';
+    ctx.lineWidth = 7;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 6, eyeY - 6);
+      ctx.quadraticCurveTo(cx + side * 52, eyeY - 36, cx + side * 116, eyeY - 36);
+      ctx.stroke();
+    }
+    // Deep forehead V-tension creases above nose bridge
+    ctx.strokeStyle = '#8b5438';
+    ctx.lineWidth = 4.8;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 10, eyeY - 18);
+      ctx.lineTo(cx + side * 40, eyeY - 64);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 24, eyeY - 18);
+      ctx.lineTo(cx + side * 56, eyeY - 52);
+      ctx.stroke();
+    }
+  } else if (isSSJ2) {
+    // Fierce thick golden SSJ2 eyebrows pressed right over eyes (matching image_2.png!)
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#613c08';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 10, eyeY - 10);
+      ctx.lineTo(cx + side * 124, eyeY - 56);
+      ctx.lineTo(cx + side * 122, eyeY - 38);
+      ctx.lineTo(cx + side * 12, eyeY + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Subtle nose-bridge frown crease
+    ctx.strokeStyle = '#8b5438';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, eyeY - 14);
+    ctx.lineTo(cx - 14, eyeY - 32);
+    ctx.moveTo(cx + 8, eyeY - 14);
+    ctx.lineTo(cx + 14, eyeY - 32);
+    ctx.stroke();
+  } else {
+    // Base Goku: iconic bold expressive black Toriyama eyebrows!
+    ctx.strokeStyle = '#141418';
+    ctx.lineWidth = 14;
+    const isBattle = expr === 'click' || expr === 'meow';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      if (isBattle) {
+        ctx.moveTo(cx + side * 18, eyeY - 34);
+        ctx.lineTo(cx + side * 112, eyeY - 62);
+      } else {
+        ctx.moveTo(cx + side * 22, eyeY - 52);
+        ctx.quadraticCurveTo(cx + side * 72, eyeY - 66, cx + side * 114, eyeY - 46);
+      }
+      ctx.stroke();
+    }
+  }
+
   // Cute anime chibi nose
-  ctx.fillStyle = '#d89f82';
+  ctx.strokeStyle = '#9c6248';
+  ctx.lineWidth = 4.2;
   ctx.beginPath();
-  ctx.moveTo(cx, eyeY + 42);
-  ctx.lineTo(cx - 7, eyeY + 54);
-  ctx.lineTo(cx + 6, eyeY + 52);
-  ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(cx - 2, eyeY + 34);
+  ctx.lineTo(cx - 8, eyeY + 46);
+  ctx.lineTo(cx + 5, eyeY + 48);
+  ctx.stroke();
 
   // Mouth expressions
   ctx.strokeStyle = '#3b241c';
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 5.5;
   ctx.lineCap = 'round';
   if (expr === 'click' || expr === 'meow') {
-    // Fierce DBZ battle shout! ("HA!!" / "KAMEHAMEHA!!")
+    // Fierce DBZ battle shout!
     ctx.fillStyle = '#8b1e24';
     ctx.beginPath();
-    ctx.roundRect(cx - 32, eyeY + 72, 64, 34, 12);
+    ctx.roundRect(cx - 34, eyeY + 62, 68, 36, 12);
     ctx.fill();
     ctx.stroke();
-    // Upper teeth bar
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(cx - 24, eyeY + 75, 48, 9);
+    ctx.fillRect(cx - 26, eyeY + 65, 52, 9);
   } else if (expr === 'purr') {
     ctx.beginPath();
-    ctx.arc(cx, eyeY + 72, 24, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.arc(cx, eyeY + 66, 24, 0.14 * Math.PI, 0.86 * Math.PI);
     ctx.stroke();
   } else if (isSSJ) {
-    // Determined serious SSJ mouth
+    // Determined tight serious Super Saiyan mouth (matching image.png & image_2.png!)
     ctx.beginPath();
-    ctx.moveTo(cx - 22, eyeY + 84);
-    ctx.quadraticCurveTo(cx, eyeY + 78, cx + 22, eyeY + 84);
+    ctx.moveTo(cx - 20, eyeY + 72);
+    ctx.quadraticCurveTo(cx, eyeY + 67, cx + 20, eyeY + 72);
+    ctx.stroke();
+    // Subtle lower lip shadow
+    ctx.strokeStyle = 'rgba(138, 84, 66, 0.45)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, eyeY + 82);
+    ctx.lineTo(cx + 10, eyeY + 82);
     ctx.stroke();
   } else {
     // Warm cheerful Base Goku smile (matching image_3.png!)
     ctx.beginPath();
-    ctx.moveTo(cx - 28, eyeY + 76);
-    ctx.quadraticCurveTo(cx, eyeY + 96, cx + 28, eyeY + 76);
+    ctx.moveTo(cx - 30, eyeY + 64);
+    ctx.quadraticCurveTo(cx, eyeY + 84, cx + 30, eyeY + 64);
     ctx.stroke();
   }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
 }
 
-function createGokuGiTexture(variant = 'goku', coatHex = '#f38624') {
+function createGokuGiTexture(variant = 'goku', coatHex = '#f29b2e') {
   const w = 512;
   const h = 512;
   const c = document.createElement('canvas');
@@ -5359,55 +5553,55 @@ function createGokuGiTexture(variant = 'goku', coatHex = '#f38624') {
   ctx.fillStyle = coatHex;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle martial arts gi fabric folds
-  ctx.strokeStyle = 'rgba(130, 48, 8, 0.25)';
+  // Subtle martial arts gi folds
+  ctx.strokeStyle = 'rgba(130, 48, 8, 0.24)';
   ctx.lineWidth = 4;
   for (let i = 0; i < 6; i++) {
     const x = 40 + i * 82;
     ctx.beginPath();
-    ctx.moveTo(x, h * 0.18);
-    ctx.quadraticCurveTo(x + 10, h * 0.48, x - 6, h * 0.72);
+    ctx.moveTo(x, h * 0.16);
+    ctx.quadraticCurveTo(x + 10, h * 0.46, x - 6, h * 0.72);
     ctx.stroke();
   }
 
   const fx = w * 0.25; // Front of CylinderGeometry (+X)
 
   // Deep blue undershirt V-neck opening at front chest
-  ctx.fillStyle = variant === 'goku' ? '#1d5fb8' : '#1b4fa0';
+  ctx.fillStyle = variant === 'goku' ? '#1967b8' : '#1b4fa0';
   ctx.beginPath();
   ctx.moveTo(fx - 64, 0);
   ctx.lineTo(fx + 64, 0);
   ctx.lineTo(fx + 50, h * 0.26);
-  ctx.lineTo(fx, h * 0.46);
+  ctx.lineTo(fx, h * 0.48);
   ctx.lineTo(fx - 50, h * 0.26);
   ctx.closePath();
   ctx.fill();
 
-  // Gi crossover lapel borders
-  ctx.strokeStyle = '#b4480c';
+  // Crisp Gi crossover lapel borders
+  ctx.strokeStyle = '#a8420a';
   ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.moveTo(fx - 60, h * 0.04);
-  ctx.lineTo(fx + 6, h * 0.50);
+  ctx.lineTo(fx + 8, h * 0.52);
   ctx.moveTo(fx + 60, h * 0.04);
-  ctx.lineTo(fx - 4, h * 0.48);
+  ctx.lineTo(fx - 6, h * 0.50);
   ctx.stroke();
 
   // White diagonal Power Pole strap on Base Goku (matching image_3.png!)
   if (variant === 'goku') {
-    ctx.strokeStyle = '#f1f5f9';
+    ctx.strokeStyle = '#f8fafc';
     ctx.lineWidth = 14;
     ctx.beginPath();
     ctx.moveTo(fx - 58, 0);
-    ctx.lineTo(fx + 64, h * 0.72);
+    ctx.lineTo(fx + 64, h * 0.74);
     ctx.stroke();
-    ctx.strokeStyle = '#cbd5e1';
+    ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 3;
     ctx.stroke();
   }
 
   // Deep blue martial arts Obi belt around waist
-  ctx.fillStyle = variant === 'goku' ? '#1d5fb8' : '#1b4fa0';
+  ctx.fillStyle = variant === 'goku' ? '#1967b8' : '#1b4fa0';
   ctx.fillRect(0, h * 0.73, w, h * 0.17);
   ctx.strokeStyle = '#0f2f68';
   ctx.lineWidth = 4;
@@ -5435,50 +5629,52 @@ function createGokuChibiRig(palette, chubbiness = 1.25) {
   const isSSJ3 = variant === 'goku-ssj3';
   const isSSJ = isSSJ2 || isSSJ3;
 
-  const giHex = palette.coat || (isSSJ ? '#ee6c1a' : '#f38624');
-  const blueHex = variant === 'goku' ? '#1d5fb8' : '#1b4fa0';
+  const giHex = palette.coat || (isSSJ ? '#ee6c1a' : '#f29b2e');
+  const blueHex = variant === 'goku' ? '#1967b8' : '#1b4fa0';
 
-  const giM = new THREE.MeshStandardMaterial({ color: giHex, roughness: 0.62, metalness: 0.04 });
-  const blueM = new THREE.MeshStandardMaterial({ color: blueHex, roughness: 0.58, metalness: 0.06 });
-  const skinM = new THREE.MeshStandardMaterial({ color: '#f6cab0', roughness: 0.62, metalness: 0.0 });
+  const giM = new THREE.MeshStandardMaterial({ color: giHex, roughness: 0.60, metalness: 0.04 });
+  const blueM = new THREE.MeshStandardMaterial({ color: blueHex, roughness: 0.56, metalness: 0.06 });
+  const skinM = new THREE.MeshStandardMaterial({ color: isSSJ ? '#fbd3b6' : '#fcd8be', roughness: 0.64, metalness: 0.0 });
   const whiteM = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.55, metalness: 0.02 });
-  const redTrimM = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.55, metalness: 0.05 });
+  const redTrimM = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.52, metalness: 0.05 });
   const goldTrimM = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.42, metalness: 0.25 });
   const bootM = new THREE.MeshStandardMaterial({
     color: isSSJ2 ? '#2c3e55' : blueHex,
-    roughness: isSSJ2 ? 0.42 : 0.52,
-    metalness: isSSJ2 ? 0.22 : 0.08,
+    roughness: isSSJ2 ? 0.38 : 0.50,
+    metalness: isSSJ2 ? 0.25 : 0.08,
   });
 
+  // Hand-painted anime gradient hair textures for crisp cel-shaded 3D spikes!
+  const hairTex = createGokuHairTexture(variant);
   const hairMainM = isSSJ3
-    ? new THREE.MeshStandardMaterial({ color: '#fde047', emissive: '#b45309', emissiveIntensity: 0.26, roughness: 0.34, metalness: 0.14 })
+    ? new THREE.MeshStandardMaterial({ map: hairTex, emissive: '#b45309', emissiveIntensity: 0.20, roughness: 0.40, metalness: 0.06 })
     : isSSJ2
-    ? new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#a16207', emissiveIntensity: 0.20, roughness: 0.36, metalness: 0.12 })
-    : new THREE.MeshStandardMaterial({ color: '#18181f', roughness: 0.56, metalness: 0.10 });
-  const hairShadeM = isSSJ3
-    ? new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#92400e', emissiveIntensity: 0.18, roughness: 0.40, metalness: 0.10 })
+    ? new THREE.MeshStandardMaterial({ map: hairTex, emissive: '#a16207', emissiveIntensity: 0.16, roughness: 0.42, metalness: 0.06 })
+    : new THREE.MeshStandardMaterial({ map: hairTex, roughness: 0.54, metalness: 0.10 });
+  const hairDomeM = isSSJ3
+    ? new THREE.MeshStandardMaterial({ color: '#f3be2e', emissive: '#b45309', emissiveIntensity: 0.18, roughness: 0.44, metalness: 0.05 })
     : isSSJ2
-    ? new THREE.MeshStandardMaterial({ color: '#eab308', emissive: '#854d0e', emissiveIntensity: 0.14, roughness: 0.42, metalness: 0.10 })
-    : new THREE.MeshStandardMaterial({ color: '#111116', roughness: 0.62, metalness: 0.08 });
+    ? new THREE.MeshStandardMaterial({ color: '#ebb324', emissive: '#9a5a08', emissiveIntensity: 0.14, roughness: 0.46, metalness: 0.05 })
+    : new THREE.MeshStandardMaterial({ color: '#151720', roughness: 0.56, metalness: 0.08 });
 
-  const pelvisY = 0.50;
+  const pelvisY = 0.49;
   const pelvis = new THREE.Bone();
   pelvis.position.set(0, pelvisY, 0);
   root.add(pelvis);
   bones.pelvis = pelvis;
 
   const spine1 = new THREE.Bone();
-  spine1.position.set(0, 0.20, 0);
+  spine1.position.set(0, 0.19, 0);
   pelvis.add(spine1);
   bones.spine1 = spine1;
 
   const chest = new THREE.Bone();
-  chest.position.set(0, 0.20, 0);
+  chest.position.set(0, 0.19, 0);
   spine1.add(chest);
   bones.chest = chest;
 
   const neck = new THREE.Bone();
-  neck.position.set(0, 0.14, 0);
+  neck.position.set(0, 0.13, 0);
   chest.add(neck);
   bones.neck = neck;
 
@@ -5497,10 +5693,10 @@ function createGokuChibiRig(palette, chubbiness = 1.25) {
   const giTorsoMat = new THREE.MeshStandardMaterial({ map: giTex, roughness: 0.58, metalness: 0.04 });
 
   const torsoMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.235 * torsoScale, 0.255 * torsoScale, 0.43, 24),
+    new THREE.CylinderGeometry(0.235 * torsoScale, 0.255 * torsoScale, 0.42, 24),
     giTorsoMat
   );
-  torsoMesh.position.set(0, 0.18, 0);
+  torsoMesh.position.set(0, 0.17, 0);
   pelvis.add(torsoMesh);
 
   // Orange gi lower tunic / waist flare
@@ -5511,45 +5707,47 @@ function createGokuChibiRig(palette, chubbiness = 1.25) {
   giSkirt.position.set(0, -0.05, 0);
   pelvis.add(giSkirt);
 
-  // 3D Blue Obi Belt knot + hanging front sash tails (matches reference images!)
+  // 3D Blue Obi Belt knot + hanging front sash tails
   const beltTorus = new THREE.Mesh(new THREE.TorusGeometry(0.248 * torsoScale, 0.042, 10, 22), blueM);
   beltTorus.rotation.x = Math.PI / 2;
   beltTorus.position.set(0, 0.03, 0);
   pelvis.add(beltTorus);
 
-  const beltKnot = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), blueM);
-  beltKnot.position.set(0.25 * torsoScale, 0.03, 0);
-  pelvis.add(beltKnot);
+  if (variant !== 'goku-ssj2') {
+    const beltKnot = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), blueM);
+    beltKnot.position.set(0.25 * torsoScale, 0.03, 0);
+    pelvis.add(beltKnot);
 
-  for (const s of [-1, 1]) {
-    const sashTail = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.20, 0.068), blueM);
-    sashTail.position.set(0.26 * torsoScale, -0.08, s * 0.045);
-    sashTail.rotation.x = s * 0.18;
-    sashTail.rotation.z = 0.10;
-    pelvis.add(sashTail);
+    for (const s of [-1, 1]) {
+      const sashTail = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.21, 0.070), blueM);
+      sashTail.position.set(0.26 * torsoScale, -0.08, s * 0.046);
+      sashTail.rotation.x = s * 0.18;
+      sashTail.rotation.z = 0.10;
+      pelvis.add(sashTail);
+    }
   }
 
   // Base Goku: Iconic Power Pole (Như Ý Bổng) strapped diagonally across back (matching image_3.png!)
   if (variant === 'goku') {
     const poleGrp = new THREE.Group();
     poleGrp.position.set(-0.24 * torsoScale, 0.02, 0.04);
-    poleGrp.rotation.x = 0.78;
+    poleGrp.rotation.x = 0.82;
     chest.add(poleGrp);
 
-    const sheathM = new THREE.MeshStandardMaterial({ color: '#b48a54', roughness: 0.62, metalness: 0.05 });
-    const poleM = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.32, metalness: 0.20 });
-    const sheath = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.050, 0.74, 12), sheathM);
+    const sheathM = new THREE.MeshStandardMaterial({ color: '#b88f58', roughness: 0.60, metalness: 0.05 });
+    const poleM = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.30, metalness: 0.20 });
+    const sheath = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.78, 12), sheathM);
     poleGrp.add(sheath);
-    const poleEnd = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.22, 12), poleM);
-    poleEnd.position.set(0, 0.44, 0);
+    const poleEnd = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.24, 12), poleM);
+    poleEnd.position.set(0, 0.46, 0);
     poleGrp.add(poleEnd);
-    const cordRing = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.016, 8, 14), whiteM);
+    const cordRing = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.016, 8, 14), whiteM);
     cordRing.rotation.x = Math.PI / 2;
     cordRing.position.set(0, 0.16, 0);
     poleGrp.add(cordRing);
   }
 
-  // ---- CHIBI GOKU HEAD & 3D SCULPTED ANIME HAIR ----
+  // ---- NENDOROID CHIBI HEAD (Soft cheeks + luminous anime face!) ----
   const faceTextures = {
     normal: createGokuFaceTexture(variant, 'normal'),
     sleep: createGokuFaceTexture(variant, 'sleep'),
@@ -5561,142 +5759,460 @@ function createGokuChibiRig(palette, chubbiness = 1.25) {
   };
   const faceMat = new THREE.MeshStandardMaterial({
     map: faceTextures.normal,
-    roughness: 0.48,
-    metalness: 0.05,
+    emissive: isSSJ ? '#d6a485' : '#dfb398',
+    emissiveIntensity: 0.09,
+    roughness: 0.68,
+    metalness: 0.0,
   });
 
-  const headGeo = new THREE.SphereGeometry(0.45, 36, 28);
+  const headGeo = new THREE.SphereGeometry(0.455, 36, 28);
   const hp = headGeo.attributes.position;
   for (let i = 0; i < hp.count; i++) {
     let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
-    hp.setXYZ(i, x * 0.96, y * 0.99, z * 1.03);
+    // Soft adorable chibi cheeks on lower face (just like Draconia & reference figures!)
+    const cheek = y < 0 ? 1 + (-y / 0.455) * 0.075 : 1;
+    hp.setXYZ(i, x * 0.94, y * 0.96, z * 1.07 * cheek);
   }
   headGeo.computeVertexNormals();
   head.add(new THREE.Mesh(headGeo, faceMat));
 
   // Cute sculpted chibi ears
   for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), skinM);
-    ear.scale.set(0.55, 1.05, 0.62);
-    ear.position.set(-0.02, -0.02, side * 0.44);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.096, 14, 12), skinM);
+    ear.scale.set(0.55, 1.04, 0.68);
+    ear.position.set(0.02, -0.04, side * 0.47);
     head.add(ear);
   }
 
-  // Helper to place a sculpted tapered hair spike anchored at its base
-  function addHairSpike(parent, px, py, pz, rx, ry, rz, rad, len, mat, sx = 1.0, sz = 0.72) {
-    const geo = new THREE.ConeGeometry(rad, len, 8);
-    geo.translate(0, len * 0.5, 0);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(px, py, pz);
-    mesh.rotation.set(rx, ry, rz);
-    mesh.scale.set(sx, 1.0, sz);
-    parent.add(mesh);
-    return mesh;
+  // ---- CARVED SEAMLESS 3D HAIR DOME (Clean face opening + ZERO chin/neck clipping!) ----
+  const hairCrownGeo = new THREE.SphereGeometry(0.49, 36, 28);
+  const hcPos = hairCrownGeo.attributes.position;
+  const openTopY = isSSJ3 ? 0.46 : 0.36; // SSJ3 shows higher forehead so furrowed brow ridge shines clearly!
+  for (let i = 0; i < hcPos.count; i++) {
+    let x = hcPos.getX(i), y = hcPos.getY(i), z = hcPos.getZ(i);
+    const len = Math.hypot(x, y, z) || 1;
+    const nx = x / len, ny = y / len, nz = z / len;
+
+    let shrink = 1.0;
+    // Carve clean face opening on front (+X)
+    if (nx > 0.14 && ny < openTopY + 0.18 && Math.abs(nz) < 0.85) {
+      const faceMask =
+        smoothstep(0.14, 0.38, nx) *
+        (1 - smoothstep(openTopY - 0.04, openTopY + 0.18, ny)) *
+        (1 - smoothstep(0.58, 0.85, Math.abs(nz)));
+      shrink = Math.min(shrink, 1.0 - faceMask * 0.36);
+    }
+    // Tuck underside under chin/neck cleanly inside head
+    if (ny < -0.20) {
+      const bottomMask = smoothstep(-0.20, -0.58, ny);
+      const frontWeight = smoothstep(-0.42, 0.15, nx);
+      shrink = Math.min(shrink, 1.0 - bottomMask * (0.24 + frontWeight * 0.18));
+    }
+
+    x *= shrink * 1.01;
+    y *= shrink * 1.01;
+    z *= shrink * 1.08;
+    hcPos.setXYZ(i, x, y, z);
+  }
+  hairCrownGeo.computeVertexNormals();
+  const hairCrown = new THREE.Mesh(hairCrownGeo, hairDomeM);
+  hairCrown.position.set(-0.025, 0.03, 0);
+  head.add(hairCrown);
+
+  // Sharp anime sideburn locks framing both temples in front of ears
+  for (const s of [-1, 1]) {
+    head.add(buildGokuHairLock([
+      new THREE.Vector3(0.18, 0.24, s * 0.44),
+      new THREE.Vector3(0.22, 0.08, s * 0.46),
+      new THREE.Vector3(0.16, -0.09, s * 0.44),
+    ], 0.052, 0.068, hairMainM, { segs: 10 }));
   }
 
-  // Hair cap dome on back/top of head
-  const capGeo = new THREE.SphereGeometry(0.465, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.58);
-  const hairCap = new THREE.Mesh(capGeo, hairMainM);
-  hairCap.position.set(-0.03, 0.04, 0);
-  hairCap.rotation.z = 0.28;
-  head.add(hairCap);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
   if (variant === 'goku') {
-    // ---- BASE GOKU: Iconic Wild Asymmetric Spiky Black Hair (matching image_3.png!) ----
-    // Tall crown spikes sweeping slightly back
-    addHairSpike(head, -0.02, 0.34, 0.02, 0.12, 0, 0.42, 0.22, 0.68, hairMainM, 1.05, 0.80);
-    addHairSpike(head, -0.14, 0.30, -0.10, -0.25, 0, 0.72, 0.20, 0.62, hairMainM, 1.0, 0.78);
-    // Iconic 4 wild spikes sweeping out to the LEFT (-Z)
-    addHairSpike(head, -0.06, 0.26, -0.24, -0.92, 0.15, 0.32, 0.20, 0.70, hairMainM, 0.95, 0.78);
-    addHairSpike(head, -0.12, 0.12, -0.32, -1.28, 0.10, 0.22, 0.18, 0.64, hairMainM, 0.92, 0.76);
-    addHairSpike(head, -0.14, -0.02, -0.32, -1.55, 0.05, 0.18, 0.15, 0.52, hairShadeM, 0.90, 0.75);
-    addHairSpike(head, -0.22, 0.04, -0.24, -1.05, -0.35, 0.95, 0.16, 0.50, hairShadeM, 0.90, 0.75);
-    // Iconic 3 wild spikes sweeping out to the RIGHT (+Z)
-    addHairSpike(head, -0.06, 0.24, 0.26, 0.96, -0.15, 0.28, 0.19, 0.62, hairMainM, 0.95, 0.78);
-    addHairSpike(head, -0.12, 0.08, 0.32, 1.32, -0.10, 0.20, 0.17, 0.56, hairMainM, 0.92, 0.76);
-    addHairSpike(head, -0.16, -0.06, 0.30, 1.56, -0.05, 0.16, 0.14, 0.44, hairShadeM, 0.90, 0.75);
-    // Back spikes
-    addHairSpike(head, -0.30, 0.16, 0.0, 0, 0, 1.25, 0.20, 0.52, hairShadeM, 1.0, 0.90);
-    addHairSpike(head, -0.32, -0.02, 0.0, 0, 0, 1.62, 0.18, 0.44, hairShadeM, 1.0, 0.90);
-    // Sharp iconic front bangs framing forehead (+X)
-    addHairSpike(head, 0.26, 0.26, 0.0, 0.05, 0, -2.25, 0.10, 0.34, hairMainM, 0.70, 0.85);
-    addHairSpike(head, 0.24, 0.24, -0.16, -0.32, 0.12, -2.35, 0.095, 0.32, hairMainM, 0.70, 0.82);
-    addHairSpike(head, 0.24, 0.24, 0.16, 0.32, -0.12, -2.35, 0.095, 0.32, hairMainM, 0.70, 0.82);
-  } else if (isSSJ2) {
-    // ---- GOKU SSJ2: Razor-Sharp Upward Golden Spiky Flame Hair (matching image_2.png!) ----
-    // Tall central upward golden flame spikes
-    addHairSpike(head, 0.02, 0.34, 0.0, 0.0, 0, 0.18, 0.21, 0.78, hairMainM, 1.0, 0.84);
-    addHairSpike(head, -0.08, 0.34, -0.14, -0.32, 0, 0.34, 0.19, 0.74, hairMainM, 0.96, 0.82);
-    addHairSpike(head, -0.08, 0.34, 0.14, 0.32, 0, 0.34, 0.19, 0.74, hairMainM, 0.96, 0.82);
-    addHairSpike(head, 0.08, 0.32, -0.12, -0.26, 0, -0.08, 0.16, 0.62, hairMainM, 0.92, 0.78);
-    addHairSpike(head, 0.08, 0.32, 0.12, 0.26, 0, -0.08, 0.16, 0.62, hairMainM, 0.92, 0.78);
-    // Mid-ring flaring upward-outward spikes (signature SSJ2 silhouette!)
-    for (const s of [-1, 1]) {
-      addHairSpike(head, -0.04, 0.26, s * 0.26, s * 0.68, 0, 0.22, 0.17, 0.64, hairMainM, 0.94, 0.76);
-      addHairSpike(head, -0.14, 0.16, s * 0.30, s * 0.98, 0, 0.38, 0.15, 0.56, hairShadeM, 0.90, 0.76);
-      addHairSpike(head, -0.20, 0.02, s * 0.28, s * 1.18, 0, 0.52, 0.13, 0.44, hairShadeM, 0.88, 0.75);
-    }
-    // Back layered spikes
-    addHairSpike(head, -0.26, 0.26, 0.0, 0, 0, 0.86, 0.20, 0.60, hairMainM, 1.0, 0.92);
-    addHairSpike(head, -0.32, 0.10, -0.12, -0.34, 0, 1.24, 0.16, 0.48, hairShadeM, 0.95, 0.85);
-    addHairSpike(head, -0.32, 0.10, 0.12, 0.34, 0, 1.24, 0.16, 0.48, hairShadeM, 0.95, 0.85);
-    addHairSpike(head, -0.32, -0.08, 0.0, 0, 0, 1.62, 0.15, 0.40, hairShadeM, 0.95, 0.85);
-    // Sharp SSJ2 forehead bangs (center-left sweeping lock + side bangs)
-    addHairSpike(head, 0.28, 0.26, -0.04, -0.18, 0, -2.28, 0.095, 0.36, hairMainM, 0.72, 0.84);
-    addHairSpike(head, 0.26, 0.24, 0.15, 0.34, 0, -2.38, 0.09, 0.34, hairMainM, 0.70, 0.80);
-    addHairSpike(head, 0.24, 0.22, -0.22, -0.46, 0, -2.42, 0.085, 0.32, hairShadeM, 0.68, 0.78);
-  } else {
-    // ---- GOKU SSJ3: MASSIVE Long Flowing Golden Spiky Mane (matching image.png!) ----
-    // Huge dense crown of spikes exploding upward & wide
-    addHairSpike(head, -0.02, 0.35, 0.0, 0.0, 0, 0.24, 0.24, 0.84, hairMainM, 1.05, 0.90);
-    for (const s of [-1, 1]) {
-      addHairSpike(head, -0.06, 0.34, s * 0.18, s * 0.42, 0, 0.32, 0.21, 0.78, hairMainM, 1.0, 0.86);
-      addHairSpike(head, -0.10, 0.26, s * 0.30, s * 0.82, 0, 0.36, 0.20, 0.74, hairMainM, 0.98, 0.82);
-      addHairSpike(head, -0.16, 0.14, s * 0.36, s * 1.18, 0, 0.42, 0.19, 0.68, hairMainM, 0.96, 0.80);
-      addHairSpike(head, -0.20, -0.02, s * 0.36, s * 1.48, 0, 0.48, 0.18, 0.64, hairShadeM, 0.94, 0.80);
-      addHairSpike(head, -0.22, -0.16, s * 0.32, s * 1.72, 0, 0.56, 0.16, 0.58, hairShadeM, 0.92, 0.78);
-    }
-    // Signature SINGLE curved golden SSJ3 bang hanging down forehead (leaving brow ridge visible!)
-    addHairSpike(head, 0.30, 0.28, 0.05, 0.16, 0, -2.35, 0.095, 0.36, hairMainM, 0.75, 0.82);
+    // =========================================================================
+    // BASE GOKU HAIR — Iconic Asymmetric Curved Black DBZ Spikes (image_3.png!)
+    // Reminder: +Z = viewer's LEFT (4 wild spikes), -Z = viewer's RIGHT (3 wild spikes), +X = FRONT
+    // =========================================================================
+    // 1. GIANT iconic top banana-curved spike sweeping UP & arching toward viewer's left (+Z)!
+    head.add(buildGokuHairLock([
+      V(-0.02, 0.34, 0.02),
+      V(-0.02, 0.62, 0.14),
+      V(-0.04, 0.88, 0.30),
+      V(-0.08, 1.08, 0.46),
+    ], 0.22, 0.19, hairMainM));
 
-    // Articulated 3-bone cascading SSJ3 long hair mane flowing down his back past his waist!
+    // 2. Secondary tall crown-back spike arching up-back
+    head.add(buildGokuHairLock([
+      V(-0.14, 0.32, -0.04),
+      V(-0.26, 0.58, -0.02),
+      V(-0.40, 0.78, 0.04),
+      V(-0.52, 0.90, 0.10),
+    ], 0.21, 0.18, hairMainM));
+
+    // 3. VIEWER'S LEFT (+Z): Iconic 4 sweeping curved black spikes!
+    // Left-upper huge curved blade
+    head.add(buildGokuHairLock([
+      V(0.02, 0.28, 0.24),
+      V(0.02, 0.46, 0.54),
+      V(-0.02, 0.58, 0.82),
+      V(-0.08, 0.62, 1.04),
+    ], 0.20, 0.17, hairMainM));
+    // Left-mid bold curved spike
+    head.add(buildGokuHairLock([
+      V(-0.04, 0.16, 0.30),
+      V(-0.06, 0.24, 0.60),
+      V(-0.10, 0.24, 0.86),
+      V(-0.14, 0.16, 1.04),
+    ], 0.19, 0.16, hairMainM));
+    // Left-lower curved spike
+    head.add(buildGokuHairLock([
+      V(-0.08, 0.02, 0.32),
+      V(-0.10, 0.02, 0.58),
+      V(-0.14, -0.04, 0.78),
+      V(-0.18, -0.14, 0.92),
+    ], 0.16, 0.14, hairMainM));
+    // Left-bottom small cheek-back spike
+    head.add(buildGokuHairLock([
+      V(-0.16, -0.10, 0.30),
+      V(-0.20, -0.14, 0.50),
+      V(-0.24, -0.22, 0.66),
+    ], 0.13, 0.12, hairMainM, { segs: 12 }));
+
+    // 4. VIEWER'S RIGHT (-Z): Iconic 3 sweeping curved black spikes!
+    // Right-upper curved blade
+    head.add(buildGokuHairLock([
+      V(-0.02, 0.28, -0.24),
+      V(-0.06, 0.42, -0.52),
+      V(-0.10, 0.48, -0.78),
+      V(-0.14, 0.48, -0.96),
+    ], 0.19, 0.16, hairMainM));
+    // Right-mid bold horizontal-sweeping spike
+    head.add(buildGokuHairLock([
+      V(-0.08, 0.12, -0.32),
+      V(-0.12, 0.14, -0.60),
+      V(-0.16, 0.10, -0.84),
+      V(-0.20, 0.02, -0.98),
+    ], 0.18, 0.15, hairMainM));
+    // Right-lower sweeping spike near ear
+    head.add(buildGokuHairLock([
+      V(-0.14, -0.04, -0.32),
+      V(-0.18, -0.08, -0.54),
+      V(-0.22, -0.15, -0.74),
+    ], 0.15, 0.13, hairMainM, { segs: 12 }));
+
+    // 5. Back curved spikes (clean 360° silhouette!)
+    head.add(buildGokuHairLock([
+      V(-0.28, 0.22, 0.0),
+      V(-0.50, 0.28, 0.0),
+      V(-0.70, 0.22, 0.0),
+    ], 0.20, 0.22, hairMainM, { segs: 12 }));
+    head.add(buildGokuHairLock([
+      V(-0.30, 0.04, 0.14),
+      V(-0.52, 0.02, 0.24),
+      V(-0.68, -0.08, 0.30),
+    ], 0.16, 0.16, hairMainM, { segs: 12 }));
+    head.add(buildGokuHairLock([
+      V(-0.30, 0.04, -0.14),
+      V(-0.52, 0.02, -0.24),
+      V(-0.68, -0.08, -0.30),
+    ], 0.16, 0.16, hairMainM, { segs: 12 }));
+
+    // 6. Iconic Base Goku Forehead Bangs hanging right between & beside his huge eyes (image_3.png!)
+    // Center thick curved bang
+    head.add(buildGokuHairLock([
+      V(0.24, 0.38, 0.02),
+      V(0.41, 0.28, 0.03),
+      V(0.45, 0.14, 0.01),
+      V(0.42, 0.02, -0.01),
+    ], 0.088, 0.092, hairMainM, { segs: 12 }));
+    // Viewer's left (+Z) sweeping curved bang
+    head.add(buildGokuHairLock([
+      V(0.20, 0.36, 0.16),
+      V(0.36, 0.24, 0.24),
+      V(0.39, 0.09, 0.29),
+      V(0.34, -0.03, 0.32),
+    ], 0.085, 0.090, hairMainM, { segs: 12 }));
+    // Viewer's right (-Z) sweeping curved bang
+    head.add(buildGokuHairLock([
+      V(0.20, 0.36, -0.16),
+      V(0.36, 0.24, -0.24),
+      V(0.39, 0.09, -0.29),
+      V(0.34, -0.03, -0.32),
+    ], 0.085, 0.090, hairMainM, { segs: 12 }));
+  } else if (isSSJ2) {
+    // =========================================================================
+    // GOKU SSJ2 HAIR — Towering Layered Curved Golden Flame Locks (image_2.png!)
+    // =========================================================================
+    // 1. Central towering upward-sweeping golden flame crest
+    head.add(buildGokuHairLock([
+      V(0.02, 0.34, 0.0),
+      V(-0.02, 0.66, -0.04),
+      V(-0.08, 0.96, -0.10),
+      V(-0.14, 1.18, -0.16),
+    ], 0.22, 0.21, hairMainM));
+
+    // Twin tall crown flame spikes flanking center
+    for (const s of [-1, 1]) {
+      head.add(buildGokuHairLock([
+        V(0.04, 0.34, s * 0.16),
+        V(-0.02, 0.62, s * 0.28),
+        V(-0.10, 0.88, s * 0.36),
+        V(-0.16, 1.08, s * 0.38),
+      ], 0.19, 0.18, hairMainM));
+
+      // Front-upper golden flame locks leaping upward from forehead hairline
+      head.add(buildGokuHairLock([
+        V(0.18, 0.34, s * 0.12),
+        V(0.24, 0.56, s * 0.20),
+        V(0.20, 0.76, s * 0.28),
+        V(0.12, 0.92, s * 0.32),
+      ], 0.16, 0.15, hairMainM));
+
+      // Mid-side dramatic curving golden blades sweeping UP & OUT!
+      head.add(buildGokuHairLock([
+        V(-0.02, 0.26, s * 0.30),
+        V(-0.08, 0.44, s * 0.54),
+        V(-0.14, 0.64, s * 0.70),
+        V(-0.20, 0.80, s * 0.78),
+      ], 0.18, 0.16, hairMainM));
+
+      // Lower-side curved flare locks above & behind ears
+      head.add(buildGokuHairLock([
+        V(-0.10, 0.14, s * 0.34),
+        V(-0.16, 0.24, s * 0.58),
+        V(-0.22, 0.36, s * 0.74),
+        V(-0.26, 0.44, s * 0.82),
+      ], 0.16, 0.14, hairMainM));
+
+      // Bottom nape-side spiky flare
+      head.add(buildGokuHairLock([
+        V(-0.18, -0.02, s * 0.32),
+        V(-0.24, 0.02, s * 0.54),
+        V(-0.28, 0.08, s * 0.68),
+      ], 0.14, 0.13, hairMainM, { segs: 12 }));
+    }
+
+    // Back layered upward-arching golden flame spikes (rich 360° silhouette!)
+    head.add(buildGokuHairLock([
+      V(-0.22, 0.28, 0.0),
+      V(-0.42, 0.52, 0.0),
+      V(-0.58, 0.74, 0.0),
+      V(-0.68, 0.90, 0.0),
+    ], 0.21, 0.22, hairMainM));
+    for (const s of [-1, 1]) {
+      head.add(buildGokuHairLock([
+        V(-0.28, 0.16, s * 0.16),
+        V(-0.48, 0.28, s * 0.28),
+        V(-0.64, 0.40, s * 0.36),
+      ], 0.17, 0.16, hairMainM, { segs: 12 }));
+      head.add(buildGokuHairLock([
+        V(-0.30, -0.02, s * 0.14),
+        V(-0.48, -0.02, s * 0.24),
+        V(-0.62, 0.02, s * 0.30),
+      ], 0.15, 0.14, hairMainM, { segs: 12 }));
+    }
+
+    // Iconic SSJ2 Sweeping Curved Forehead Bangs (matching image_2.png!)
+    // Big lush sweeping curved bang from upper forehead arching down toward viewer's left (+Z)
+    head.add(buildGokuHairLock([
+      V(0.24, 0.40, 0.04),
+      V(0.42, 0.34, 0.18),
+      V(0.44, 0.18, 0.32),
+      V(0.36, 0.02, 0.42),
+    ], 0.115, 0.105, hairMainM, { segs: 14 }));
+    // Second sweeping curved bang framing viewer's right (-Z) forehead
+    head.add(buildGokuHairLock([
+      V(0.24, 0.38, -0.04),
+      V(0.42, 0.30, -0.18),
+      V(0.43, 0.16, -0.30),
+      V(0.35, 0.02, -0.38),
+    ], 0.105, 0.095, hairMainM, { segs: 14 }));
+    // Crisp sharp central V-spike right over forehead center
+    head.add(buildGokuHairLock([
+      V(0.26, 0.38, 0.02),
+      V(0.42, 0.26, 0.06),
+      V(0.45, 0.12, 0.08),
+    ], 0.072, 0.075, hairMainM, { segs: 12 }));
+  } else {
+    // =========================================================================
+    // GOKU SSJ3 HAIR — Massive Golden Lion-Mane + Flowing Spiky Locks (image.png!)
+    // =========================================================================
+    // 1. Towering central flame spike
+    head.add(buildGokuHairLock([
+      V(-0.02, 0.35, 0.0),
+      V(-0.06, 0.68, 0.0),
+      V(-0.10, 0.98, 0.0),
+      V(-0.12, 1.22, 0.0),
+    ], 0.24, 0.22, hairMainM));
+
+    // 2. Massive symmetrical spiky golden halo radiating around the ENTIRE head (matching image.png!)
+    for (const s of [-1, 1]) {
+      // Upper crown flame spikes
+      head.add(buildGokuHairLock([
+        V(-0.02, 0.34, s * 0.16),
+        V(-0.08, 0.62, s * 0.32),
+        V(-0.14, 0.88, s * 0.44),
+        V(-0.18, 1.06, s * 0.50),
+      ], 0.21, 0.19, hairMainM));
+
+      // Upper-side radiating mane spikes
+      head.add(buildGokuHairLock([
+        V(-0.06, 0.28, s * 0.28),
+        V(-0.12, 0.46, s * 0.56),
+        V(-0.18, 0.62, s * 0.78),
+        V(-0.22, 0.72, s * 0.92),
+      ], 0.20, 0.18, hairMainM));
+
+      // Mid-side huge horizontal-flaring mane spikes
+      head.add(buildGokuHairLock([
+        V(-0.10, 0.14, s * 0.34),
+        V(-0.16, 0.22, s * 0.64),
+        V(-0.22, 0.26, s * 0.88),
+        V(-0.26, 0.24, 1.04 * s),
+      ], 0.20, 0.17, hairMainM));
+
+      // Lower-cheek wide flaring spikes
+      head.add(buildGokuHairLock([
+        V(-0.14, -0.02, s * 0.34),
+        V(-0.20, -0.04, s * 0.64),
+        V(-0.24, -0.10, s * 0.88),
+        V(-0.28, -0.18, s * 1.02),
+      ], 0.19, 0.16, hairMainM));
+
+      // Shoulder-height curved flaring locks
+      head.add(buildGokuHairLock([
+        V(-0.18, -0.16, s * 0.30),
+        V(-0.24, -0.26, s * 0.58),
+        V(-0.28, -0.40, s * 0.78),
+        V(-0.30, -0.54, s * 0.88),
+      ], 0.18, 0.16, hairMainM));
+    }
+
+    // 3. SIGNATURE SINGLE CURVED SSJ3 FOREHEAD BANG (prominent curved golden lock leaving browless furrowed forehead visible!)
+    head.add(buildGokuHairLock([
+      V(0.22, 0.44, -0.02),
+      V(0.45, 0.40, -0.10),
+      V(0.51, 0.24, -0.14),
+      V(0.47, 0.06, -0.09),
+    ], 0.115, 0.105, hairMainM, { segs: 14 }));
+
+    // 3.5 DENSE BACK-CROWN, OCCIPUT & NAPE HAIR VOLUME (completely covers round skull from back & side views!)
+    // Center upper-back towering arch sweeping back over the crown
+    head.add(buildGokuHairLock([
+      V(-0.04, 0.36, 0.0),
+      V(-0.28, 0.56, 0.0),
+      V(-0.54, 0.52, 0.0),
+      V(-0.74, 0.34, 0.0),
+    ], 0.26, 0.28, hairMainM));
+    // Twin upper-back flanking arches
+    for (const s of [-1, 1]) {
+      head.add(buildGokuHairLock([
+        V(-0.08, 0.34, s * 0.18),
+        V(-0.30, 0.50, s * 0.30),
+        V(-0.52, 0.42, s * 0.38),
+        V(-0.68, 0.22, s * 0.42),
+      ], 0.22, 0.22, hairMainM));
+
+      // Mid-back occipital overlapping cascade covering the entire rear skull
+      head.add(buildGokuHairLock([
+        V(-0.18, 0.26, s * 0.20),
+        V(-0.42, 0.24, s * 0.34),
+        V(-0.60, 0.06, s * 0.42),
+        V(-0.68, -0.22, s * 0.44),
+      ], 0.23, 0.22, hairMainM));
+
+      // Nape-to-shoulder thick golden fill locks bridging skull seamlessly into flowing mane
+      head.add(buildGokuHairLock([
+        V(-0.24, 0.12, s * 0.16),
+        V(-0.46, 0.0, s * 0.26),
+        V(-0.58, -0.26, s * 0.32),
+        V(-0.60, -0.52, s * 0.34),
+      ], 0.22, 0.21, hairMainM));
+    }
+    // Center mid-back & nape thick golden waterfall bridge
+    head.add(buildGokuHairLock([
+      V(-0.18, 0.28, 0.0),
+      V(-0.44, 0.22, 0.0),
+      V(-0.62, -0.02, 0.0),
+      V(-0.66, -0.34, 0.0),
+    ], 0.27, 0.30, hairMainM));
+    head.add(buildGokuHairLock([
+      V(-0.24, 0.08, 0.0),
+      V(-0.48, -0.08, 0.0),
+      V(-0.56, -0.36, 0.0),
+      V(-0.54, -0.64, 0.0),
+    ], 0.26, 0.28, hairMainM));
+
+    // 4. Articulated 3-Bone Cascading Long SSJ3 Golden Mane flowing behind torso past knees!
     const maneRoot = new THREE.Group();
-    maneRoot.position.set(-0.24, 0.14, 0);
+    maneRoot.position.set(-0.20, 0.12, 0);
     head.add(maneRoot);
 
     const maneBones = [];
     let mParent = maneRoot;
-    const segLen = 0.34;
+    const segLen = 0.36;
     for (let i = 0; i < 3; i++) {
       const mb = new THREE.Bone();
-      mb.position.set(i === 0 ? 0 : -0.07, i === 0 ? 0 : -segLen, 0);
+      mb.position.set(i === 0 ? 0 : -0.05, i === 0 ? 0 : -segLen, 0);
       mParent.add(mb);
       addBoneVisual(mb, new THREE.Vector3(-0.08, -segLen, 0), '#facc15', boneVisuals);
       maneBones.push(mb);
       mParent = mb;
     }
 
-    // Populate each mane bone with lush wide spiky golden locks (matching image.png!)
-    const tierConfigs = [
-      { bone: maneBones[0], yOff: -0.02, xOff: -0.04, rad: 0.25, len: 0.68, spreadZ: 0.44, fanX: 0.48 },
-      { bone: maneBones[1], yOff: -0.02, xOff: -0.05, rad: 0.23, len: 0.66, spreadZ: 0.40, fanX: 0.38 },
-      { bone: maneBones[2], yOff: 0.0, xOff: -0.04, rad: 0.20, len: 0.58, spreadZ: 0.28, fanX: 0.24 },
-    ];
-    for (let ti = 0; ti < tierConfigs.length; ti++) {
-      const tc = tierConfigs[ti];
-      const matC = ti === 2 ? hairShadeM : hairMainM;
-      // Central thick lock pointing downward & slightly back
-      addHairSpike(tc.bone, tc.xOff, tc.yOff, 0, 0, 0, Math.PI - 0.32, tc.rad, tc.len, matC, 0.92, 1.05);
-      // Side flaring locks framing the body left & right
-      for (const s of [-1, 1]) {
-        addHairSpike(tc.bone, tc.xOff + 0.02, tc.yOff, s * tc.spreadZ * 0.62, s * tc.fanX, 0, Math.PI - 0.26, tc.rad * 0.86, tc.len * 0.95, hairMainM, 0.88, 0.90);
-        addHairSpike(tc.bone, tc.xOff + 0.04, tc.yOff + 0.04, s * tc.spreadZ, s * (tc.fanX + 0.35), 0, Math.PI - 0.20, tc.rad * 0.74, tc.len * 0.84, hairShadeM, 0.85, 0.82);
-      }
+    // Tier 0 (upper back + wide dramatic shoulder-to-elbow curved golden spikes visible from front!)
+    maneBones[0].add(buildGokuHairLock([
+      V(-0.04, 0.04, 0),
+      V(-0.18, -0.22, 0),
+      V(-0.26, -0.52, 0),
+      V(-0.28, -0.78, 0),
+    ], 0.26, 0.28, hairMainM));
+    for (const s of [-1, 1]) {
+      maneBones[0].add(buildGokuHairLock([
+        V(0.0, 0.0, s * 0.24),
+        V(-0.10, -0.22, s * 0.56),
+        V(-0.14, -0.46, s * 0.80),
+        V(-0.16, -0.68, s * 0.88),
+      ], 0.22, 0.20, hairMainM));
     }
+
+    // Tier 1 (mid back + hip-framing curved golden locks visible from front!)
+    maneBones[1].add(buildGokuHairLock([
+      V(-0.04, 0.06, 0),
+      V(-0.14, -0.22, 0),
+      V(-0.20, -0.50, 0),
+      V(-0.20, -0.74, 0),
+    ], 0.24, 0.26, hairMainM));
+    for (const s of [-1, 1]) {
+      maneBones[1].add(buildGokuHairLock([
+        V(0.0, 0.04, s * 0.22),
+        V(-0.08, -0.20, s * 0.52),
+        V(-0.12, -0.44, s * 0.70),
+        V(-0.12, -0.66, s * 0.72),
+      ], 0.20, 0.19, hairMainM));
+    }
+
+    // Tier 2 (lower flowing golden tail tips reaching behind knees!)
+    maneBones[2].add(buildGokuHairLock([
+      V(-0.02, 0.08, 0),
+      V(-0.10, -0.18, 0),
+      V(-0.12, -0.44, 0),
+      V(-0.08, -0.66, 0),
+    ], 0.20, 0.22, hairMainM));
+    for (const s of [-1, 1]) {
+      maneBones[2].add(buildGokuHairLock([
+        V(-0.02, 0.06, s * 0.16),
+        V(-0.08, -0.16, s * 0.30),
+        V(-0.10, -0.38, s * 0.36),
+        V(-0.08, -0.54, s * 0.32),
+      ], 0.16, 0.15, hairMainM));
+    }
+
     bones.tail = maneBones;
   }
 
-  // Ensure non-SSJ3 variants still have an empty tail array so animateRigSmooth never errors
   if (!bones.tail) {
     bones.tail = [];
   }
@@ -5755,7 +6271,6 @@ function createGokuChibiRig(palette, chubbiness = 1.25) {
     upper.position.set(0.02, 0.03, side * 0.27 * torsoScale);
     chest.add(upper);
 
-    // Blue undershirt shoulder sleeve
     const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), blueM);
     upper.add(shoulder);
     const armSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.074, 0.14, 14), skinM);
@@ -5769,7 +6284,6 @@ function createGokuChibiRig(palette, chubbiness = 1.25) {
     const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.072, 0.08, 14), skinM);
     forearm.position.set(0, -0.04, 0);
     lower.add(forearm);
-    // Iconic blue martial arts wristband!
     const wristBand = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.078, 0.085, 14), blueM);
     wristBand.position.set(0, -0.11, 0);
     lower.add(wristBand);
@@ -5794,8 +6308,7 @@ function createGokuChibiRig(palette, chubbiness = 1.25) {
     upper.position.set(0.0, -0.07, side * 0.14 * torsoScale);
     pelvis.add(upper);
 
-    // Baggy martial arts pants thigh
-    const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), giM);
+    const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 12), giM);
     thigh.scale.set(0.96, 1.18, 0.98);
     thigh.position.set(0, -0.09, 0);
     upper.add(thigh);
@@ -5804,7 +6317,6 @@ function createGokuChibiRig(palette, chubbiness = 1.25) {
     lower.position.set(0, -0.16, 0);
     upper.add(lower);
 
-    // Boot cuff & shin
     const cuffMat = variant === 'goku' ? whiteM : isSSJ3 ? goldTrimM : bootM;
     const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.092, 0.042, 14), cuffMat);
     bootCuff.position.set(0, -0.025, 0);
@@ -5814,9 +6326,8 @@ function createGokuChibiRig(palette, chubbiness = 1.25) {
     shin.position.set(0, -0.10, 0);
     lower.add(shin);
 
-    // SSJ3 red vertical stripe on front of boot (matching image.png!)
     if (isSSJ3) {
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.13, 0.028), redTrimM);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.13, 0.028), redTrimM);
       stripe.position.set(0.082, -0.095, 0);
       lower.add(stripe);
     }
@@ -8189,7 +8700,7 @@ export class StickerPet3DRenderer {
 
       if (state === 'special') {
         const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.18, pelvisWorld.z);
-        const headTop = projectLocal(headWorld.x, headWorld.y + 0.68, headWorld.z);
+        const headTop = projectLocal(headWorld.x, headWorld.y + 1.25, headWorld.z);
         // Compute midpoint between Goku's two cupped hands for Kamehameha origin!
         const lhw = new THREE.Vector3();
         const rhw = new THREE.Vector3();
