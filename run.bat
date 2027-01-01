@@ -1,0 +1,37 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+
+:: Case 1: Running inside extracted portable folder (CatCursor3D.exe is right here)
+if exist "%~dp0CatCursor3D.exe" (
+    start "" /D "%~dp0" "%~dp0CatCursor3D.exe"
+    exit /b 0
+)
+
+:: Case 2: Running from repository root (auto-extract portable ZIP & sync latest assets)
+set "ZIP=%~dp0dist\CatCursor3D-Windows-Portable.zip"
+set "APPDIR=%~dp0dist\CatCursor3D-Portable"
+
+if not exist "%ZIP%" (
+    echo [ERROR] Khong tim thay CatCursor3D.exe hoac dist\CatCursor3D-Windows-Portable.zip
+    pause
+    exit /b 1
+)
+
+if not exist "%APPDIR%\CatCursor3D.exe" (
+    echo Dang giai nen CatCursor3D-Windows-Portable.zip...
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath '%ZIP%' -DestinationPath '%APPDIR%' -Force"
+    if errorlevel 1 (
+        echo [ERROR] Giai nen that bai!
+        pause
+        exit /b 1
+    )
+)
+
+:: Sync latest web assets from repo root if present
+if exist "%~dp0cat-3d-engine.js" copy /Y "%~dp0cat-3d-engine.js" "%APPDIR%\cat-3d-engine.js" >nul
+if exist "%~dp0overlay.html" copy /Y "%~dp0overlay.html" "%APPDIR%\overlay.html" >nul
+if exist "%~dp0settings.html" copy /Y "%~dp0settings.html" "%APPDIR%\settings.html" >nul
+
+start "" /D "%APPDIR%" "%APPDIR%\CatCursor3D.exe"
+exit /b 0

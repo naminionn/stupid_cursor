@@ -210,6 +210,42 @@ export const PET_PRESETS = {
     eyeRing: '#38bdf8',
     nose: '#e4b396',
   },
+  goku: {
+    id: 'goku',
+    name: 'Goku',
+    species: 'goku',
+    variant: 'goku',
+    coat: '#f38624',
+    accent: '#1d5fb8',
+    belly: '#1d5fb8',
+    earInner: '#f6cab0',
+    eyeRing: '#18181b',
+    nose: '#e2ae90',
+  },
+  'goku-ssj2': {
+    id: 'goku-ssj2',
+    name: 'Goku SSJ2',
+    species: 'goku',
+    variant: 'goku-ssj2',
+    coat: '#ee6c1a',
+    accent: '#facc15',
+    belly: '#1b4fa0',
+    earInner: '#f6cab0',
+    eyeRing: '#14b8a6',
+    nose: '#e2ae90',
+  },
+  'goku-ssj3': {
+    id: 'goku-ssj3',
+    name: 'Goku SSJ3',
+    species: 'goku',
+    variant: 'goku-ssj3',
+    coat: '#ee6c1a',
+    accent: '#fde047',
+    belly: '#1b4fa0',
+    earInner: '#f6cab0',
+    eyeRing: '#14b8a6',
+    nose: '#e2ae90',
+  },
 };
 
 export class CatSound {
@@ -5039,6 +5075,781 @@ function createThorChibiRig(palette, chubbiness = 1.25) {
 }
 
 // =========================================================================
+// Chibi Son Goku Rig Builder (Base Goku, SSJ2, SSJ3)
+// =========================================================================
+function createGokuFaceTexture(variant = 'goku', expr = 'normal') {
+  const w = 1024;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  const isSSJ2 = variant === 'goku-ssj2';
+  const isSSJ3 = variant === 'goku-ssj3';
+  const isSSJ = isSSJ2 || isSSJ3;
+  const hairCol = isSSJ3 ? '#f8d249' : isSSJ2 ? '#f3c130' : '#18181f';
+
+  // Hair base across top/back of head sphere
+  ctx.fillStyle = hairCol;
+  ctx.fillRect(0, 0, w, h);
+
+  const cx = w * 0.5;
+  const eyeY = h * 0.55;
+  const eyeSpread = isSSJ ? 64 : 66;
+
+  // Warm chibi face skin area on front hemisphere (+X = u 0.5)
+  ctx.fillStyle = '#f6cab0';
+  ctx.beginPath();
+  ctx.moveTo(cx - 172, eyeY - 96);
+  ctx.quadraticCurveTo(cx, eyeY - 122, cx + 172, eyeY - 96);
+  ctx.lineTo(cx + 166, eyeY + 132);
+  ctx.quadraticCurveTo(cx, eyeY + 178, cx - 166, eyeY + 132);
+  ctx.closePath();
+  ctx.fill();
+
+  // Soft anime cheek blush / shading
+  ctx.fillStyle = isSSJ ? 'rgba(224, 148, 118, 0.28)' : 'rgba(244, 154, 138, 0.34)';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(cx + side * 96, eyeY + 48, 28, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Hairline / sideburns framing face
+  ctx.fillStyle = hairCol;
+  ctx.beginPath();
+  ctx.moveTo(cx - 174, eyeY - 110);
+  ctx.lineTo(cx + 174, eyeY - 110);
+  ctx.lineTo(cx + 174, eyeY - 58);
+  ctx.quadraticCurveTo(cx, eyeY - 82, cx - 174, eyeY - 58);
+  ctx.closePath();
+  ctx.fill();
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + side * 144, eyeY - 68);
+    ctx.lineTo(cx + side * 176, eyeY - 68);
+    ctx.lineTo(cx + side * 168, eyeY + 54);
+    ctx.lineTo(cx + side * 146, eyeY + 36);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Eyebrows or SSJ3 iconic furrowed brow ridge (NO eyebrows on SSJ3!)
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (isSSJ3) {
+    // Sculpted prominent SSJ3 brow ridge shadow & furrowed creases
+    ctx.fillStyle = '#e5b092';
+    ctx.beginPath();
+    ctx.moveTo(cx - 112, eyeY - 36);
+    ctx.quadraticCurveTo(cx - 56, eyeY - 54, cx, eyeY - 14);
+    ctx.quadraticCurveTo(cx + 56, eyeY - 54, cx + 112, eyeY - 36);
+    ctx.lineTo(cx + 104, eyeY - 16);
+    ctx.quadraticCurveTo(cx + 52, eyeY - 26, cx, eyeY + 2);
+    ctx.quadraticCurveTo(cx - 52, eyeY - 26, cx - 104, eyeY - 16);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#7c4e36';
+    ctx.lineWidth = 6.5;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 10, eyeY - 6);
+      ctx.quadraticCurveTo(cx + side * 52, eyeY - 32, cx + side * 106, eyeY - 26);
+      ctx.stroke();
+      // Forehead tension lines
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 14, eyeY - 20);
+      ctx.lineTo(cx + side * 34, eyeY - 46);
+      ctx.stroke();
+      ctx.lineWidth = 6.5;
+    }
+  } else {
+    ctx.strokeStyle = isSSJ2 ? '#d49514' : '#18181f';
+    ctx.lineWidth = isSSJ2 ? 12 : 13;
+    const angryTilt = isSSJ2 || expr === 'click' || expr === 'run' || expr === 'meow' ? 1 : 0;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      if (angryTilt) {
+        ctx.moveTo(cx + side * 18, eyeY - 14);
+        ctx.lineTo(cx + side * 104, eyeY - 42);
+      } else {
+        ctx.moveTo(cx + side * 24, eyeY - 42);
+        ctx.quadraticCurveTo(cx + side * 66, eyeY - 54, cx + side * 102, eyeY - 34);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // Expressive anime Dragon Ball chibi eyes!
+  for (const side of [-1, 1]) {
+    const ex = cx + side * eyeSpread;
+    ctx.save();
+    ctx.translate(ex, eyeY + 14);
+    if (expr === 'sleep') {
+      ctx.strokeStyle = '#241b17';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(0, 4, 20, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    } else if (expr === 'dizzy') {
+      ctx.strokeStyle = '#241b17';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 3.8; a += 0.2) {
+        const rr = a * 2.1;
+        const px = Math.cos(a) * rr;
+        const py = Math.sin(a) * rr;
+        if (a === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    } else if (expr === 'purr') {
+      ctx.strokeStyle = '#241b17';
+      ctx.lineWidth = 8.5;
+      ctx.beginPath();
+      ctx.arc(0, 12, 20, 1.15 * Math.PI, 1.85 * Math.PI);
+      ctx.stroke();
+    } else if (isSSJ) {
+      // Sharp fierce Super Saiyan eyes (white sclera + glowing teal/emerald iris!)
+      const eyeH = isSSJ3 ? 21 : 25;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(-side * 34, -eyeH * 0.55);
+      ctx.lineTo(side * 36, -eyeH * 0.95);
+      ctx.lineTo(side * 30, eyeH * 0.72);
+      ctx.lineTo(-side * 28, eyeH * 0.65);
+      ctx.closePath();
+      ctx.fill();
+
+      // Teal-emerald Super Saiyan iris
+      const irisX = -side * 3;
+      const irisY = 1;
+      ctx.fillStyle = '#0d9488';
+      ctx.beginPath();
+      ctx.ellipse(irisX, irisY, 15, isSSJ3 ? 13 : 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#2dd4bf';
+      ctx.beginPath();
+      ctx.ellipse(irisX, irisY + 2, 11, isSSJ3 ? 9 : 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sharp dark pupil
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(irisX, irisY, 5.5, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp specular highlight
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(irisX - 5, irisY - 5, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bold anime outline around eye
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(-side * 36, -eyeH * 0.55);
+      ctx.lineTo(side * 38, -eyeH * 0.95);
+      ctx.lineTo(side * 31, eyeH * 0.72);
+      ctx.lineTo(-side * 28, eyeH * 0.65);
+      ctx.closePath();
+      ctx.stroke();
+    } else {
+      // Base Goku: iconic wide cheerful chibi DBZ eyes (matching image_3.png!)
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(-side * 32, -26);
+      ctx.quadraticCurveTo(0, -34, side * 34, -22);
+      ctx.quadraticCurveTo(side * 36, 18, side * 24, 28);
+      ctx.quadraticCurveTo(0, 32, -side * 26, 26);
+      ctx.quadraticCurveTo(-side * 34, 4, -side * 32, -26);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bold black anime pupil
+      const px = -side * 4;
+      ctx.fillStyle = '#141418';
+      ctx.beginPath();
+      ctx.ellipse(px, 2, 13, 19, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bright anime catchlight
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(px - 4, -7, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp upper lash & lower rim
+      ctx.strokeStyle = '#141418';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(-side * 33, -24);
+      ctx.quadraticCurveTo(0, -34, side * 35, -21);
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-side * 25, 26);
+      ctx.quadraticCurveTo(0, 31, side * 24, 27);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Cute anime chibi nose
+  ctx.fillStyle = '#d89f82';
+  ctx.beginPath();
+  ctx.moveTo(cx, eyeY + 42);
+  ctx.lineTo(cx - 7, eyeY + 54);
+  ctx.lineTo(cx + 6, eyeY + 52);
+  ctx.closePath();
+  ctx.fill();
+
+  // Mouth expressions
+  ctx.strokeStyle = '#3b241c';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  if (expr === 'click' || expr === 'meow') {
+    // Fierce DBZ battle shout! ("HA!!" / "KAMEHAMEHA!!")
+    ctx.fillStyle = '#8b1e24';
+    ctx.beginPath();
+    ctx.roundRect(cx - 32, eyeY + 72, 64, 34, 12);
+    ctx.fill();
+    ctx.stroke();
+    // Upper teeth bar
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx - 24, eyeY + 75, 48, 9);
+  } else if (expr === 'purr') {
+    ctx.beginPath();
+    ctx.arc(cx, eyeY + 72, 24, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  } else if (isSSJ) {
+    // Determined serious SSJ mouth
+    ctx.beginPath();
+    ctx.moveTo(cx - 22, eyeY + 84);
+    ctx.quadraticCurveTo(cx, eyeY + 78, cx + 22, eyeY + 84);
+    ctx.stroke();
+  } else {
+    // Warm cheerful Base Goku smile (matching image_3.png!)
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, eyeY + 76);
+    ctx.quadraticCurveTo(cx, eyeY + 96, cx + 28, eyeY + 76);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createGokuGiTexture(variant = 'goku', coatHex = '#f38624') {
+  const w = 512;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Vibrant Goku Orange Gi base
+  ctx.fillStyle = coatHex;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle martial arts gi fabric folds
+  ctx.strokeStyle = 'rgba(130, 48, 8, 0.25)';
+  ctx.lineWidth = 4;
+  for (let i = 0; i < 6; i++) {
+    const x = 40 + i * 82;
+    ctx.beginPath();
+    ctx.moveTo(x, h * 0.18);
+    ctx.quadraticCurveTo(x + 10, h * 0.48, x - 6, h * 0.72);
+    ctx.stroke();
+  }
+
+  const fx = w * 0.25; // Front of CylinderGeometry (+X)
+
+  // Deep blue undershirt V-neck opening at front chest
+  ctx.fillStyle = variant === 'goku' ? '#1d5fb8' : '#1b4fa0';
+  ctx.beginPath();
+  ctx.moveTo(fx - 64, 0);
+  ctx.lineTo(fx + 64, 0);
+  ctx.lineTo(fx + 50, h * 0.26);
+  ctx.lineTo(fx, h * 0.46);
+  ctx.lineTo(fx - 50, h * 0.26);
+  ctx.closePath();
+  ctx.fill();
+
+  // Gi crossover lapel borders
+  ctx.strokeStyle = '#b4480c';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(fx - 60, h * 0.04);
+  ctx.lineTo(fx + 6, h * 0.50);
+  ctx.moveTo(fx + 60, h * 0.04);
+  ctx.lineTo(fx - 4, h * 0.48);
+  ctx.stroke();
+
+  // White diagonal Power Pole strap on Base Goku (matching image_3.png!)
+  if (variant === 'goku') {
+    ctx.strokeStyle = '#f1f5f9';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(fx - 58, 0);
+    ctx.lineTo(fx + 64, h * 0.72);
+    ctx.stroke();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  // Deep blue martial arts Obi belt around waist
+  ctx.fillStyle = variant === 'goku' ? '#1d5fb8' : '#1b4fa0';
+  ctx.fillRect(0, h * 0.73, w, h * 0.17);
+  ctx.strokeStyle = '#0f2f68';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.73);
+  ctx.lineTo(w, h * 0.73);
+  ctx.moveTo(0, h * 0.90);
+  ctx.lineTo(w, h * 0.90);
+  ctx.moveTo(0, h * 0.815);
+  ctx.lineTo(w, h * 0.815);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createGokuChibiRig(palette, chubbiness = 1.25) {
+  const root = new THREE.Group();
+  const bones = {};
+  const boneVisuals = [];
+  const variant = palette.variant || 'goku';
+  const isSSJ2 = variant === 'goku-ssj2';
+  const isSSJ3 = variant === 'goku-ssj3';
+  const isSSJ = isSSJ2 || isSSJ3;
+
+  const giHex = palette.coat || (isSSJ ? '#ee6c1a' : '#f38624');
+  const blueHex = variant === 'goku' ? '#1d5fb8' : '#1b4fa0';
+
+  const giM = new THREE.MeshStandardMaterial({ color: giHex, roughness: 0.62, metalness: 0.04 });
+  const blueM = new THREE.MeshStandardMaterial({ color: blueHex, roughness: 0.58, metalness: 0.06 });
+  const skinM = new THREE.MeshStandardMaterial({ color: '#f6cab0', roughness: 0.62, metalness: 0.0 });
+  const whiteM = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.55, metalness: 0.02 });
+  const redTrimM = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.55, metalness: 0.05 });
+  const goldTrimM = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.42, metalness: 0.25 });
+  const bootM = new THREE.MeshStandardMaterial({
+    color: isSSJ2 ? '#2c3e55' : blueHex,
+    roughness: isSSJ2 ? 0.42 : 0.52,
+    metalness: isSSJ2 ? 0.22 : 0.08,
+  });
+
+  const hairMainM = isSSJ3
+    ? new THREE.MeshStandardMaterial({ color: '#fde047', emissive: '#b45309', emissiveIntensity: 0.26, roughness: 0.34, metalness: 0.14 })
+    : isSSJ2
+    ? new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#a16207', emissiveIntensity: 0.20, roughness: 0.36, metalness: 0.12 })
+    : new THREE.MeshStandardMaterial({ color: '#18181f', roughness: 0.56, metalness: 0.10 });
+  const hairShadeM = isSSJ3
+    ? new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#92400e', emissiveIntensity: 0.18, roughness: 0.40, metalness: 0.10 })
+    : isSSJ2
+    ? new THREE.MeshStandardMaterial({ color: '#eab308', emissive: '#854d0e', emissiveIntensity: 0.14, roughness: 0.42, metalness: 0.10 })
+    : new THREE.MeshStandardMaterial({ color: '#111116', roughness: 0.62, metalness: 0.08 });
+
+  const pelvisY = 0.50;
+  const pelvis = new THREE.Bone();
+  pelvis.position.set(0, pelvisY, 0);
+  root.add(pelvis);
+  bones.pelvis = pelvis;
+
+  const spine1 = new THREE.Bone();
+  spine1.position.set(0, 0.20, 0);
+  pelvis.add(spine1);
+  bones.spine1 = spine1;
+
+  const chest = new THREE.Bone();
+  chest.position.set(0, 0.20, 0);
+  spine1.add(chest);
+  bones.chest = chest;
+
+  const neck = new THREE.Bone();
+  neck.position.set(0, 0.14, 0);
+  chest.add(neck);
+  bones.neck = neck;
+
+  const head = new THREE.Bone();
+  head.position.set(0.01, 0.30, 0);
+  neck.add(head);
+  bones.head = head;
+
+  addBoneVisual(pelvis, spine1.position.clone(), '#38bdf8', boneVisuals);
+  addBoneVisual(spine1, chest.position.clone(), '#38bdf8', boneVisuals);
+  addBoneVisual(chest, neck.position.clone(), '#38bdf8', boneVisuals);
+  addBoneVisual(neck, head.position.clone(), '#38bdf8', boneVisuals);
+
+  const torsoScale = 0.94 + (chubbiness - 1.0) * 0.22;
+  const giTex = createGokuGiTexture(variant, giHex);
+  const giTorsoMat = new THREE.MeshStandardMaterial({ map: giTex, roughness: 0.58, metalness: 0.04 });
+
+  const torsoMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.235 * torsoScale, 0.255 * torsoScale, 0.43, 24),
+    giTorsoMat
+  );
+  torsoMesh.position.set(0, 0.18, 0);
+  pelvis.add(torsoMesh);
+
+  // Orange gi lower tunic / waist flare
+  const giSkirt = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.252 * torsoScale, 0.285 * torsoScale, 0.14, 20),
+    giM
+  );
+  giSkirt.position.set(0, -0.05, 0);
+  pelvis.add(giSkirt);
+
+  // 3D Blue Obi Belt knot + hanging front sash tails (matches reference images!)
+  const beltTorus = new THREE.Mesh(new THREE.TorusGeometry(0.248 * torsoScale, 0.042, 10, 22), blueM);
+  beltTorus.rotation.x = Math.PI / 2;
+  beltTorus.position.set(0, 0.03, 0);
+  pelvis.add(beltTorus);
+
+  const beltKnot = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), blueM);
+  beltKnot.position.set(0.25 * torsoScale, 0.03, 0);
+  pelvis.add(beltKnot);
+
+  for (const s of [-1, 1]) {
+    const sashTail = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.20, 0.068), blueM);
+    sashTail.position.set(0.26 * torsoScale, -0.08, s * 0.045);
+    sashTail.rotation.x = s * 0.18;
+    sashTail.rotation.z = 0.10;
+    pelvis.add(sashTail);
+  }
+
+  // Base Goku: Iconic Power Pole (Như Ý Bổng) strapped diagonally across back (matching image_3.png!)
+  if (variant === 'goku') {
+    const poleGrp = new THREE.Group();
+    poleGrp.position.set(-0.24 * torsoScale, 0.02, 0.04);
+    poleGrp.rotation.x = 0.78;
+    chest.add(poleGrp);
+
+    const sheathM = new THREE.MeshStandardMaterial({ color: '#b48a54', roughness: 0.62, metalness: 0.05 });
+    const poleM = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.32, metalness: 0.20 });
+    const sheath = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.050, 0.74, 12), sheathM);
+    poleGrp.add(sheath);
+    const poleEnd = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.22, 12), poleM);
+    poleEnd.position.set(0, 0.44, 0);
+    poleGrp.add(poleEnd);
+    const cordRing = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.016, 8, 14), whiteM);
+    cordRing.rotation.x = Math.PI / 2;
+    cordRing.position.set(0, 0.16, 0);
+    poleGrp.add(cordRing);
+  }
+
+  // ---- CHIBI GOKU HEAD & 3D SCULPTED ANIME HAIR ----
+  const faceTextures = {
+    normal: createGokuFaceTexture(variant, 'normal'),
+    sleep: createGokuFaceTexture(variant, 'sleep'),
+    purr: createGokuFaceTexture(variant, 'purr'),
+    dizzy: createGokuFaceTexture(variant, 'dizzy'),
+    meow: createGokuFaceTexture(variant, 'click'),
+    click: createGokuFaceTexture(variant, 'click'),
+    run: createGokuFaceTexture(variant, 'normal'),
+  };
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: faceTextures.normal,
+    roughness: 0.48,
+    metalness: 0.05,
+  });
+
+  const headGeo = new THREE.SphereGeometry(0.45, 36, 28);
+  const hp = headGeo.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+    hp.setXYZ(i, x * 0.96, y * 0.99, z * 1.03);
+  }
+  headGeo.computeVertexNormals();
+  head.add(new THREE.Mesh(headGeo, faceMat));
+
+  // Cute sculpted chibi ears
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), skinM);
+    ear.scale.set(0.55, 1.05, 0.62);
+    ear.position.set(-0.02, -0.02, side * 0.44);
+    head.add(ear);
+  }
+
+  // Helper to place a sculpted tapered hair spike anchored at its base
+  function addHairSpike(parent, px, py, pz, rx, ry, rz, rad, len, mat, sx = 1.0, sz = 0.72) {
+    const geo = new THREE.ConeGeometry(rad, len, 8);
+    geo.translate(0, len * 0.5, 0);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(px, py, pz);
+    mesh.rotation.set(rx, ry, rz);
+    mesh.scale.set(sx, 1.0, sz);
+    parent.add(mesh);
+    return mesh;
+  }
+
+  // Hair cap dome on back/top of head
+  const capGeo = new THREE.SphereGeometry(0.465, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.58);
+  const hairCap = new THREE.Mesh(capGeo, hairMainM);
+  hairCap.position.set(-0.03, 0.04, 0);
+  hairCap.rotation.z = 0.28;
+  head.add(hairCap);
+
+  if (variant === 'goku') {
+    // ---- BASE GOKU: Iconic Wild Asymmetric Spiky Black Hair (matching image_3.png!) ----
+    // Tall crown spikes sweeping slightly back
+    addHairSpike(head, -0.02, 0.34, 0.02, 0.12, 0, 0.42, 0.22, 0.68, hairMainM, 1.05, 0.80);
+    addHairSpike(head, -0.14, 0.30, -0.10, -0.25, 0, 0.72, 0.20, 0.62, hairMainM, 1.0, 0.78);
+    // Iconic 4 wild spikes sweeping out to the LEFT (-Z)
+    addHairSpike(head, -0.06, 0.26, -0.24, -0.92, 0.15, 0.32, 0.20, 0.70, hairMainM, 0.95, 0.78);
+    addHairSpike(head, -0.12, 0.12, -0.32, -1.28, 0.10, 0.22, 0.18, 0.64, hairMainM, 0.92, 0.76);
+    addHairSpike(head, -0.14, -0.02, -0.32, -1.55, 0.05, 0.18, 0.15, 0.52, hairShadeM, 0.90, 0.75);
+    addHairSpike(head, -0.22, 0.04, -0.24, -1.05, -0.35, 0.95, 0.16, 0.50, hairShadeM, 0.90, 0.75);
+    // Iconic 3 wild spikes sweeping out to the RIGHT (+Z)
+    addHairSpike(head, -0.06, 0.24, 0.26, 0.96, -0.15, 0.28, 0.19, 0.62, hairMainM, 0.95, 0.78);
+    addHairSpike(head, -0.12, 0.08, 0.32, 1.32, -0.10, 0.20, 0.17, 0.56, hairMainM, 0.92, 0.76);
+    addHairSpike(head, -0.16, -0.06, 0.30, 1.56, -0.05, 0.16, 0.14, 0.44, hairShadeM, 0.90, 0.75);
+    // Back spikes
+    addHairSpike(head, -0.30, 0.16, 0.0, 0, 0, 1.25, 0.20, 0.52, hairShadeM, 1.0, 0.90);
+    addHairSpike(head, -0.32, -0.02, 0.0, 0, 0, 1.62, 0.18, 0.44, hairShadeM, 1.0, 0.90);
+    // Sharp iconic front bangs framing forehead (+X)
+    addHairSpike(head, 0.26, 0.26, 0.0, 0.05, 0, -2.25, 0.10, 0.34, hairMainM, 0.70, 0.85);
+    addHairSpike(head, 0.24, 0.24, -0.16, -0.32, 0.12, -2.35, 0.095, 0.32, hairMainM, 0.70, 0.82);
+    addHairSpike(head, 0.24, 0.24, 0.16, 0.32, -0.12, -2.35, 0.095, 0.32, hairMainM, 0.70, 0.82);
+  } else if (isSSJ2) {
+    // ---- GOKU SSJ2: Razor-Sharp Upward Golden Spiky Flame Hair (matching image_2.png!) ----
+    // Tall central upward golden flame spikes
+    addHairSpike(head, 0.02, 0.34, 0.0, 0.0, 0, 0.18, 0.21, 0.78, hairMainM, 1.0, 0.84);
+    addHairSpike(head, -0.08, 0.34, -0.14, -0.32, 0, 0.34, 0.19, 0.74, hairMainM, 0.96, 0.82);
+    addHairSpike(head, -0.08, 0.34, 0.14, 0.32, 0, 0.34, 0.19, 0.74, hairMainM, 0.96, 0.82);
+    addHairSpike(head, 0.08, 0.32, -0.12, -0.26, 0, -0.08, 0.16, 0.62, hairMainM, 0.92, 0.78);
+    addHairSpike(head, 0.08, 0.32, 0.12, 0.26, 0, -0.08, 0.16, 0.62, hairMainM, 0.92, 0.78);
+    // Mid-ring flaring upward-outward spikes (signature SSJ2 silhouette!)
+    for (const s of [-1, 1]) {
+      addHairSpike(head, -0.04, 0.26, s * 0.26, s * 0.68, 0, 0.22, 0.17, 0.64, hairMainM, 0.94, 0.76);
+      addHairSpike(head, -0.14, 0.16, s * 0.30, s * 0.98, 0, 0.38, 0.15, 0.56, hairShadeM, 0.90, 0.76);
+      addHairSpike(head, -0.20, 0.02, s * 0.28, s * 1.18, 0, 0.52, 0.13, 0.44, hairShadeM, 0.88, 0.75);
+    }
+    // Back layered spikes
+    addHairSpike(head, -0.26, 0.26, 0.0, 0, 0, 0.86, 0.20, 0.60, hairMainM, 1.0, 0.92);
+    addHairSpike(head, -0.32, 0.10, -0.12, -0.34, 0, 1.24, 0.16, 0.48, hairShadeM, 0.95, 0.85);
+    addHairSpike(head, -0.32, 0.10, 0.12, 0.34, 0, 1.24, 0.16, 0.48, hairShadeM, 0.95, 0.85);
+    addHairSpike(head, -0.32, -0.08, 0.0, 0, 0, 1.62, 0.15, 0.40, hairShadeM, 0.95, 0.85);
+    // Sharp SSJ2 forehead bangs (center-left sweeping lock + side bangs)
+    addHairSpike(head, 0.28, 0.26, -0.04, -0.18, 0, -2.28, 0.095, 0.36, hairMainM, 0.72, 0.84);
+    addHairSpike(head, 0.26, 0.24, 0.15, 0.34, 0, -2.38, 0.09, 0.34, hairMainM, 0.70, 0.80);
+    addHairSpike(head, 0.24, 0.22, -0.22, -0.46, 0, -2.42, 0.085, 0.32, hairShadeM, 0.68, 0.78);
+  } else {
+    // ---- GOKU SSJ3: MASSIVE Long Flowing Golden Spiky Mane (matching image.png!) ----
+    // Huge dense crown of spikes exploding upward & wide
+    addHairSpike(head, -0.02, 0.35, 0.0, 0.0, 0, 0.24, 0.24, 0.84, hairMainM, 1.05, 0.90);
+    for (const s of [-1, 1]) {
+      addHairSpike(head, -0.06, 0.34, s * 0.18, s * 0.42, 0, 0.32, 0.21, 0.78, hairMainM, 1.0, 0.86);
+      addHairSpike(head, -0.10, 0.26, s * 0.30, s * 0.82, 0, 0.36, 0.20, 0.74, hairMainM, 0.98, 0.82);
+      addHairSpike(head, -0.16, 0.14, s * 0.36, s * 1.18, 0, 0.42, 0.19, 0.68, hairMainM, 0.96, 0.80);
+      addHairSpike(head, -0.20, -0.02, s * 0.36, s * 1.48, 0, 0.48, 0.18, 0.64, hairShadeM, 0.94, 0.80);
+      addHairSpike(head, -0.22, -0.16, s * 0.32, s * 1.72, 0, 0.56, 0.16, 0.58, hairShadeM, 0.92, 0.78);
+    }
+    // Signature SINGLE curved golden SSJ3 bang hanging down forehead (leaving brow ridge visible!)
+    addHairSpike(head, 0.30, 0.28, 0.05, 0.16, 0, -2.35, 0.095, 0.36, hairMainM, 0.75, 0.82);
+
+    // Articulated 3-bone cascading SSJ3 long hair mane flowing down his back past his waist!
+    const maneRoot = new THREE.Group();
+    maneRoot.position.set(-0.24, 0.14, 0);
+    head.add(maneRoot);
+
+    const maneBones = [];
+    let mParent = maneRoot;
+    const segLen = 0.34;
+    for (let i = 0; i < 3; i++) {
+      const mb = new THREE.Bone();
+      mb.position.set(i === 0 ? 0 : -0.07, i === 0 ? 0 : -segLen, 0);
+      mParent.add(mb);
+      addBoneVisual(mb, new THREE.Vector3(-0.08, -segLen, 0), '#facc15', boneVisuals);
+      maneBones.push(mb);
+      mParent = mb;
+    }
+
+    // Populate each mane bone with lush wide spiky golden locks (matching image.png!)
+    const tierConfigs = [
+      { bone: maneBones[0], yOff: -0.02, xOff: -0.04, rad: 0.25, len: 0.68, spreadZ: 0.44, fanX: 0.48 },
+      { bone: maneBones[1], yOff: -0.02, xOff: -0.05, rad: 0.23, len: 0.66, spreadZ: 0.40, fanX: 0.38 },
+      { bone: maneBones[2], yOff: 0.0, xOff: -0.04, rad: 0.20, len: 0.58, spreadZ: 0.28, fanX: 0.24 },
+    ];
+    for (let ti = 0; ti < tierConfigs.length; ti++) {
+      const tc = tierConfigs[ti];
+      const matC = ti === 2 ? hairShadeM : hairMainM;
+      // Central thick lock pointing downward & slightly back
+      addHairSpike(tc.bone, tc.xOff, tc.yOff, 0, 0, 0, Math.PI - 0.32, tc.rad, tc.len, matC, 0.92, 1.05);
+      // Side flaring locks framing the body left & right
+      for (const s of [-1, 1]) {
+        addHairSpike(tc.bone, tc.xOff + 0.02, tc.yOff, s * tc.spreadZ * 0.62, s * tc.fanX, 0, Math.PI - 0.26, tc.rad * 0.86, tc.len * 0.95, hairMainM, 0.88, 0.90);
+        addHairSpike(tc.bone, tc.xOff + 0.04, tc.yOff + 0.04, s * tc.spreadZ, s * (tc.fanX + 0.35), 0, Math.PI - 0.20, tc.rad * 0.74, tc.len * 0.84, hairShadeM, 0.85, 0.82);
+      }
+    }
+    bones.tail = maneBones;
+  }
+
+  // Ensure non-SSJ3 variants still have an empty tail array so animateRigSmooth never errors
+  if (!bones.tail) {
+    bones.tail = [];
+  }
+
+  // ---- BASE GOKU PROP: FLYING NIMBUS (CÂN ĐẨU VÂN — visible when running fast!) ----
+  if (variant === 'goku') {
+    const nimbus = new THREE.Group();
+    nimbus.position.set(0.0, -0.44, 0);
+    pelvis.add(nimbus);
+
+    const cloudMainM = new THREE.MeshStandardMaterial({
+      color: '#ffd644',
+      emissive: '#f59e0b',
+      emissiveIntensity: 0.22,
+      roughness: 0.78,
+      metalness: 0.0,
+    });
+    const cloudHighlightM = new THREE.MeshStandardMaterial({
+      color: '#fef08a',
+      emissive: '#fbbf24',
+      emissiveIntensity: 0.18,
+      roughness: 0.82,
+      metalness: 0.0,
+    });
+
+    const puffs = [
+      { x: 0.18, y: 0.02, z: 0.0, r: 0.25, m: cloudMainM },
+      { x: 0.42, y: -0.02, z: 0.0, r: 0.19, m: cloudHighlightM },
+      { x: 0.02, y: 0.05, z: 0.22, r: 0.21, m: cloudHighlightM },
+      { x: 0.02, y: 0.05, z: -0.22, r: 0.21, m: cloudHighlightM },
+      { x: -0.14, y: 0.01, z: 0.0, r: 0.24, m: cloudMainM },
+      { x: -0.34, y: -0.01, z: 0.15, r: 0.18, m: cloudMainM },
+      { x: -0.34, y: -0.01, z: -0.15, r: 0.18, m: cloudMainM },
+      { x: -0.52, y: 0.01, z: 0.0, r: 0.16, m: cloudHighlightM },
+      { x: -0.72, y: 0.02, z: 0.0, r: 0.11, m: cloudMainM },
+      { x: -0.88, y: 0.03, z: 0.0, r: 0.075, m: cloudHighlightM },
+    ];
+    for (const pf of puffs) {
+      const sp = new THREE.Mesh(new THREE.SphereGeometry(pf.r, 14, 12), pf.m);
+      sp.scale.set(1.15, 0.72, 1.05);
+      sp.position.set(pf.x, pf.y, pf.z);
+      nimbus.add(sp);
+    }
+
+    const nimbusTail = new THREE.Bone();
+    nimbusTail.position.set(-0.92, 0.02, 0);
+    nimbus.add(nimbusTail);
+    bones.nimbusTail = nimbusTail;
+    nimbus.visible = false;
+    bones.nimbus = nimbus;
+  }
+
+  // ---- ARMS: Blue undershirt short sleeve + muscular chibi arm + Blue wristbands + fists ----
+  function makeGokuArm(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.02, 0.03, side * 0.27 * torsoScale);
+    chest.add(upper);
+
+    // Blue undershirt shoulder sleeve
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), blueM);
+    upper.add(shoulder);
+    const armSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.074, 0.14, 14), skinM);
+    armSkin.position.set(0, -0.09, 0);
+    upper.add(armSkin);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.15, 0);
+    upper.add(lower);
+
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.072, 0.08, 14), skinM);
+    forearm.position.set(0, -0.04, 0);
+    lower.add(forearm);
+    // Iconic blue martial arts wristband!
+    const wristBand = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.078, 0.085, 14), blueM);
+    wristBand.position.set(0, -0.11, 0);
+    lower.add(wristBand);
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.02, -0.16, 0);
+    lower.add(paw);
+
+    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.082, 14, 12), skinM);
+    paw.add(fist);
+
+    addBoneVisual(upper, lower.position.clone(), '#38bdf8', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#f87171', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.fl = makeGokuArm(-1);
+  bones.fr = makeGokuArm(1);
+
+  // ---- LEGS: Baggy Orange Gi pants + Martial Arts Boots ----
+  function makeGokuLeg(side) {
+    const upper = new THREE.Bone();
+    upper.position.set(0.0, -0.07, side * 0.14 * torsoScale);
+    pelvis.add(upper);
+
+    // Baggy martial arts pants thigh
+    const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), giM);
+    thigh.scale.set(0.96, 1.18, 0.98);
+    thigh.position.set(0, -0.09, 0);
+    upper.add(thigh);
+
+    const lower = new THREE.Bone();
+    lower.position.set(0, -0.16, 0);
+    upper.add(lower);
+
+    // Boot cuff & shin
+    const cuffMat = variant === 'goku' ? whiteM : isSSJ3 ? goldTrimM : bootM;
+    const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.092, 0.042, 14), cuffMat);
+    bootCuff.position.set(0, -0.025, 0);
+    lower.add(bootCuff);
+
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.090, 0.084, 0.14, 14), bootM);
+    shin.position.set(0, -0.10, 0);
+    lower.add(shin);
+
+    // SSJ3 red vertical stripe on front of boot (matching image.png!)
+    if (isSSJ3) {
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.13, 0.028), redTrimM);
+      stripe.position.set(0.082, -0.095, 0);
+      lower.add(stripe);
+    }
+
+    const paw = new THREE.Bone();
+    paw.position.set(0.04, -0.17, 0);
+    lower.add(paw);
+
+    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.092, 14, 12), bootM);
+    boot.scale.set(1.36, 0.68, 0.96);
+    paw.add(boot);
+
+    addBoneVisual(upper, lower.position.clone(), '#38bdf8', boneVisuals);
+    addBoneVisual(lower, paw.position.clone(), '#f87171', boneVisuals);
+    return { upper, lower, paw };
+  }
+  bones.bl = makeGokuLeg(-1);
+  bones.br = makeGokuLeg(1);
+
+  bones.leftEar = new THREE.Bone();
+  bones.rightEar = new THREE.Bone();
+  bones.eyesOpenGroup = new THREE.Group();
+  bones.eyesClosedGroup = new THREE.Group();
+  bones.blushGroup = new THREE.Group();
+  bones.jaw = new THREE.Group();
+  bones.beanMat = faceMat;
+  bones.textures = faceTextures;
+  bones.currentExpr = 'normal';
+
+  return { root, bones, boneVisuals, species: 'goku', variant, pelvisY };
+}
+
+// =========================================================================
 // Build Complete Plush Seamless 3D Rig
 // =========================================================================
 function createRiggedPet3D(palette, chubbiness = 1.25) {
@@ -5062,6 +5873,9 @@ function createRiggedPet3D(palette, chubbiness = 1.25) {
   }
   if (palette.species === 'thor') {
     return createThorChibiRig(palette, chubbiness);
+  }
+  if (palette.species === 'goku') {
+    return createGokuChibiRig(palette, chubbiness);
   }
   const root = new THREE.Group();
   const bones = {};
@@ -5315,7 +6129,219 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     br: { u: [0, 0, 0], l: [0, 0, 0] },
   };
 
-  if (species === 'thor') {
+  if (species === 'goku') {
+    // ---- CHIBI SON GOKU ANIMATIONS (Base / SSJ2 / SSJ3) ----
+    // Left-Click: Punch (Đấm), Right-Click: Kick (Đá), Double-Click: Kamehameha!
+    // Fast Run: Base = Riding Flying Nimbus (Cân Đẩu Vân), SSJ2/SSJ3 = Supersonic Flight!
+    const isBase = rig.variant === 'goku';
+    const isSSJ3 = rig.variant === 'goku-ssj3';
+    legT.fl.u[0] = -0.30;
+    legT.fr.u[0] = 0.30;
+    legT.fl.l[2] = 0.22;
+    legT.fr.l[2] = 0.22;
+
+    if (bones.nimbus) bones.nimbus.visible = isBase && isRun;
+
+    if (isMoving) {
+      if (isRun) {
+        const hover = Math.sin(t * (isSSJ3 ? 11.0 : 8.8));
+        if (isBase) {
+          // BASE GOKU: Surfing joyfully on the Flying Nimbus (Cân Đẩu Vân)!
+          rootY = 0.56 + hover * 0.08;
+          pelRz = -0.22 + hover * 0.04;
+          hdRz = 0.16;
+          // Heroic surfing balance arms
+          legT.fl.u[2] = 0.48;
+          legT.fl.u[0] = -0.72;
+          legT.fl.l[2] = 0.18;
+          legT.fr.u[2] = 0.65;
+          legT.fr.u[0] = 0.62;
+          legT.fr.l[2] = 0.22;
+          // Wide martial-arts stance planted on the cloud
+          legT.bl.u[2] = 0.36;
+          legT.bl.l[2] = -0.45;
+          legT.br.u[2] = -0.18;
+          legT.br.l[2] = -0.28;
+        } else {
+          // SSJ2 & SSJ3: High-speed DBZ Bukujutsu Flight!
+          rootY = (isSSJ3 ? 0.60 : 0.54) + hover * 0.07;
+          pelRz = -0.84 + hover * 0.035;
+          hdRz = 0.68;
+          // Right fist punched forward, left arm swept back for aerodynamic speed
+          legT.fr.u[2] = 2.15;
+          legT.fr.u[0] = 0.18;
+          legT.fr.l[2] = 0.10;
+          legT.fl.u[2] = -0.52;
+          legT.fl.u[0] = -0.42;
+          legT.fl.l[2] = 0.25;
+          // Streamlined flying legs (one knee slightly tucked)
+          legT.bl.u[2] = -0.22;
+          legT.bl.l[2] = -0.14;
+          legT.br.u[2] = 0.22;
+          legT.br.l[2] = -0.48;
+        }
+      } else {
+        // Confident martial artist walk
+        const step = Math.sin(phase);
+        rootY = Math.abs(step) * 0.065;
+        pelRx = step * 0.045;
+        legT.bl.u[2] = step * 0.52;
+        legT.br.u[2] = -step * 0.52;
+        legT.fl.u[2] = -step * 0.42;
+        legT.fr.u[2] = step * 0.42;
+      }
+    } else if (isSit) {
+      pelY = pelvisY - 0.16;
+      legT.bl.u[2] = 1.15;
+      legT.br.u[2] = 1.15;
+      legT.fl.u[2] = 0.25;
+      legT.fr.u[2] = 0.25;
+    } else if (isLieDown) {
+      pelY = 0.38;
+      pelRz = 0.95;
+      hdRz = -0.22;
+      legT.fl.u[0] = -0.55;
+      legT.fr.u[0] = 0.55;
+    } else if (isSleep) {
+      pelY = 0.42 + breathe * 0.012;
+      pelRz = 1.38;
+      hdRz = -0.18;
+      legT.fl.u[0] = -0.45;
+      legT.fr.u[0] = 0.45;
+    } else if (isWakeUp) {
+      pelY = THREE.MathUtils.lerp(0.42, pelvisY, animProgress);
+      pelRz = (1 - animProgress) * 1.15;
+    } else if (isDizzy) {
+      if (animProgress < 0.35) {
+        const p = animProgress / 0.35;
+        rootY = Math.sin(p * Math.PI) * 0.46;
+        rootRy = yaw + p * Math.PI * 2;
+        pelY = THREE.MathUtils.lerp(pelvisY, 0.44, p);
+        pelRz = p * 1.44;
+      } else {
+        rootY = 0;
+        pelY = 0.44;
+        pelRz = 1.46;
+        hdRz = -0.12;
+        const kick = Math.sin(t * 20) * 0.48;
+        legT.bl.u[2] = 0.40 + kick;
+        legT.br.u[2] = 0.40 - kick;
+        legT.fl.u[0] = -1.05;
+        legT.fr.u[0] = 1.05;
+      }
+    } else if (isPurr) {
+      pelRx = Math.sin(t * 14) * 0.12;
+      legT.fr.u[2] = 1.10;
+      legT.fl.u[2] = 0.35;
+    } else if (isSpecial) {
+      // ---- KAMEHAMEHA! (0..28% Cupped Charge at Hip -> 28..88% Two-Handed Forward Thrust -> Fade) ----
+      const p = Math.min(1, animProgress);
+      const env = thorSpecialEnvelope(p);
+      const powerShake = Math.sin(t * 36) * (isSSJ3 ? 0.018 : 0.012) * env;
+      rootY = (isBase ? 0.08 : isSSJ3 ? 0.28 : 0.18) * env + powerShake;
+
+      if (p < 0.28) {
+        // KA-ME-HA-ME... Cupping ki orb tightly at right hip!
+        const ch = Math.min(1, p / 0.20);
+        chRy = -0.58 * ch;
+        pelRz = -0.10 * ch;
+        hdRy = 0.48 * ch; // Eyes locked forward toward target
+        legT.fl.u[2] = 0.72 * ch;
+        legT.fl.u[0] = 0.56 * ch;
+        legT.fl.l[2] = 0.55 * ch;
+        legT.fr.u[2] = 0.45 * ch;
+        legT.fr.u[0] = 0.12 * ch;
+        legT.fr.l[2] = 0.65 * ch;
+        legT.bl.u[2] = 0.30 * ch;
+        legT.bl.l[2] = -0.35 * ch;
+        legT.br.u[2] = -0.22 * ch;
+        legT.br.l[2] = -0.25 * ch;
+      } else {
+        // ...HAAAA!! Both palms thrust straight forward unleashing the Kamehameha beam!
+        const fire = Math.min(1, (p - 0.28) / 0.10) * env;
+        chRy = 0.04 * fire;
+        pelRz = -0.18 * fire;
+        hdRz = 0.14 * fire;
+        legT.fl.u[2] = 1.56 * fire;
+        legT.fl.u[0] = 0.30 * fire;
+        legT.fl.l[2] = 0.08;
+        legT.fr.u[2] = 1.56 * fire;
+        legT.fr.u[0] = -0.30 * fire;
+        legT.fr.l[2] = 0.08;
+        legT.bl.u[2] = 0.34 * fire;
+        legT.bl.l[2] = -0.32 * fire;
+        legT.br.u[2] = -0.28 * fire;
+        legT.br.l[2] = -0.22 * fire;
+      }
+    } else if (isDance) {
+      rootY = beatBounce * 0.16;
+      pelRx = groove2 * 0.15 * beatEnergy;
+      hdRz = -0.08 + beatBounce * 0.22;
+      legT.fr.u[2] = 1.05 + beatBounce * 0.55;
+      legT.fl.u[2] = 0.45 + Math.max(0, -groove) * 0.65 * beatEnergy;
+      legT.bl.u[2] = groove * 0.24 * beatEnergy;
+      legT.br.u[2] = -groove * 0.24 * beatEnergy;
+    } else if (isLeftClick || isRightClick || isMiddleClick || isMeow) {
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI);
+      const power = Math.max(0.72, p);
+      if (isLeftClick) {
+        // ---- LEFT-CLICK: MARTIAL ARTS PUNCH (Đấm)! ----
+        rootY = 0.06 * power;
+        chRy = 0.48 * power;
+        pelRz = -0.14 * power;
+        hdRy = -0.28 * power;
+        // Right fist punches straight forward!
+        legT.fr.u[2] = 1.64 * power;
+        legT.fr.u[0] = 0.22;
+        legT.fr.l[2] = 0.06;
+        // Left arm pulled back in tight martial arts guard
+        legT.fl.u[2] = -0.42 * power;
+        legT.fl.u[0] = -0.35;
+        legT.fl.l[2] = 0.85 * power;
+        // Fighting stance legs
+        legT.bl.u[2] = 0.28 * power;
+        legT.br.u[2] = -0.26 * power;
+      } else if (isRightClick) {
+        // ---- RIGHT-CLICK: HIGH MARTIAL ARTS KICK (Đá)! ----
+        rootY = 0.14 * power;
+        pelRz = 0.28 * power; // Lean back to counterbalance high kick
+        chRy = -0.32 * power;
+        hdRz = -0.16 * power;
+        // Right leg whips high & straight forward!
+        legT.br.u[2] = 1.72 * power;
+        legT.br.u[0] = 0.16 * power;
+        legT.br.l[2] = 0.08;
+        // Left leg planted/tucked
+        legT.bl.u[2] = -0.26 * power;
+        legT.bl.l[2] = -0.22 * power;
+        // Both arms in tight martial arts guard
+        legT.fl.u[2] = 0.72 * power;
+        legT.fl.l[2] = 0.65 * power;
+        legT.fr.u[2] = -0.28 * power;
+        legT.fr.l[2] = 0.55 * power;
+      } else {
+        // Middle-click / Meow: Jumping martial arts uppercut!
+        rootY = p * 0.36;
+        chRy = 0.30 * power;
+        legT.fr.u[2] = 2.35 * power;
+        legT.fl.u[2] = -0.35 * power;
+        legT.bl.u[2] = 0.35 * power;
+        legT.br.u[2] = -0.20 * power;
+      }
+    } else if (isScroll) {
+      const p = Math.sin(Math.min(1, animProgress) * Math.PI * 2);
+      rootY = Math.abs(p) * 0.28;
+      pelRx = p * 0.16;
+    } else {
+      // Idle: Martial arts ready bounce
+      pelY = pelvisY + breathe * 0.014;
+      hdRy = Math.sin(t * 1.1) * 0.12;
+      legT.fr.u[2] = 0.26 + breathe * 0.03;
+      legT.fl.u[2] = 0.18 - breathe * 0.03;
+      legT.fr.l[2] = 0.32;
+      legT.fl.l[2] = 0.28;
+    }
+  } else if (species === 'thor') {
     // ---- CHIBI THOR ANIMATIONS (Slow Walk, Fast Mjolnir Flight, Left-Click: Mjolnir Throw, Right-Click: Stormbreaker Throw!) ----
     legT.fl.u[0] = -0.34;
     legT.fr.u[0] = 0.34;
@@ -6504,7 +7530,7 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     pelRz = -0.10;
     hdRz = -0.24 + Math.sin(t * 2.2) * 0.05;
     hdRx = groove2 * 0.14;
-    if (species === 'chiikawa-biped' || species === 'dr-doom' || species === 'spider-man' || species === 'draconia' || species === 'captain-america' || species === 'iron-man' || species === 'thor') {
+    if (species === 'chiikawa-biped' || species === 'dr-doom' || species === 'spider-man' || species === 'draconia' || species === 'captain-america' || species === 'iron-man' || species === 'thor' || species === 'goku') {
       legT.fl.u[2] = -0.12 + groove2 * 0.08;
       legT.fr.u[2] = -0.12 - groove2 * 0.08;
       legT.fl.u[0] = -0.25;
@@ -6521,7 +7547,7 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     pelRx = groove2 * 0.22 * beatEnergy;
     hdRz = -0.18 + beatBounce * 0.36;
     hdRx = groove * 0.24 * beatEnergy;
-    if (species === 'chiikawa-biped' || species === 'dr-doom' || species === 'spider-man' || species === 'draconia' || species === 'captain-america' || species === 'iron-man' || species === 'thor') {
+    if (species === 'chiikawa-biped' || species === 'dr-doom' || species === 'spider-man' || species === 'draconia' || species === 'captain-america' || species === 'iron-man' || species === 'thor' || species === 'goku') {
       legT.fl.u[2] = 1.15 + Math.max(0, groove) * 0.85 * beatEnergy;
       legT.fr.u[2] = 1.15 + Math.max(0, -groove) * 0.85 * beatEnergy;
       legT.fl.u[0] = -0.55;
@@ -6596,14 +7622,14 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
       const tz = isSleep || isDizzy ? -0.05 : -(wind + wave);
       dampRot(seg, 0, wave * 0.45, tz, blend, dt);
     }
-  } else if (species === 'dr-doom' || species === 'thor') {
-    // Flowing cape billowing cleanly BEHIND back (strictly negative tz so it NEVER clips into torso or legs!)
+  } else if (species === 'dr-doom' || species === 'thor' || species === 'goku') {
+    // Flowing cape / SSJ3 golden mane billowing cleanly BEHIND back (strictly negative tz so it NEVER clips!)
     for (let i = 0; i < bones.tail.length; i++) {
       const seg = bones.tail[i];
-      const billow = isSpecial ? 0.62 : isRun ? (species === 'thor' ? 0.28 : 0.42) : isMoving ? 0.24 : 0.10;
-      const wave = Math.sin(t * (isSpecial ? 16 : isRun ? 14 : isMoving ? 9 : 2.8) - i * 0.75) * (isSpecial ? 0.14 : isRun ? 0.12 : isMoving ? 0.10 : 0.04);
-      const tz = isSleep || isDizzy ? -0.08 : -Math.max(0.06, billow + wave);
-      dampRot(seg, 0, wave * 0.45, tz, blend, dt);
+      const billow = isSpecial ? 0.52 : isRun ? (species === 'goku' ? 0.32 : species === 'thor' ? 0.28 : 0.42) : isMoving ? 0.20 : 0.08;
+      const wave = Math.sin(t * (isSpecial ? 18 : isRun ? 15 : isMoving ? 9 : 2.8) - i * 0.75) * (isSpecial ? 0.14 : isRun ? 0.12 : isMoving ? 0.08 : 0.035);
+      const tz = isSleep || isDizzy ? -0.08 : -Math.max(0.05, billow + wave);
+      dampRot(seg, 0, wave * 0.42, tz, blend, dt);
     }
   } else if (species !== 'rabbit' && !(species === 'chiikawa-biped' && rig.variant !== 'hachiware')) {
     for (let i = 0; i < bones.tail.length; i++) {
@@ -6706,7 +7732,8 @@ export class StickerPet3DRenderer {
       this.rig.species === 'spider-man' ||
       this.rig.species === 'dr-doom' ||
       this.rig.species === 'captain-america' ||
-      this.rig.species === 'draconia';
+      this.rig.species === 'draconia' ||
+      this.rig.species === 'goku';
     if (state === 'special' && !hasSpecial) state = 'middle-click';
     animateRigSmooth(this.rig, state, t, animProgress, yaw, dt);
     this.rig.root.updateMatrixWorld(true);
@@ -6722,7 +7749,8 @@ export class StickerPet3DRenderer {
       this.rig.species === 'draconia' ||
       this.rig.species === 'captain-america' ||
       this.rig.species === 'iron-man' ||
-      this.rig.species === 'thor';
+      this.rig.species === 'thor' ||
+      this.rig.species === 'goku';
     const bodySamples = isBiped
       ? [
           { b: bones.pelvis, r: 0.34 },
@@ -6753,19 +7781,30 @@ export class StickerPet3DRenderer {
       this.rig.root.updateMatrixWorld(true);
     }
 
-    // Special technique emissive body glow (Thor/Cap/Iron Man = electric cyan, Dr. Doom = occult emerald!)
+    // Special technique & Super Saiyan flight emissive body glow
+    const isGokuSSJ = this.rig.species === 'goku' && this.rig.variant !== 'goku';
+    const isGokuSSJ3 = this.rig.variant === 'goku-ssj3';
     const isGlowSpecial =
       state === 'special' &&
       (this.rig.species === 'thor' ||
         this.rig.species === 'dr-doom' ||
         this.rig.species === 'captain-america' ||
-        this.rig.species === 'iron-man');
-    const glowHex = this.rig.species === 'dr-doom' ? '#4ade80' : '#7dd3fc';
-    applyRigGlow(
-      this.rig,
-      isGlowSpecial ? thorSpecialEnvelope(animProgress) * (0.30 + Math.sin(t * 19) * 0.08) : 0,
-      glowHex
-    );
+        this.rig.species === 'iron-man' ||
+        this.rig.species === 'goku');
+    const isGokuRunGlow = isGokuSSJ && state === 'run';
+    let glowHex = '#7dd3fc';
+    let glowStrength = 0;
+    if (isGlowSpecial) {
+      if (this.rig.species === 'dr-doom') glowHex = '#4ade80';
+      else if (isGokuSSJ) glowHex = '#fde047';
+      else glowHex = '#7dd3fc';
+      const mult = isGokuSSJ3 ? 0.42 : isGokuSSJ ? 0.34 : 0.30;
+      glowStrength = thorSpecialEnvelope(animProgress) * (mult + Math.sin(t * 19) * 0.08);
+    } else if (isGokuRunGlow) {
+      glowHex = '#facc15';
+      glowStrength = (isGokuSSJ3 ? 0.32 : 0.22) + Math.sin(t * 18) * 0.06;
+    }
+    applyRigGlow(this.rig, glowStrength, glowHex);
     this.renderer.render(this.scene, this.camera);
 
     const size = settings.size || 1.0;
@@ -6832,6 +7871,10 @@ export class StickerPet3DRenderer {
         drawDoomSpecialAuraBack(targetCtx, floorCenter.x, floorCenter.y, bodyPt.x, bodyPt.y, Math.min(1, animProgress), t, size);
       } else if (this.rig.species === 'captain-america') {
         drawCapWorthyBack(targetCtx, floorCenter.x, floorCenter.y, bodyPt.x, bodyPt.y, Math.min(1, animProgress), t, size);
+      } else if (this.rig.species === 'goku') {
+        const auraStyle = this.rig.variant === 'goku' ? 'blue' : 'gold';
+        const auraScale = this.rig.variant === 'goku-ssj3' ? 1.48 : this.rig.variant === 'goku-ssj2' ? 1.05 : 1.0;
+        drawGokuKiAuraBack(targetCtx, floorCenter.x, floorCenter.y, bodyPt.x, bodyPt.y, auraStyle, auraScale, Math.min(1, animProgress), t, size);
       }
     }
 
@@ -6844,6 +7887,20 @@ export class StickerPet3DRenderer {
       if (this.rig.species === 'dr-doom') {
         const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.15, pelvisWorld.z);
         drawDoomFlightMist(targetCtx, bodyPt.x, bodyPt.y, -aimX / dirLen, -aimY / dirLen, t, size);
+      } else if (this.rig.species === 'goku') {
+        if (this.rig.variant === 'goku' && runBackBehind && bones.nimbusTail) {
+          const nt = new THREE.Vector3();
+          bones.nimbusTail.getWorldPosition(nt);
+          const np = projectLocal(nt.x, nt.y, nt.z);
+          drawNimbusCloudTrail(targetCtx, np.x, np.y, -aimX / dirLen, -aimY / dirLen, t, size);
+        } else if (this.rig.variant !== 'goku') {
+          const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.18, pelvisWorld.z);
+          const ssjScale = this.rig.variant === 'goku-ssj3' ? 1.42 : 0.96;
+          drawGokuKiAuraBack(targetCtx, floorCenter.x, floorCenter.y, bodyPt.x, bodyPt.y, 'gold', ssjScale, 0.5, t, size);
+          if (runBackBehind) {
+            drawGokuFlightTrail(targetCtx, bodyPt.x, bodyPt.y, -aimX / dirLen, -aimY / dirLen, ssjScale, t, size);
+          }
+        }
       } else if (runBackBehind && this.rig.species === 'iron-man') {
         for (const legBone of [bones.bl.paw, bones.br.paw]) {
           const bw = new THREE.Vector3();
@@ -7118,6 +8175,64 @@ export class StickerPet3DRenderer {
       }
     }
 
+    // 3.105 Goku LIVE PUNCH / KICK IMPACT, NIMBUS / SSJ2 / SSJ3 FLIGHT LIGHTNING & KAMEHAMEHA!
+    if (this.rig.species === 'goku') {
+      const aimX = Math.cos(yaw);
+      const aimY = -Math.sin(yaw);
+      const dirLen = Math.hypot(aimX, aimY) || 1;
+      const ndx = aimX / dirLen;
+      const ndy = aimY / dirLen;
+      const variant = this.rig.variant;
+      const isBase = variant === 'goku';
+      const isSSJ3 = variant === 'goku-ssj3';
+      const ssjScale = isSSJ3 ? 1.48 : 1.0;
+
+      if (state === 'special') {
+        const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.18, pelvisWorld.z);
+        const headTop = projectLocal(headWorld.x, headWorld.y + 0.68, headWorld.z);
+        // Compute midpoint between Goku's two cupped hands for Kamehameha origin!
+        const lhw = new THREE.Vector3();
+        const rhw = new THREE.Vector3();
+        bones.fl.paw.getWorldPosition(lhw);
+        bones.fr.paw.getWorldPosition(rhw);
+        const midW = lhw.add(rhw).multiplyScalar(0.5);
+        const kamePt = projectLocal(midW.x, midW.y, midW.z);
+        const p = Math.min(1, animProgress);
+
+        if (!isBase) {
+          // Front crackling golden SSJ2 / SSJ3 lightning snapping around Goku!
+          drawGokuLightningFront(targetCtx, bodyPt.x, bodyPt.y, ssjScale, thorSpecialEnvelope(p), t, size);
+        }
+        drawGokuKamehameha(targetCtx, kamePt.x, kamePt.y, ndx, ndy, headTop.x, headTop.y, variant, p, t, size);
+      } else if (state === 'run') {
+        if (isBase && !runBackBehind && bones.nimbusTail) {
+          const nt = new THREE.Vector3();
+          bones.nimbusTail.getWorldPosition(nt);
+          const np = projectLocal(nt.x, nt.y, nt.z);
+          drawNimbusCloudTrail(targetCtx, np.x, np.y, -ndx, -ndy, t, size);
+        } else if (!isBase) {
+          const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.18, pelvisWorld.z);
+          if (!runBackBehind) {
+            drawGokuFlightTrail(targetCtx, bodyPt.x, bodyPt.y, -ndx, -ndy, ssjScale, t, size);
+          }
+          // Crackling golden Super Saiyan 2 / 3 lightning around Goku while flying!
+          drawGokuLightningFront(targetCtx, bodyPt.x, bodyPt.y, ssjScale * 0.92, 0.95, t, size);
+        }
+      } else if (state === 'left-click') {
+        // Punch impact shockwave + starburst at right fist!
+        const hw = new THREE.Vector3();
+        bones.fr.paw.getWorldPosition(hw);
+        const hp = projectLocal(hw.x, hw.y, hw.z);
+        drawGokuPunchFX(targetCtx, hp.x, hp.y, ndx, ndy, !isBase, Math.min(1, animProgress), size);
+      } else if (state === 'right-click') {
+        // High kick sweeping crescent slash + impact star at right boot!
+        const kw = new THREE.Vector3();
+        bones.br.paw.getWorldPosition(kw);
+        const kp = projectLocal(kw.x, kw.y, kw.z);
+        drawGokuKickFX(targetCtx, kp.x, kp.y, ndx, ndy, !isBase, Math.min(1, animProgress), size);
+      }
+    }
+
     // 3.11 ROCK / MÚA LỬA BLAZING FIRE-SPINNING ORBITAL RINGS AROUND CHARACTER!
     if (state === 'dance-rock') {
       const bodyPt = projectLocal(pelvisWorld.x, pelvisWorld.y + 0.18, pelvisWorld.z);
@@ -7127,7 +8242,13 @@ export class StickerPet3DRenderer {
     // 4. FX overlays anchored to the live projected 3D head position!
     const facing = Math.cos(yaw) >= 0 ? 1 : -1;
     const shoutText =
-      this.rig.variant === 'thor'
+      this.rig.variant === 'goku-ssj3'
+        ? 'SSJ3!!'
+        : this.rig.variant === 'goku-ssj2'
+        ? 'SSJ2!!'
+        : this.rig.variant === 'goku'
+        ? 'OSSU!'
+        : this.rig.variant === 'thor'
         ? 'FOR ASGARD!'
         : this.rig.variant === 'iron-man'
         ? 'REPULSOR!'
@@ -7162,7 +8283,8 @@ export class StickerPet3DRenderer {
         this.rig.variant === 'draconia' ||
         this.rig.variant === 'captain-america' ||
         this.rig.variant === 'iron-man' ||
-        this.rig.variant === 'thor'
+        this.rig.variant === 'thor' ||
+        this.rig.species === 'goku'
     );
     targetCtx.restore();
 
@@ -7170,7 +8292,7 @@ export class StickerPet3DRenderer {
   }
 }
 
-// ---- Rig emissive glow (used by special techniques) ----
+// ---- Rig emissive glow (used by special techniques & SSJ flight) ----
 function applyRigGlow(rig, k, hex) {
   if (!rig._glowMats) {
     rig._glowMats = [];
@@ -7186,11 +8308,418 @@ function applyRigGlow(rig, k, hex) {
     rig._glowK = 0;
   }
   if (k <= 0 && rig._glowK === 0) return;
+  if (hex) rig._glowColor.set(hex);
   rig._glowK = Math.max(0, k);
   for (const g of rig._glowMats) {
     g.m.emissive.copy(g.c).lerp(rig._glowColor, rig._glowK);
     g.m.emissiveIntensity = g.i + (0.75 - g.i) * rig._glowK;
   }
+}
+
+// ---- GOKU VFX HELPERS (Ki Aura, Golden Lightning, Flying Nimbus, Punch/Kick, Kamehameha!) ----
+function drawGoldBolt(ctx, x0, y0, x1, y1, segs, jitter, seed, size, alpha, widthScale = 1.0) {
+  const dx = x1 - x0, dy = y1 - y0;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    const j = i === 0 || i === segs ? 0 : (hash01(i, seed) - 0.5) * 2 * jitter;
+    pts.push([x0 + dx * f + nx * j, y0 + dy * f + ny * j]);
+  }
+  const stroke = (col, w) => {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w * widthScale;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.stroke();
+  };
+  stroke(`rgba(245, 158, 11, ${(0.50 * alpha).toFixed(3)})`, 7.2 * size);
+  stroke(`rgba(253, 224, 71, ${(0.92 * alpha).toFixed(3)})`, 3.4 * size);
+  stroke(`rgba(255, 255, 255, ${alpha.toFixed(3)})`, 1.5 * size);
+}
+
+function drawGokuKiAuraBack(ctx, fx, fy, bx, by, style, intensity, p, t, size) {
+  const env = p === 0.5 ? 1.0 : thorSpecialEnvelope(p);
+  if (env <= 0.01) return;
+  ctx.save();
+  const isGold = style === 'gold';
+  const sc = intensity * size;
+
+  // 1. Soft radiant glow halo behind Goku
+  const glowR = (54 + Math.sin(t * 14) * 5) * sc;
+  const ag = ctx.createRadialGradient(bx, by - 6 * size, 6 * sc, bx, by - 6 * size, glowR);
+  if (isGold) {
+    ag.addColorStop(0, `rgba(254, 249, 195, ${(0.72 * env).toFixed(3)})`);
+    ag.addColorStop(0.45, `rgba(250, 204, 21, ${(0.50 * env).toFixed(3)})`);
+    ag.addColorStop(0.8, `rgba(245, 158, 11, ${(0.22 * env).toFixed(3)})`);
+    ag.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  } else {
+    ag.addColorStop(0, `rgba(224, 242, 254, ${(0.72 * env).toFixed(3)})`);
+    ag.addColorStop(0.45, `rgba(56, 189, 248, ${(0.48 * env).toFixed(3)})`);
+    ag.addColorStop(0.8, `rgba(2, 132, 199, ${(0.22 * env).toFixed(3)})`);
+    ag.addColorStop(1, 'rgba(2, 132, 199, 0)');
+  }
+  ctx.fillStyle = ag;
+  ctx.beginPath();
+  ctx.arc(bx, by - 6 * size, glowR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Blazing Dragon Ball spiky flame tongues surging upward around body!
+  const numSpikes = isGold ? (intensity > 1.2 ? 15 : 11) : 10;
+  for (let layer = 0; layer < 2; layer++) {
+    const isInner = layer === 1;
+    ctx.fillStyle = isGold
+      ? isInner
+        ? `rgba(254, 249, 195, ${(0.68 * env).toFixed(3)})`
+        : `rgba(250, 204, 21, ${(0.52 * env).toFixed(3)})`
+      : isInner
+      ? `rgba(224, 242, 254, ${(0.66 * env).toFixed(3)})`
+      : `rgba(56, 189, 248, ${(0.50 * env).toFixed(3)})`;
+
+    ctx.beginPath();
+    const baseRx = (isInner ? 26 : 38) * sc;
+    const baseRy = (isInner ? 32 : 46) * sc;
+    for (let i = 0; i <= numSpikes * 2; i++) {
+      const a = (i / (numSpikes * 2)) * Math.PI * 2 - Math.PI / 2;
+      const isTip = i % 2 === 0;
+      const flicker = Math.sin(t * (isInner ? 22 : 16) + i * 2.1 + layer * 1.7);
+      // Elongate upward flame spikes at the top
+      const upBoost = Math.max(0, -Math.sin(a)) * (isInner ? 18 : 28) * sc;
+      const spikeLen = isTip ? (14 + flicker * 7) * sc + upBoost : 0;
+      const rx = baseRx + spikeLen * 0.72;
+      const ry = baseRy + spikeLen;
+      const px = bx + Math.cos(a) * rx;
+      const py = by - 6 * size + Math.sin(a) * ry;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 3. Ground shockwave ki ring under feet
+  const ringRx = (38 + Math.sin(t * 12) * 5) * sc;
+  ctx.strokeStyle = isGold
+    ? `rgba(253, 224, 71, ${(0.62 * env).toFixed(3)})`
+    : `rgba(125, 211, 252, ${(0.62 * env).toFixed(3)})`;
+  ctx.lineWidth = (isGold && intensity > 1.2 ? 4.2 : 3.0) * size;
+  ctx.beginPath();
+  ctx.ellipse(fx, fy, ringRx, ringRx * 0.34, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawGokuLightningFront(ctx, bx, by, intensity, alpha, t, size) {
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const seed = Math.floor(t * 18);
+  const isSSJ3 = intensity > 1.2;
+  const numBolts = isSSJ3 ? 8 : 5;
+  const wScale = isSSJ3 ? 1.18 : 0.88;
+
+  for (let i = 0; i < numBolts; i++) {
+    const a0 = (i / numBolts) * Math.PI * 2 + hash01(i * 3 + 1, seed) * 0.65;
+    const a1 = a0 + (hash01(i * 3 + 2, seed) > 0.5 ? 1 : -1) * (0.55 + hash01(i * 3 + 3, seed) * 0.55);
+    const r0 = (26 + hash01(i + 11, seed) * 10) * size * (isSSJ3 ? 1.25 : 1.0);
+    const r1 = (40 + hash01(i + 23, seed) * 16) * size * (isSSJ3 ? 1.35 : 1.02);
+    drawGoldBolt(
+      ctx,
+      bx + Math.cos(a0) * r0,
+      by - 6 * size + Math.sin(a0) * r0 * 1.15,
+      bx + Math.cos(a1) * r1,
+      by - 8 * size + Math.sin(a1) * r1 * 1.12,
+      isSSJ3 ? 5 : 4,
+      (isSSJ3 ? 7.5 : 5.0) * size,
+      seed + i * 17,
+      size,
+      alpha * 0.90,
+      wScale
+    );
+  }
+  ctx.restore();
+}
+
+function drawNimbusCloudTrail(ctx, tx, ty, dx, dy, t, size) {
+  ctx.save();
+  // Fluffy golden-yellow Flying Nimbus cloud puffs trailing behind!
+  for (let i = 0; i < 6; i++) {
+    const ph = (t * 2.4 + i * 0.165) % 1;
+    const dist = (8 + ph * 64) * size;
+    const wobble = Math.sin(t * 10 + i * 2.3) * 6 * size;
+    const px = tx + dx * dist - dy * wobble;
+    const py = ty + dy * dist + dx * wobble;
+    const r = (13 - ph * 8.5) * size;
+    const alpha = (1 - ph) * 0.82;
+    ctx.fillStyle = i % 2 === 0
+      ? `rgba(255, 214, 68, ${alpha.toFixed(3)})`
+      : `rgba(254, 240, 138, ${alpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(px, py, Math.max(1.5, r), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Crisp anime wind speed lines
+  ctx.strokeStyle = 'rgba(254, 249, 195, 0.72)';
+  ctx.lineWidth = 2.2 * size;
+  ctx.lineCap = 'round';
+  for (let k = -1; k <= 1; k += 2) {
+    const ox = -dy * k * 14 * size;
+    const oy = dx * k * 14 * size;
+    ctx.beginPath();
+    ctx.moveTo(tx + ox + dx * 6 * size, ty + oy + dy * 6 * size);
+    ctx.lineTo(tx + ox + dx * 48 * size, ty + oy + dy * 48 * size);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawGokuFlightTrail(ctx, bx, by, dx, dy, intensity, t, size) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  const len = (58 + Math.sin(t * 24) * 10) * size * intensity;
+  const ex = bx + dx * len;
+  const ey = by + dy * len;
+
+  const grad = ctx.createLinearGradient(bx, by, ex, ey);
+  grad.addColorStop(0, 'rgba(254, 249, 195, 0.90)');
+  grad.addColorStop(0.45, 'rgba(250, 204, 21, 0.58)');
+  grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 26 * size * intensity;
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.lineTo(ex, ey);
+  ctx.stroke();
+
+  // Trailing golden lightning streak
+  const seed = Math.floor(t * 20);
+  drawGoldBolt(ctx, bx, by, ex, ey, 5, 8 * size * intensity, seed + 31, size, 0.85, intensity > 1.2 ? 1.2 : 0.9);
+  ctx.restore();
+}
+
+function drawGokuPunchFX(ctx, hx, hy, dx, dy, isSSJ, p, size) {
+  const alpha = p < 0.15 ? p / 0.15 : Math.max(0, 1 - (p - 0.15) / 0.85);
+  if (alpha <= 0.02) return;
+  ctx.save();
+  const ix = hx + dx * 16 * size;
+  const iy = hy + dy * 16 * size;
+  const ringR = (10 + p * 26) * size;
+
+  // Shockwave impact ring
+  ctx.strokeStyle = isSSJ
+    ? `rgba(250, 204, 21, ${(0.85 * alpha).toFixed(3)})`
+    : `rgba(56, 189, 248, ${(0.85 * alpha).toFixed(3)})`;
+  ctx.lineWidth = (4.5 - p * 2.5) * size;
+  ctx.beginPath();
+  ctx.arc(ix, iy, ringR, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Manga impact starburst
+  drawStar(
+    ctx,
+    ix,
+    iy,
+    6,
+    (16 + p * 8) * size * alpha,
+    (6 + p * 2) * size * alpha,
+    '#ffffff',
+    isSSJ ? '#f59e0b' : '#0284c7'
+  );
+
+  // Speed lines behind fist
+  ctx.strokeStyle = `rgba(255, 255, 255, ${(0.9 * alpha).toFixed(3)})`;
+  ctx.lineWidth = 2.4 * size;
+  ctx.lineCap = 'round';
+  for (let k = -1; k <= 1; k++) {
+    const ox = -dy * k * 8 * size;
+    const oy = dx * k * 8 * size;
+    ctx.beginPath();
+    ctx.moveTo(hx + ox - dx * 14 * size, hy + oy - dy * 14 * size);
+    ctx.lineTo(hx + ox + dx * 10 * size, hy + oy + dy * 10 * size);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawGokuKickFX(ctx, kx, ky, dx, dy, isSSJ, p, size) {
+  const alpha = p < 0.15 ? p / 0.15 : Math.max(0, 1 - (p - 0.15) / 0.85);
+  if (alpha <= 0.02) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  const ang = Math.atan2(dy, dx);
+  const arcR = (22 + p * 14) * size;
+
+  ctx.save();
+  ctx.translate(kx, ky);
+  ctx.rotate(ang);
+  // Sweeping martial-arts crescent kick arc!
+  ctx.strokeStyle = isSSJ
+    ? `rgba(250, 204, 21, ${(0.75 * alpha).toFixed(3)})`
+    : `rgba(56, 189, 248, ${(0.75 * alpha).toFixed(3)})`;
+  ctx.lineWidth = 10 * size;
+  ctx.beginPath();
+  ctx.arc(0, 0, arcR, -1.1, 1.1);
+  ctx.stroke();
+
+  ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+  ctx.lineWidth = 3.8 * size;
+  ctx.beginPath();
+  ctx.arc(0, 0, arcR, -0.95, 0.95);
+  ctx.stroke();
+  ctx.restore();
+
+  // Impact star at tip of kick
+  drawStar(
+    ctx,
+    kx + dx * (arcR * 0.85),
+    ky + dy * (arcR * 0.85),
+    5,
+    14 * size * alpha,
+    5 * size * alpha,
+    '#ffffff',
+    isSSJ ? '#eab308' : '#0284c7'
+  );
+  ctx.restore();
+}
+
+// KAMEHAMEHA!
+// - Base Goku: Blue ki orb + Blue Kamehameha beam
+// - SSJ2: Blue Kamehameha beam wrapped in Golden Outer Aura + crackling golden lightning
+// - SSJ3: Same as SSJ2, noticeably BIGGER, THICKER, LONGER, and MORE INTENSE!
+function drawGokuKamehameha(ctx, ox, oy, dx, dy, headX, headY, variant, p, t, size) {
+  const env = thorSpecialEnvelope(p);
+  if (env <= 0.01) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const isBase = variant === 'goku';
+  const isSSJ3 = variant === 'goku-ssj3';
+  const powerScale = isSSJ3 ? 1.42 : variant === 'goku-ssj2' ? 1.08 : 1.0;
+  const seed = Math.floor(t * 20);
+
+  // 1. Glowing Blue-White Kamehameha Charge Orb at Goku's cupped hands!
+  const chargePulse = Math.sin(t * 36) * 3.5;
+  const orbR = (12 + Math.min(1, p / 0.28) * 14 * powerScale + chargePulse) * size * env;
+  if (!isBase) {
+    // Golden outer aura wrapping the charging Kamehameha orb on SSJ2/SSJ3!
+    const gOrb = ctx.createRadialGradient(ox, oy, orbR * 0.55, ox, oy, orbR * 1.65);
+    gOrb.addColorStop(0, `rgba(254, 240, 138, ${(0.85 * env).toFixed(3)})`);
+    gOrb.addColorStop(0.55, `rgba(250, 204, 21, ${(0.55 * env).toFixed(3)})`);
+    gOrb.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    ctx.fillStyle = gOrb;
+    ctx.beginPath();
+    ctx.arc(ox, oy, orbR * 1.65, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const bOrb = ctx.createRadialGradient(ox, oy, 2 * size, ox, oy, orbR);
+  bOrb.addColorStop(0, '#ffffff');
+  bOrb.addColorStop(0.45, `rgba(125, 211, 252, ${(0.95 * env).toFixed(3)})`);
+  bOrb.addColorStop(0.85, `rgba(2, 132, 199, ${(0.72 * env).toFixed(3)})`);
+  bOrb.addColorStop(1, 'rgba(2, 132, 199, 0)');
+  ctx.fillStyle = bOrb;
+  ctx.beginPath();
+  ctx.arc(ox, oy, orbR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Fire phase (p >= 0.28): UNLEASH THE KAMEHAMEHA BEAM!
+  if (p >= 0.28) {
+    const fireK = Math.min(1, (p - 0.28) / 0.10) * env;
+    const beamLen = (36 + fireK * (isSSJ3 ? 132 : isBase ? 102 : 114)) * size;
+    const tx = ox + dx * beamLen;
+    const ty = oy + dy * beamLen;
+    const pulse = 1 + Math.sin(t * 44) * 0.12;
+    const ang = Math.atan2(dy, dx);
+
+    // SSJ2 & SSJ3: Blazing GOLDEN OUTER AURA SHEATH wrapping the blue Kamehameha beam!
+    if (!isBase) {
+      ctx.strokeStyle = `rgba(245, 158, 11, ${(0.42 * fireK).toFixed(3)})`;
+      ctx.lineWidth = 46 * size * powerScale * pulse;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(tx, ty); ctx.stroke();
+
+      ctx.strokeStyle = `rgba(250, 204, 21, ${(0.72 * fireK).toFixed(3)})`;
+      ctx.lineWidth = 34 * size * powerScale * pulse;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(tx, ty); ctx.stroke();
+    }
+
+    // Core BLUE KAMEHAMEHA BEAM (for ALL 3 forms — Base, SSJ2, SSJ3!)
+    ctx.strokeStyle = `rgba(2, 132, 199, ${(0.62 * fireK).toFixed(3)})`;
+    ctx.lineWidth = 26 * size * powerScale * pulse;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(tx, ty); ctx.stroke();
+
+    ctx.strokeStyle = `rgba(56, 189, 248, ${(0.92 * fireK).toFixed(3)})`;
+    ctx.lineWidth = 17 * size * powerScale * pulse;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(tx, ty); ctx.stroke();
+
+    ctx.strokeStyle = `rgba(255, 255, 255, ${fireK.toFixed(3)})`;
+    ctx.lineWidth = 8.5 * size * powerScale * pulse;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(tx, ty); ctx.stroke();
+
+    // Expanding shockwave energy rings racing down the beam!
+    const numRings = isSSJ3 ? 4 : 3;
+    for (let i = 0; i < numRings; i++) {
+      const f = (t * 3.0 + i / numRings) % 1;
+      const mx = ox + dx * beamLen * f;
+      const my = oy + dy * beamLen * f;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(ang);
+      ctx.strokeStyle = !isBase
+        ? `rgba(253, 224, 71, ${((1 - f) * 0.9 * fireK).toFixed(3)})`
+        : `rgba(224, 242, 254, ${((1 - f) * 0.9 * fireK).toFixed(3)})`;
+      ctx.lineWidth = (isSSJ3 ? 3.2 : 2.4) * size;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.5 * size * powerScale, (15 + f * 10) * size * powerScale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // SSJ2 & SSJ3: Crackling golden lightning bolts spiraling along the Kamehameha beam!
+    if (!isBase) {
+      const beamBolts = isSSJ3 ? 4 : 2;
+      const nx = -dy, ny = dx;
+      for (let b = 0; b < beamBolts; b++) {
+        const side = b % 2 === 0 ? 1 : -1;
+        const spread = (14 + (b >= 2 ? 10 : 0)) * size * powerScale;
+        const s0 = 0.08 + (b * 0.14);
+        const s1 = Math.min(0.98, s0 + 0.55);
+        drawGoldBolt(
+          ctx,
+          ox + dx * beamLen * s0 + nx * side * spread * 0.6,
+          oy + dy * beamLen * s0 + ny * side * spread * 0.6,
+          ox + dx * beamLen * s1 - nx * side * spread * 0.7,
+          oy + dy * beamLen * s1 - ny * side * spread * 0.7,
+          isSSJ3 ? 6 : 5,
+          9 * size * powerScale,
+          seed + b * 29,
+          size,
+          fireK * 0.95,
+          isSSJ3 ? 1.25 : 0.95
+        );
+      }
+    }
+
+    // Blinding tip flare at beam front!
+    const tipR = (20 * powerScale + Math.sin(t * 38) * 3) * size * fireK;
+    if (!isBase) {
+      drawStar(ctx, tx, ty, 6, tipR * 1.35, tipR * 0.52, '#fef08a', '#f59e0b');
+    }
+    drawStar(ctx, tx, ty, 4, tipR, tipR * 0.38, '#ffffff', '#0284c7');
+  }
+
+  // Technique banner above head
+  if (isBase) {
+    drawSpecialBanner(ctx, headX, headY - 8 * size, 'KAMEHAMEHA!', '#e0f2fe', '#0369a1', p, size);
+  } else if (isSSJ3) {
+    drawSpecialBanner(ctx, headX, headY - 12 * size, 'SSJ3 KAMEHAMEHA!', '#fef08a', '#92400e', p, size);
+  } else {
+    drawSpecialBanner(ctx, headX, headY - 10 * size, 'KAMEHAMEHA!', '#fef9c3', '#b45309', p, size);
+  }
+  ctx.restore();
 }
 
 // Charge (0-18%) -> Awakened (18-86%) -> Release shockwave & fade (86-100%)

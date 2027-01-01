@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chibi Son Goku (Base / SSJ2 / SSJ3) — 3D Demo Verification</title>
+  <style>
+    body { margin: 0; padding: 18px; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f4f2; color: #18181b; }
+    h1 { margin: 0 0 12px; font-size: 19px; }
+    h2.section { margin: 16px 0 8px; font-size: 15px; color: #3f3f46; }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .card { background: #fff; border-radius: 14px; padding: 10px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .card h3 { margin: 0 0 6px; font-size: 13px; }
+    canvas { width: 240px; height: 240px; display: block; margin: 0 auto; background: #e8eaed; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Chibi Son Goku — Base / SSJ2 / SSJ3 (Front • Punch/Kick • Fast Flight/Nimbus • Kamehameha)</h1>
+
+  <h2 class="section">1. Chính diện & Góc 3/4 (Idle)</h2>
+  <div class="row" id="grid-idle"></div>
+
+  <h2 class="section">2. Đấm (Left-Click) & Đá (Right-Click)</h2>
+  <div class="row" id="grid-combat"></div>
+
+  <h2 class="section">3. Di chuột nhanh (Base: Cân Đẩu Vân • SSJ2: Bay Aura Vàng Sét • SSJ3: Bay Aura Vàng Sét To Hơn)</h2>
+  <div class="row" id="grid-run"></div>
+
+  <h2 class="section">4. Click đúp chuột trái — KAMEHAMEHA (Base: Aura Xanh • SSJ2: Vàng Sét bọc Xanh • SSJ3: To Hơn)</h2>
+  <div class="row" id="grid-special"></div>
+
+  <script type="module">
+    import { StickerPet3DRenderer } from './cat-3d-engine.js?v=goku1';
+
+    const sections = [
+      {
+        id: 'grid-idle',
+        cases: [
+          { title: 'Base Goku — Chính diện (Tóc đen + Như Ý Bổng)', pet: 'goku', state: 'idle', p: 0, yaw: -Math.PI / 2.3 },
+          { title: 'Goku SSJ2 — Chính diện (Tóc vàng dựng)', pet: 'goku-ssj2', state: 'idle', p: 0, yaw: -Math.PI / 2.3 },
+          { title: 'Goku SSJ3 — Chính diện (Tóc vàng dài, không lông mày)', pet: 'goku-ssj3', state: 'idle', p: 0, yaw: -Math.PI / 2.3 },
+        ],
+      },
+      {
+        id: 'grid-combat',
+        cases: [
+          { title: 'Base Goku — Chuột trái: Đấm', pet: 'goku', state: 'left-click', p: 0.45, yaw: -Math.PI / 4.0 },
+          { title: 'Goku SSJ2 — Chuột phải: Đá', pet: 'goku-ssj2', state: 'right-click', p: 0.45, yaw: -Math.PI / 4.0 },
+          { title: 'Goku SSJ3 — Chuột trái: Đấm', pet: 'goku-ssj3', state: 'left-click', p: 0.45, yaw: -Math.PI / 4.0 },
+        ],
+      },
+      {
+        id: 'grid-run',
+        cases: [
+          { title: 'Base Goku — Cưỡi Cân Đẩu Vân', pet: 'goku', state: 'run', p: 0.5, yaw: -Math.PI / 6 },
+          { title: 'Goku SSJ2 — Bay + Aura vàng sét', pet: 'goku-ssj2', state: 'run', p: 0.5, yaw: -Math.PI / 6 },
+          { title: 'Goku SSJ3 — Bay + Aura vàng sét TO HƠN', pet: 'goku-ssj3', state: 'run', p: 0.5, yaw: -Math.PI / 6 },
+        ],
+      },
+      {
+        id: 'grid-special',
+        cases: [
+          { title: 'Base Goku — Kamehameha (Aura xanh)', pet: 'goku', state: 'special', p: 0.56, yaw: -Math.PI / 4.2 },
+          { title: 'Goku SSJ2 — Kamehameha xanh bọc aura vàng sét', pet: 'goku-ssj2', state: 'special', p: 0.56, yaw: -Math.PI / 4.2 },
+          { title: 'Goku SSJ3 — Kamehameha TO HƠN + vàng sét', pet: 'goku-ssj3', state: 'special', p: 0.56, yaw: -Math.PI / 4.2 },
+        ],
+      },
+    ];
+
+    const items = [];
+    for (const sec of sections) {
+      const grid = document.getElementById(sec.id);
+      for (const cs of sec.cases) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<h3>${cs.title}</h3>`;
+        const c = document.createElement('canvas');
+        c.width = 300;
+        c.height = 300;
+        card.appendChild(c);
+        grid.appendChild(card);
+        items.push({ ...cs, ctx: c.getContext('2d'), renderer: new StickerPet3DRenderer(220) });
+      }
+    }
+
+    function loop(now) {
+      const t = now / 1000;
+      for (const it of items) {
+        it.ctx.clearRect(0, 0, 300, 300);
+        it.renderer.render(
+          it.ctx,
+          132,
+          172,
+          { pet: it.pet, size: 1.18, chubbiness: 1.20, stickerOutline: true, outlineWidth: 4, showShadow: true },
+          it.state,
+          t,
+          it.p,
+          it.yaw
+        );
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
