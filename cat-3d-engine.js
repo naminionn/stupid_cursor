@@ -6624,13 +6624,14 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
   const isDanceSad = state === 'dance-sad';
   const isDanceRock = state === 'dance-rock';
   const isDance = state === 'dance' || isDanceSad || isDanceRock;
+  const isMovie = state === 'movie';
   const beatEnergy = isDance ? Math.max(0.32, Math.min(1.0, animProgress || 0.7)) : 0;
   const grooveFreq = isDanceRock ? 16.5 : isDanceSad ? 2.8 : 9.6;
   const groove = Math.sin(t * grooveFreq);
   const groove2 = Math.sin(t * (grooveFreq * 0.5));
   const beatBounce = isDanceSad ? 0 : Math.abs(groove) * beatEnergy * (isDanceRock ? 1.55 : 1.0);
 
-  const blend = isLieDown || isSleep || isSit || isWakeUp ? 4.2 : 14.0;
+  const blend = isLieDown || isSleep || isSit || isWakeUp || isMovie ? 6.5 : 14.0;
   const gaitSpeed = isRun ? 16.5 : 10.5;
   const phase = t * gaitSpeed;
   const breathe = Math.sin(t * (isSleep ? 2.0 : 3.0));
@@ -8083,6 +8084,84 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
       legT.fl.u[2] = Math.max(0, groove) * 0.95 * beatEnergy;
       legT.fr.u[2] = Math.max(0, -groove) * 0.95 * beatEnergy;
     }
+  } else if (isMovie) {
+    // ---- UNIVERSAL MOVIE MODE: Sitting in Red Velvet Cinema Chair & Munching Popcorn! ----
+    // 2.2-second eating cycle: 0..0.24 scoop -> 0.24..0.54 lift kernel to mouth -> 0.54..0.86 happy munch -> 0.86..1.0 relax
+    const mCycle = (t * 0.48) % 1;
+    const isBip =
+      species === 'chiikawa-biped' ||
+      species === 'dr-doom' ||
+      species === 'spider-man' ||
+      species === 'draconia' ||
+      species === 'captain-america' ||
+      species === 'iron-man' ||
+      species === 'thor' ||
+      species === 'goku';
+
+    let reachK = 0; // 0 = rest/scoop, 1 = lifted right to mouth!
+    if (mCycle < 0.24) {
+      reachK = 0;
+    } else if (mCycle < 0.48) {
+      const k = (mCycle - 0.24) / 0.24;
+      reachK = Math.sin(k * Math.PI * 0.5);
+    } else if (mCycle < 0.58) {
+      reachK = 1.0;
+    } else if (mCycle < 0.78) {
+      const k = (mCycle - 0.58) / 0.20;
+      reachK = Math.cos(k * Math.PI * 0.5);
+    } else {
+      reachK = 0;
+    }
+    const isMunch = mCycle >= 0.54 && mCycle < 0.88;
+    const munchBob = isMunch ? Math.sin((mCycle - 0.54) * Math.PI * 18) * 0.065 : 0;
+
+    if (isBip) {
+      rootY = 0;
+      pelY = 0.46 + breathe * 0.008;
+      pelRz = 0.10; // Cozy relaxed lean back into velvet cushion
+      pelRx = Math.sin(t * 1.1) * 0.025;
+      // Head slightly tilted up watching the big screen + cute rhythmic munch bobs!
+      hdRz = 0.08 + munchBob + Math.sin(t * 0.9) * 0.03;
+      hdRy = Math.sin(t * 0.7) * 0.10;
+
+      // Seated legs dangling comfortably over the front of the cinema cushion!
+      legT.bl.u[2] = 1.32;
+      legT.br.u[2] = 1.32;
+      legT.bl.l[2] = -1.12;
+      legT.br.l[2] = -1.12;
+      legT.bl.u[0] = -0.10;
+      legT.br.u[0] = 0.10;
+
+      // Left arm hugging the striped popcorn bucket snugly on the lap
+      legT.fl.u[2] = 0.78;
+      legT.fl.u[0] = 0.26;
+      legT.fl.l[2] = 0.72;
+
+      // Right arm scoops popcorn from bucket -> lifts cleanly up to mouth!
+      const scoopDip = mCycle < 0.24 ? Math.sin((mCycle / 0.24) * Math.PI) * 0.22 : 0;
+      legT.fr.u[2] = 0.76 - scoopDip + reachK * 0.96;
+      legT.fr.u[0] = -0.34 - reachK * 0.28;
+      legT.fr.l[2] = 0.62 + reachK * 0.72;
+    } else {
+      // Quadruped pets sit upright adorably on the red velvet cinema seat!
+      rootY = 0;
+      pelY = 0.44 + breathe * 0.008;
+      pelRz = 0.64;
+      spRz = 0.16;
+      hdRz = -0.62 + munchBob;
+      hdRy = Math.sin(t * 0.8) * 0.12;
+      legT.bl.u[2] = 0.95;
+      legT.br.u[2] = 0.95;
+      legT.bl.l[2] = -0.85;
+      legT.br.l[2] = -0.85;
+      // Front-left paw resting beside popcorn tub
+      legT.fl.u[2] = 0.35;
+      legT.fl.l[2] = 0.30;
+      // Front-right paw lifting popcorn up to mouth!
+      legT.fr.u[2] = 0.35 + reachK * 0.95;
+      legT.fr.u[0] = -0.20 - reachK * 0.22;
+      legT.fr.l[2] = 0.35 + reachK * 0.65;
+    }
   }
 
   root.position.y = damp(root.position.y, rootY, 14, dt);
@@ -8102,13 +8181,16 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     dampRot(bones[k].lower, legT[k].l[0], legT[k].l[1], legT[k].l[2], blend, dt);
   }
 
-  const closedEyes = isSleep || isPurr || (isDance && !isDanceRock) || blink || isDizzy || (isLieDown && Math.sin(t * 3) > 0);
+  const movieCycle = (t * 0.48) % 1;
+  const movieHappyMunch = isMovie && movieCycle >= 0.56 && movieCycle < 0.84;
+  const closedEyes = isSleep || isPurr || (isDance && !isDanceRock) || blink || isDizzy || movieHappyMunch || (isLieDown && Math.sin(t * 3) > 0);
   if (bones.beanMat && bones.textures) {
     let expr = 'normal';
     if (isDizzy) expr = 'dizzy';
     else if (isDanceSad) expr = 'sleep';
     else if (isDanceRock && bones.textures.click) expr = 'click';
     else if (isSpecial && bones.textures.click) expr = 'click';
+    else if (movieHappyMunch && bones.textures.purr) expr = 'purr';
     else if (isPurr || isDance) expr = 'purr';
     else if (isMeow) expr = 'meow';
     else if ((isLeftClick || isRightClick || isMiddleClick) && bones.textures.click) expr = 'click';
@@ -8122,10 +8204,11 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
   } else {
     bones.eyesOpenGroup.visible = !closedEyes;
     bones.eyesClosedGroup.visible = closedEyes;
-    bones.blushGroup.visible = isPurr;
+    bones.blushGroup.visible = isPurr || movieHappyMunch;
     if (species !== 'dog') {
-      bones.jaw.visible = isMeow;
+      bones.jaw.visible = isMeow || movieHappyMunch;
       if (isMeow) bones.jaw.rotation.z = -Math.sin(Math.min(1, animProgress) * Math.PI) * 0.4;
+      else if (movieHappyMunch) bones.jaw.rotation.z = -Math.abs(Math.sin(t * 16)) * 0.28;
     }
   }
 
@@ -8141,17 +8224,17 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     // Long blonde hair streaming smoothly back in the wind (dramatic when riding broomstick!)
     for (let i = 0; i < bones.tail.length; i++) {
       const seg = bones.tail[i];
-      const wind = isRun ? 0.48 : isMoving ? 0.22 : 0.05;
+      const wind = isMovie ? 0.36 : isRun ? 0.48 : isMoving ? 0.22 : 0.05;
       const wave = Math.sin(t * (isRun ? 13 : isMoving ? 8 : 2.4) - i * 0.7) * (isRun ? 0.14 : 0.05);
       const tz = isSleep || isDizzy ? -0.05 : -(wind + wave);
       dampRot(seg, 0, wave * 0.45, tz, blend, dt);
     }
   } else if (species === 'dr-doom' || species === 'thor' || species === 'goku') {
-    // Flowing cape / SSJ3 golden mane billowing cleanly BEHIND back (strictly negative tz so it NEVER clips!)
+    // Flowing cape / SSJ3 golden mane billowing cleanly BEHIND back (draped over chair backrest in movie mode!)
     for (let i = 0; i < bones.tail.length; i++) {
       const seg = bones.tail[i];
-      const billow = isSpecial ? 0.52 : isRun ? (species === 'goku' ? 0.32 : species === 'thor' ? 0.28 : 0.42) : isMoving ? 0.20 : 0.08;
-      const wave = Math.sin(t * (isSpecial ? 18 : isRun ? 15 : isMoving ? 9 : 2.8) - i * 0.75) * (isSpecial ? 0.14 : isRun ? 0.12 : isMoving ? 0.08 : 0.035);
+      const billow = isMovie ? 0.38 : isSpecial ? 0.52 : isRun ? (species === 'goku' ? 0.32 : species === 'thor' ? 0.28 : 0.42) : isMoving ? 0.20 : 0.08;
+      const wave = Math.sin(t * (isSpecial ? 18 : isRun ? 15 : isMoving ? 9 : 2.8) - i * 0.75) * (isMovie ? 0.025 : isSpecial ? 0.14 : isRun ? 0.12 : isMoving ? 0.08 : 0.035);
       const tz = isSleep || isDizzy ? -0.08 : -Math.max(0.05, billow + wave);
       dampRot(seg, 0, wave * 0.42, tz, blend, dt);
     }
@@ -8159,7 +8242,11 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
     for (let i = 0; i < bones.tail.length; i++) {
       const seg = bones.tail[i];
       let tz, ty;
-      if (isSleep || isLieDown) {
+      if (isMovie) {
+        // Curl pet tail neatly to the side of the cinema seat cushion instead of poking through the backrest!
+        ty = 0.72 + Math.sin(t * 2.4 - i * 0.4) * 0.08;
+        tz = -0.18;
+      } else if (isSleep || isLieDown) {
         ty = isSleep ? -0.62 : -0.35;
         tz = -0.1;
       } else if (species === 'dog') {
@@ -8305,9 +8392,31 @@ export class StickerPet3DRenderer {
       s.b.getWorldPosition(tmpV);
       if (tmpV.y - s.r < lowestY) lowestY = tmpV.y - s.r;
     }
-    if (lowestY < 0) {
+    if (state !== 'movie' && lowestY < 0) {
       this.rig.root.position.y += -lowestY;
       this.rig.root.updateMatrixWorld(true);
+    }
+
+    // ---- UNIVERSAL 3D MOVIE MODE PROP: Red Velvet Cinema Armchair + Striped Popcorn Bucket + Held Kernel! ----
+    if (state === 'movie') {
+      if (!this.rig._movieProp) {
+        this.rig._movieProp = createMovieChairProp(isBiped, this.rig.species);
+        this.rig.root.add(this.rig._movieProp.group);
+        if (bones.fr && bones.fr.paw) {
+          bones.fr.paw.add(this.rig._movieProp.kernel);
+        }
+      }
+      this.rig._movieProp.group.visible = true;
+      const mCycle = (t * 0.48) % 1;
+      // Show golden buttered popcorn kernel in right hand from scoop until it pops into mouth!
+      this.rig._movieProp.kernel.visible = mCycle >= 0.14 && mCycle < 0.56;
+      // Subtle happy jiggle on popcorn bucket when scooping
+      const scoopBump = mCycle < 0.24 ? Math.sin((mCycle / 0.24) * Math.PI) * 0.04 : 0;
+      this.rig._movieProp.bucket.rotation.z = 0.10 + scoopBump;
+      this.rig.root.updateMatrixWorld(true);
+    } else if (this.rig._movieProp) {
+      this.rig._movieProp.group.visible = false;
+      this.rig._movieProp.kernel.visible = false;
     }
 
     // Special technique & Super Saiyan flight emissive body glow
@@ -10430,9 +10539,238 @@ function drawSpiderWebLine(ctx, x0, y0, x1, y1, alpha, size, withSplat) {
   ctx.restore();
 }
 
+function createPopcornBucketTexture() {
+  const w = 256;
+  const h = 256;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  // Crisp classic cinema cream-white & crimson vertical stripes!
+  const stripes = 12;
+  const sw = w / stripes;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#dc2626' : '#fffbeb';
+    ctx.fillRect(i * sw, 0, sw + 1, h);
+  }
+
+  // Golden cinema banner band around middle of bucket
+  ctx.fillStyle = '#fef3c7';
+  ctx.fillRect(0, h * 0.34, w, h * 0.28);
+  ctx.fillStyle = '#b91c1c';
+  ctx.fillRect(0, h * 0.34, w, 7);
+  ctx.fillRect(0, h * 0.62 - 7, w, 7);
+
+  // Cute bold "POP" cinema label on both front & back faces
+  ctx.fillStyle = '#b91c1c';
+  ctx.font = '900 32px "Segoe UI Black", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('POP', w * 0.25, h * 0.485);
+  ctx.fillText('POP', w * 0.75, h * 0.485);
+
+  // Top rim gold accent
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillRect(0, 0, w, 12);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createMovieChairProp(isBiped, species) {
+  const group = new THREE.Group();
+  const isWide = !isBiped || species === 'chiikawa-biped';
+  const chairW = !isBiped ? 1.28 : species === 'chiikawa-biped' ? 1.22 : 1.02;
+  const xOff = isBiped ? 0.0 : -0.14;
+  group.position.set(xOff, 0, 0);
+
+  const velvetM = new THREE.MeshStandardMaterial({ color: '#c81e2b', roughness: 0.76, metalness: 0.04 });
+  const velvetDarkM = new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.80, metalness: 0.04 });
+  const woodM = new THREE.MeshStandardMaterial({ color: '#27232a', roughness: 0.55, metalness: 0.22 });
+  const goldM = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.35, metalness: 0.62 });
+  const cupM = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.45, metalness: 0.30 });
+  const popLightM = new THREE.MeshStandardMaterial({ color: '#fef9c3', roughness: 0.78, metalness: 0.0 });
+  const popButterM = new THREE.MeshStandardMaterial({ color: '#fde047', roughness: 0.72, metalness: 0.0 });
+  const popGoldM = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.68, metalness: 0.0 });
+
+  // 1. Sturdy Dark Cinema Pedestal Base & Side Stanchions (resting flush on y = 0!)
+  const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.84 * chairW), woodM);
+  basePlate.position.set(-0.06, 0.03, 0);
+  group.add(basePlate);
+
+  for (const s of [-1, 1]) {
+    const stanchion = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.08), woodM);
+    stanchion.position.set(-0.06, 0.25, s * 0.42 * chairW);
+    group.add(stanchion);
+
+    // Padded Red Velvet Armrests
+    const armPad = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.64, 14), velvetDarkM);
+    armPad.rotation.z = Math.PI / 2;
+    armPad.position.set(-0.02, 0.52, s * 0.43 * chairW);
+    group.add(armPad);
+
+    // Rounded front & back end-caps for armrests
+    for (const ex of [-0.34, 0.30]) {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.084, 12, 10), velvetDarkM);
+      cap.position.set(ex, 0.52, s * 0.43 * chairW);
+      group.add(cap);
+    }
+
+    // Gold decorative side medallion trim
+    const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 14), goldM);
+    trim.rotation.x = Math.PI / 2;
+    trim.position.set(0.28, 0.52, s * 0.43 * chairW);
+    group.add(trim);
+  }
+
+  // Built-in cinema cupholder + mini soda cup with straw on right armrest!
+  const cupZ = 0.45 * chairW;
+  const cupHolder = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.05, 14), cupM);
+  cupHolder.position.set(0.24, 0.58, cupZ);
+  group.add(cupHolder);
+  const sodaCup = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.048, 0.16, 14), new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.42 }));
+  sodaCup.position.set(0.24, 0.67, cupZ);
+  group.add(sodaCup);
+  const sodaLid = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.022, 14), new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 }));
+  sodaLid.position.set(0.24, 0.76, cupZ);
+  group.add(sodaLid);
+  const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.14, 8), new THREE.MeshStandardMaterial({ color: '#f43f5e', roughness: 0.4 }));
+  straw.position.set(0.24, 0.83, cupZ);
+  straw.rotation.z = -0.18;
+  group.add(straw);
+
+  // 2. Plush Cushioned Red Velvet Seat
+  const seatCushion = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.18, 0.76 * chairW), velvetM);
+  seatCushion.position.set(-0.02, 0.27, 0);
+  group.add(seatCushion);
+  const frontRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.76 * chairW, 14), velvetM);
+  frontRoll.rotation.x = Math.PI / 2;
+  frontRoll.position.set(0.32, 0.27, 0);
+  group.add(frontRoll);
+
+  // 3. Plush Curved Cinema Backrest (reclined comfortably behind character so hair/cape never clips!)
+  const backGrp = new THREE.Group();
+  backGrp.position.set(-0.40, 0.34, 0);
+  backGrp.rotation.z = 0.18;
+  group.add(backGrp);
+
+  const backMain = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.86, 0.78 * chairW), velvetM);
+  backMain.position.set(0, 0.43, 0);
+  backGrp.add(backMain);
+
+  // Soft rounded plush headrest bolster at top of cinema chair
+  const topBolster = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.78 * chairW, 16), velvetM);
+  topBolster.rotation.x = Math.PI / 2;
+  topBolster.position.set(0.01, 0.86, 0);
+  backGrp.add(topBolster);
+
+  // Subtle vertical tufted velvet channels on backrest
+  for (const bz of [-0.22 * chairW, 0, 0.22 * chairW]) {
+    const tuft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.78, 12), velvetDarkM);
+    tuft.position.set(0.03, 0.43, bz);
+    tuft.scale.set(0.45, 1.0, 1.15);
+    backGrp.add(tuft);
+  }
+
+  // Gold top crest trim bar on cinema chair
+  const goldBar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.82 * chairW), goldM);
+  goldBar.position.set(-0.08, 0.84, 0);
+  backGrp.add(goldBar);
+
+  // 4. ICONIC STRIPED RED-AND-WHITE POPCORN BUCKET ON LAP (overflowing with puffy 3D buttered popcorn!)
+  const bucket = new THREE.Group();
+  const bucketX = !isBiped ? 0.62 : species === 'chiikawa-biped' ? 0.46 : 0.37;
+  const bucketZ = isWide ? -0.15 : -0.12;
+  bucket.position.set(bucketX, isBiped ? 0.50 : 0.48, bucketZ);
+  bucket.rotation.z = 0.10;
+  group.add(bucket);
+
+  const bucketMat = new THREE.MeshStandardMaterial({
+    map: createPopcornBucketTexture(),
+    roughness: 0.46,
+    metalness: 0.04,
+  });
+  const tub = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.125, 0.30, 18), bucketMat);
+  bucket.add(tub);
+
+  // Overflowing mound of puffy 3D golden-butter popcorn clusters!
+  const popOffsets = [
+    [0.0, 0.17, 0.0, 0.075, popLightM],
+    [0.08, 0.15, 0.05, 0.068, popButterM],
+    [-0.08, 0.15, 0.06, 0.066, popLightM],
+    [0.07, 0.16, -0.07, 0.065, popGoldM],
+    [-0.07, 0.16, -0.06, 0.070, popButterM],
+    [0.0, 0.21, 0.04, 0.062, popButterM],
+    [0.04, 0.22, -0.04, 0.058, popLightM],
+    [-0.05, 0.20, -0.01, 0.060, popGoldM],
+    [0.12, 0.13, -0.02, 0.055, popLightM],
+    [-0.11, 0.13, -0.02, 0.055, popButterM],
+    [0.01, 0.14, 0.11, 0.056, popGoldM],
+    [-0.01, 0.14, -0.11, 0.056, popLightM],
+  ];
+  for (const [px, py, pz, pr, pm] of popOffsets) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(pr, 9, 8), pm);
+    puff.scale.set(1.15, 0.92, 1.05);
+    puff.position.set(px, py, pz);
+    bucket.add(puff);
+  }
+
+  // 5. Held 3D Fluffy Popcorn Kernel (mounted to right hand bones.fr.paw during scoop & lift!)
+  const kernel = new THREE.Group();
+  kernel.position.set(0.06, -0.01, -0.02);
+  const k1 = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 7), popLightM);
+  const k2 = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 7), popButterM);
+  k2.position.set(0.032, 0.022, 0.015);
+  const k3 = new THREE.Mesh(new THREE.SphereGeometry(0.040, 8, 7), popGoldM);
+  k3.position.set(-0.026, 0.024, -0.018);
+  kernel.add(k1, k2, k3);
+  kernel.visible = false;
+
+  group.visible = false;
+  return { group, bucket, kernel };
+}
+
 function drawStateFX(ctx, state, t, animProgress, facing, shoutText = 'MEOW!', isDoom = false, isSpidey = false) {
   // Origin (0,0) is already anchored right above the live projected 3D head!
-  if (state === 'sleep') {
+  if (state === 'movie') {
+    // Cozy Movie Mode floating popcorn / munch sparkles cleanly above tall spiky hair!
+    const mCycle = (t * 0.48) % 1;
+    const isMunch = mCycle >= 0.54 && mCycle < 0.88;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Gentle floating cinema popcorn icon
+    const ph = (t * 0.42) % 1;
+    const px = 22 * facing + Math.sin(t * 2.2) * 4;
+    const py = -22 - ph * 20;
+    const alpha = Math.sin(ph * Math.PI) * 0.92;
+    ctx.globalAlpha = alpha;
+    ctx.font = '700 14px "Segoe UI Emoji", "Segoe UI", sans-serif';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.strokeText('🍿', px, py);
+    ctx.fillText('🍿', px, py);
+
+    // Cute crunchy "măm~" sparkle during the munching phase!
+    if (isMunch) {
+      const mp = (mCycle - 0.54) / 0.34;
+      const ma = Math.sin(mp * Math.PI);
+      ctx.globalAlpha = ma;
+      ctx.font = '800 11px "Segoe UI", system-ui, sans-serif';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.2;
+      const mx = -18 * facing;
+      const my = -24 - mp * 12;
+      ctx.strokeText('măm~', mx, my);
+      ctx.fillStyle = '#d97706';
+      ctx.fillText('măm~', mx, my);
+    }
+    ctx.restore();
+  } else if (state === 'sleep') {
     ctx.save();
     ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';

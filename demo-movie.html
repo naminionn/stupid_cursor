@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Movie Mode — Ngồi Ghế Rạp Phim Ăn Bỏng Ngô 3D Demo</title>
+  <style>
+    body { margin: 0; padding: 16px 20px; font-family: "Segoe UI", system-ui, sans-serif; background: #14161c; color: #f4f4f5; }
+    h1 { margin: 0 0 8px; font-size: 19px; }
+    h2.section { margin: 14px 0 8px; font-size: 14px; color: #a1a1aa; }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .card { background: #1e212b; border: 1px solid #2e3342; border-radius: 14px; padding: 10px; text-align: center; }
+    .card h3 { margin: 0 0 6px; font-size: 13px; color: #f4f4f5; }
+    canvas { width: 280px; height: 280px; display: block; margin: 0 auto; background: radial-gradient(circle at 50% 55%, #2f3545 0%, #1c202a 100%); border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <h1>🍿 Movie Mode — Ngồi Ghế Rạp Phim 3D & Ăn Bỏng Ngô (Universal cho mọi nhân vật)</h1>
+
+  <h2 class="section">1. 3 Form Goku ngồi rạp phim ăn bỏng (Góc 3/4 — Đang cầm bỏng đưa lên miệng!)</h2>
+  <div class="row" id="grid-goku"></div>
+
+  <h2 class="section">2. Các nhân vật khác (Góc chính diện & Góc 3/4 — Bốc bỏng & Nhai măm măm)</h2>
+  <div class="row" id="grid-others"></div>
+
+  <script type="module">
+    import { StickerPet3DRenderer } from './cat-3d-engine.js?v=movie2';
+
+    const sections = [
+      {
+        id: 'grid-goku',
+        cases: [
+          { title: 'Base Goku — Bốc bỏng đưa lên miệng', pet: 'goku', yaw: -Math.PI / 3.4, fixedT: 0.95 },
+          { title: 'Goku SSJ2 — Nhai măm măm', pet: 'goku-ssj2', yaw: -Math.PI / 3.2, fixedT: 1.42 },
+          { title: 'Goku SSJ3 — Ngồi ghế rạp phim ăn bỏng', pet: 'goku-ssj3', yaw: -Math.PI / 3.4, fixedT: 0.95 },
+        ],
+      },
+      {
+        id: 'grid-others',
+        cases: [
+          { title: 'Base Goku — Góc chính diện (Front)', pet: 'goku', yaw: -Math.PI / 2, fixedT: 0.98 },
+          { title: 'Chiikawa — Ngồi ghế ăn bỏng', pet: 'chiikawa', yaw: -Math.PI / 3.3, fixedT: 1.02 },
+          { title: 'Mèo Mướp Cam (4 chân) — Ngồi ăn bỏng', pet: 'orange-tabby', yaw: -Math.PI / 3.3, fixedT: 0.95 },
+        ],
+      },
+    ];
+
+    const items = [];
+    for (const sec of sections) {
+      const grid = document.getElementById(sec.id);
+      for (const cs of sec.cases) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<h3>${cs.title}</h3>`;
+        const c = document.createElement('canvas');
+        c.width = 320;
+        c.height = 320;
+        card.appendChild(c);
+        grid.appendChild(card);
+        items.push({ ...cs, ctx: c.getContext('2d'), renderer: new StickerPet3DRenderer(280) });
+      }
+    }
+
+    // Warm up damped bones so poses settle cleanly at fixedT (or live loop if desired)
+    let frameCount = 0;
+    function loop(now) {
+      frameCount++;
+      for (const it of items) {
+        const t = it.fixedT;
+        it.ctx.clearRect(0, 0, 320, 320);
+        it.renderer.render(
+          it.ctx,
+          160,
+          192,
+          { pet: it.pet, size: 1.48, chubbiness: 1.20, stickerOutline: true, outlineWidth: 3.5, showShadow: true },
+          'movie',
+          t,
+          0.5,
+          it.yaw
+        );
+      }
+      if (frameCount < 45) requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

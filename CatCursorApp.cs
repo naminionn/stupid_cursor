@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -37,6 +38,8 @@ namespace CatCursor3D
         public string followMode = "chase"; // "chase" | "bottom" | "attached"
         public bool musicReact = true;
         public string musicMood = "auto"; // "auto" | "happy" | "sad" | "rock"
+        public bool movieReact = true;
+        public string mediaMode = "auto"; // "auto" | "movie" | "music"
     }
 
     // ---- WINDOWS CORE AUDIO PEAK METER (Zero external DLLs, reads speaker output level 0..1!) ----
@@ -270,11 +273,26 @@ namespace CatCursor3D
         [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
         public static extern IntPtr GetModuleHandle(string lpModuleName);
 
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+
         [DllImport("user32.dll")]
         public static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
 
         [DllImport("user32.dll")]
         public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+        [DllImport("user32.dll")]
+        public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
     }
 
     internal sealed class HotkeyWindow : NativeWindow, IDisposable
@@ -406,6 +424,9 @@ namespace CatCursor3D
         private double _envMean = 0;
         private double _envDev = 0;
         private double _musicSuppressSeconds = 0;
+        private bool _isWatchingMovie = false;
+        private double _movieCheckCooldown = 0;
+        private double _audioSilenceRatio = 0;
         private int _lastLeftClickTick = 0;
         private double _clickPulse = 0;
         private double _elapsed = 0;
@@ -756,6 +777,121 @@ namespace CatCursor3D
             if (p.ContainsKey("followMode")) _settings.followMode = Convert.ToString(p["followMode"]);
             if (p.ContainsKey("musicReact")) _settings.musicReact = Convert.ToBoolean(p["musicReact"]);
             if (p.ContainsKey("musicMood")) _settings.musicMood = Convert.ToString(p["musicMood"]);
+            if (p.ContainsKey("movieReact")) _settings.movieReact = Convert.ToBoolean(p["movieReact"]);
+            if (p.ContainsKey("mediaMode")) _settings.mediaMode = Convert.ToString(p["mediaMode"]);
+        }
+
+        private static readonly string[] MOVIE_PROCESSES = new[]
+        {
+            "vlc", "mpv", "mpc-hc", "mpc-hc64", "mpc-be", "mpc-be64",
+            "potplayermini", "potplayermini64", "potplayer", "kmplayer",
+            "gom", "kodi", "video.ui", "netflix", "disneyplus", "primevideo", "plex"
+        };
+
+        private static readonly string[] MUSIC_PROCESSES = new[]
+        {
+            "spotify", "applemusic", "music.ui", "foobar2000", "aimp", "winamp", "itunes", "zingmp3"
+        };
+
+        private static readonly string[] BROWSER_PROCESSES = new[]
+        {
+            "chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "coccoc", "browser", "arc"
+        };
+
+        private static readonly string[] MOVIE_TITLE_KEYWORDS = new[]
+        {
+            "netflix", "fpt play", "vieon", "galaxy play", "disney+", "prime video", "hbo",
+            "iqiyi", "wetv", "bilibili", "crunchyroll", "twitch", "rophim", "motchill", "ophim",
+            "phim", "anime", "vietsub", "thuyết minh", "thuyet minh", "tập ", "tap ", "episode", "s01e", "s02e", "movie"
+        };
+
+        private static readonly string[] MUSIC_TITLE_KEYWORDS = new[]
+        {
+            "youtube music", "spotify", "soundcloud", "zing mp3", "nhaccuatui", "apple music",
+            "official mv", "official music video", "lyrics", "lyric video", "lofi", "lo-fi",
+            "playlist", "nonstop", "remix", "audio", "album", "ost", "live session", "karaoke"
+        };
+
+        private bool DetectWatchingMovie()
+        {
+            if (!_settings.movieReact) return false;
+            if (_settings.mediaMode == "movie") return true;
+            if (_settings.mediaMode == "music") return false;
+
+            try
+            {
+                IntPtr fg = Native.GetForegroundWindow();
+                if (fg == IntPtr.Zero) return false;
+
+                uint pid;
+                Native.GetWindowThreadProcessId(fg, out pid);
+                string procName = "";
+                if (pid != 0)
+                {
+                    try
+                    {
+                        using (Process pr = Process.GetProcessById((int)pid))
+                        {
+                            procName = (pr.ProcessName ?? "").ToLowerInvariant();
+                        }
+                    }
+                    catch { }
+                }
+
+                for (int i = 0; i < MOVIE_PROCESSES.Length; i++)
+                {
+                    if (procName == MOVIE_PROCESSES[i]) return true;
+                }
+                for (int i = 0; i < MUSIC_PROCESSES.Length; i++)
+                {
+                    if (procName == MUSIC_PROCESSES[i]) return false;
+                }
+
+                bool isBrowser = false;
+                for (int i = 0; i < BROWSER_PROCESSES.Length; i++)
+                {
+                    if (procName == BROWSER_PROCESSES[i]) { isBrowser = true; break; }
+                }
+                if (!isBrowser) return false;
+
+                StringBuilder sb = new StringBuilder(512);
+                Native.GetWindowText(fg, sb, sb.Capacity);
+                string title = sb.ToString().ToLowerInvariant();
+
+                for (int i = 0; i < MUSIC_TITLE_KEYWORDS.Length; i++)
+                {
+                    if (title.Contains(MUSIC_TITLE_KEYWORDS[i])) return false;
+                }
+                for (int i = 0; i < MOVIE_TITLE_KEYWORDS.Length; i++)
+                {
+                    if (title.Contains(MOVIE_TITLE_KEYWORDS[i])) return true;
+                }
+
+                Native.RECT r;
+                if (Native.GetWindowRect(fg, out r))
+                {
+                    Screen scr = Screen.FromHandle(fg);
+                    if (scr != null)
+                    {
+                        Rectangle b = scr.Bounds;
+                        bool isFullscreen =
+                            r.Left <= b.Left + 8 &&
+                            r.Top <= b.Top + 8 &&
+                            r.Right >= b.Right - 8 &&
+                            r.Bottom >= b.Bottom - 8;
+                        if (isFullscreen) return true;
+                    }
+                }
+
+                // Tie-breaker for non-fullscreen YouTube: movie dialogue has frequent short silence gaps
+                if (title.Contains("youtube") && _audioSilenceRatio > 0.24)
+                {
+                    return true;
+                }
+            }
+            catch { }
+
+            return false;
         }
 
         private void PostToWebView(WebView2 wv, string type, object payload)
@@ -838,6 +974,7 @@ namespace CatCursor3D
             else if (action == "purr") SetTimedAction("purr", 1.3, "purr");
             else if (action == "middle-click") SetTimedAction("middle-click", 0.55, "meow");
             else if (action == "special") SetTimedAction("special", 2.4, "meow");
+            else if (action == "movie") SetTimedAction("movie", 8.0, "purr");
             else if (action == "sleep")
             {
                 _actionTimer = 0;
@@ -1033,10 +1170,12 @@ namespace CatCursor3D
                 _musicSuppressSeconds = Math.Max(0, _musicSuppressSeconds - dt);
 
                 // Continuously monitor live speaker audio so pet reacts immediately when mouse stops!
-                if (_settings.musicReact)
+                if (_settings.musicReact || _settings.movieReact)
                 {
                     float peak = _audioMeter.GetPeakLevel();
                     _lastPeak = peak;
+                    double isQuietSample = peak <= 0.012f ? 1.0 : 0.0;
+                    _audioSilenceRatio += (isQuietSample - _audioSilenceRatio) * Math.Min(1.0, dt / 3.5);
                     if (peak > 0.008f)
                     {
                         _musicActiveSeconds = Math.Min(3.0, _musicActiveSeconds + dt);
@@ -1049,6 +1188,12 @@ namespace CatCursor3D
                     {
                         _musicActiveSeconds = Math.Max(0, _musicActiveSeconds - dt * 1.5);
                         _musicHoldSeconds = Math.Max(0, _musicHoldSeconds - dt);
+                    }
+                    _movieCheckCooldown -= dt;
+                    if (_movieCheckCooldown <= 0)
+                    {
+                        _movieCheckCooldown = 0.45;
+                        _isWatchingMovie = DetectWatchingMovie();
                     }
                     double targetAudio = Math.Min(1.0, Math.Pow(peak, 0.55) * 1.35);
                     _smoothAudioLevel += (targetAudio - _smoothAudioLevel) * Math.Min(1.0, dt * 14.0);
@@ -1084,6 +1229,7 @@ namespace CatCursor3D
                 {
                     _musicHoldSeconds = 0;
                     _musicActiveSeconds = 0;
+                    _isWatchingMovie = false;
                 }
 
                 if (_actionTimer > 0)
@@ -1106,9 +1252,20 @@ namespace CatCursor3D
                     else
                     {
                         _idleSeconds += dt;
-                        if (_settings.musicReact && _musicHoldSeconds > 0 && _musicSuppressSeconds <= 0 && _idleSeconds > 0.40)
+                        if (_musicHoldSeconds > 0 && _musicSuppressSeconds <= 0 && _idleSeconds > 0.40)
                         {
-                            _state = _detectedMood;
+                            if (_settings.movieReact && _isWatchingMovie)
+                            {
+                                _state = "movie";
+                            }
+                            else if (_settings.musicReact && _settings.mediaMode != "movie")
+                            {
+                                _state = _detectedMood;
+                            }
+                            else if (_idleSeconds > 9.5) _state = "sleep";
+                            else if (_idleSeconds > 7.4) _state = "lie-down";
+                            else if (_idleSeconds > 4.2) _state = "sit";
+                            else _state = "idle";
                         }
                         else if (_idleSeconds > 9.5) _state = "sleep";
                         else if (_idleSeconds > 7.4) _state = "lie-down";

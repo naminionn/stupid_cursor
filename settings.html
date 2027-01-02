@@ -283,6 +283,7 @@
           <button class="pill" data-action="dizzy">💫 Xoay 3D chóng mặt</button>
           <button class="pill" data-action="middle-click">🐾 Nhảy vồ 2 chân</button>
           <button class="pill" data-action="sleep">💤 Cuộn tròn ngủ</button>
+          <button class="pill" data-action="movie">🍿 Xem phim (Ăn bỏng)</button>
         </div>
       </div>
     </div>
@@ -417,6 +418,29 @@
 
       <div class="control-row">
         <div class="control-label">
+          <span>Chế độ Xem phim (Ngồi ghế ăn bỏng 🍿)</span>
+          <span class="control-hint">Tự phát hiện VLC, Netflix, YouTube toàn màn hình / phim</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="movieReact" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
+          <span>Phân loại Nhạc / Phim</span>
+          <span class="control-hint">Tự phân biệt hoặc ép luôn xem phim / nghe nhạc</span>
+        </div>
+        <select id="mediaMode">
+          <option value="auto">Tự động phân biệt (Auto)</option>
+          <option value="movie">Luôn xem phim — Ngồi ghế ăn bỏng 🍿</option>
+          <option value="music">Luôn nghe nhạc — Nhảy theo nhịp 🎵</option>
+        </select>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">
           <span>Âm thanh (Meow / Purr)</span>
           <span class="control-hint">Phát tiếng khi click, lắc, đổi âm lượng</span>
         </div>
@@ -453,7 +477,7 @@
   </div>
 
   <script type="module">
-    import { PET_PRESETS, StickerPet3DRenderer } from './cat-3d-engine.js?v=goku5';
+    import { PET_PRESETS, StickerPet3DRenderer } from './cat-3d-engine.js?v=movie1';
 
     let currentSettings = {};
     const previewCanvas = document.getElementById('preview3d');
@@ -508,6 +532,8 @@
       document.getElementById('pointerStyle').value = s.pointerStyle || 'paw';
       document.getElementById('musicReact').checked = s.musicReact !== false;
       document.getElementById('musicMood').value = s.musicMood || 'auto';
+      document.getElementById('movieReact').checked = s.movieReact !== false;
+      document.getElementById('mediaMode').value = s.mediaMode || 'auto';
       document.getElementById('soundEnabled').checked = s.soundEnabled !== false;
       document.getElementById('soundVolume').value = s.soundVolume ?? 0.45;
       document.getElementById('volVal').textContent = `${Math.round((s.soundVolume ?? 0.45) * 100)}%`;
@@ -533,6 +559,8 @@
     document.getElementById('pointerStyle').addEventListener('change', (e) => update({ pointerStyle: e.target.value }));
     document.getElementById('musicReact').addEventListener('change', (e) => update({ musicReact: e.target.checked }));
     document.getElementById('musicMood').addEventListener('change', (e) => update({ musicMood: e.target.value }));
+    document.getElementById('movieReact').addEventListener('change', (e) => update({ movieReact: e.target.checked }));
+    document.getElementById('mediaMode').addEventListener('change', (e) => update({ mediaMode: e.target.value }));
     document.getElementById('soundEnabled').addEventListener('change', (e) => update({ soundEnabled: e.target.checked }));
     document.getElementById('soundVolume').addEventListener('input', (e) => update({ soundVolume: parseFloat(e.target.value) }));
     document.getElementById('excludeFromCapture').addEventListener('change', (e) => update({ excludeFromCapture: e.target.checked }));
