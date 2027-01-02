@@ -5994,25 +5994,38 @@ function createGokuChibiRig(palette, chubbiness = 1.25) {
       ], 0.14, 0.13, hairMainM, { segs: 12 }));
     }
 
-    // Back layered upward-arching golden flame spikes (rich 360° silhouette!)
+    // Back layered upward-arching golden flame spikes (clean sculpted 360° & back-view silhouette!)
     head.add(buildGokuHairLock([
-      V(-0.22, 0.28, 0.0),
-      V(-0.42, 0.52, 0.0),
-      V(-0.58, 0.74, 0.0),
-      V(-0.68, 0.90, 0.0),
-    ], 0.21, 0.22, hairMainM));
+      V(-0.18, 0.28, 0.0),
+      V(-0.38, 0.56, 0.0),
+      V(-0.48, 0.84, 0.0),
+      V(-0.52, 1.06, 0.0),
+    ], 0.23, 0.24, hairMainM));
     for (const s of [-1, 1]) {
       head.add(buildGokuHairLock([
-        V(-0.28, 0.16, s * 0.16),
-        V(-0.48, 0.28, s * 0.28),
-        V(-0.64, 0.40, s * 0.36),
-      ], 0.17, 0.16, hairMainM, { segs: 12 }));
+        V(-0.24, 0.16, s * 0.18),
+        V(-0.40, 0.36, s * 0.32),
+        V(-0.48, 0.58, s * 0.42),
+        V(-0.50, 0.74, s * 0.46),
+      ], 0.20, 0.19, hairMainM));
       head.add(buildGokuHairLock([
-        V(-0.30, -0.02, s * 0.14),
-        V(-0.48, -0.02, s * 0.24),
-        V(-0.62, 0.02, s * 0.30),
-      ], 0.15, 0.14, hairMainM, { segs: 12 }));
+        V(-0.26, -0.04, s * 0.16),
+        V(-0.38, 0.04, s * 0.30),
+        V(-0.44, 0.18, s * 0.42),
+      ], 0.17, 0.16, hairMainM, { segs: 12 }));
+      // Clean nape lock curving gently down-out behind ears
+      head.add(buildGokuHairLock([
+        V(-0.28, -0.14, s * 0.10),
+        V(-0.36, -0.24, s * 0.18),
+        V(-0.36, -0.34, s * 0.22),
+      ], 0.13, 0.14, hairMainM, { segs: 10 }));
     }
+    // Center nape lock bridging lower skull smoothly
+    head.add(buildGokuHairLock([
+      V(-0.28, -0.06, 0.0),
+      V(-0.40, -0.18, 0.0),
+      V(-0.40, -0.32, 0.0),
+    ], 0.18, 0.20, hairMainM, { segs: 10 }));
 
     // Iconic SSJ2 Sweeping Curved Forehead Bangs (matching image_2.png!)
     // Big lush sweeping curved bang from upper forehead arching down toward viewer's left (+Z)
@@ -8167,12 +8180,17 @@ function animateRigSmooth(rig, state, t, animProgress, yaw, dt) {
 
 export class StickerPet3DRenderer {
   constructor(bufSize = 220) {
-    this.bufSize = bufSize;
+    // Expanded frustum (2.65 vs legacy 1.72) gives +54% headroom on all 4 sides so tall spiky hair
+    // (Goku Base/SSJ2/SSJ3), flying poses, and sticker outlines NEVER get sliced by the WebGL frame!
+    this.frustum = 2.65;
+    this.frustumRatio = this.frustum / 1.72;
+    const scaledBuf = Math.round(bufSize * this.frustumRatio);
+    this.bufSize = scaledBuf;
     this.lastRenderTime = performance.now();
 
     this.webglCanvas = document.createElement('canvas');
-    this.webglCanvas.width = bufSize;
-    this.webglCanvas.height = bufSize;
+    this.webglCanvas.width = scaledBuf;
+    this.webglCanvas.height = scaledBuf;
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.webglCanvas,
@@ -8180,7 +8198,7 @@ export class StickerPet3DRenderer {
       antialias: true,
       preserveDrawingBuffer: true,
     });
-    this.renderer.setSize(bufSize, bufSize, false);
+    this.renderer.setSize(scaledBuf, scaledBuf, false);
     this.renderer.setClearColor(0x000000, 0);
 
     this.scene = new THREE.Scene();
@@ -8195,14 +8213,14 @@ export class StickerPet3DRenderer {
     rim.position.set(-5, 4, -4);
     this.scene.add(rim);
 
-    const frustum = 1.72;
+    const frustum = this.frustum;
     this.camera = new THREE.OrthographicCamera(-frustum, frustum, frustum, -frustum, 0.1, 30);
     this.camera.position.set(0, 3.2, 4.4);
     this.camera.lookAt(0, 0.5, 0);
 
     this.maskCanvas = document.createElement('canvas');
-    this.maskCanvas.width = bufSize;
-    this.maskCanvas.height = bufSize;
+    this.maskCanvas.width = scaledBuf;
+    this.maskCanvas.height = scaledBuf;
     this.maskCtx = this.maskCanvas.getContext('2d');
 
     this.currentKey = '';
@@ -8319,7 +8337,7 @@ export class StickerPet3DRenderer {
     this.renderer.render(this.scene, this.camera);
 
     const size = settings.size || 1.0;
-    const drawSize = 152 * size;
+    const drawSize = 152 * this.frustumRatio * size;
     const half = drawSize / 2;
 
     const projectLocal = (wx, wy, wz) => {
